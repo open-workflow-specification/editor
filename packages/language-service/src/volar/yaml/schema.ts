@@ -19,6 +19,8 @@ import { resolveReference } from "volar-service-json";
 import { create } from "volar-service-yaml";
 import { workflowSchema } from "@openworkflowspec/sdk";
 import { URI } from "vscode-uri";
+import { withNoBlankLines } from "../completions/no-blank-lines";
+import { withRequiredFieldsFirst } from "../completions/required-fields";
 import { withTaskTypesFirst } from "../completions/task-types-first";
 import { withImpliedTypes } from "./implied-types";
 
@@ -68,12 +70,18 @@ export function createYamlSchemaLanguageServicePlugin(): LanguageServicePlugin {
     },
   });
 
-  return withTaskTypesFirst({
-    ...plugin,
-    create(context) {
-      // Drop the native YAML schema CodeLenses: their `jumpToSchema` command is not supported.
-      const { provideCodeLenses: _, resolveCodeLens: __, ...instance } = plugin.create(context);
-      return instance;
-    },
-  });
+  // The rules never both act (required-fields skips task-type lists). Required-fields renames
+  // labels, so it runs last and every other rule sees the real keys.
+  return withRequiredFieldsFirst(
+    withTaskTypesFirst(
+      withNoBlankLines({
+        ...plugin,
+        create(context) {
+          // Drop the native YAML schema CodeLenses: their `jumpToSchema` command is not supported.
+          const { provideCodeLenses: _, resolveCodeLens: __, ...instance } = plugin.create(context);
+          return instance;
+        },
+      }),
+    ),
+  );
 }

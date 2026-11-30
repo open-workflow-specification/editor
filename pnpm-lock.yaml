@@ -430,6 +430,9 @@ importers:
       volar-service-yaml:
         specifier: 'catalog:'
         version: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
+      vscode-languageserver-textdocument:
+        specifier: 'catalog:'
+        version: 1.0.16
       vscode-uri:
         specifier: 'catalog:'
         version: 3.2.0
@@ -458,9 +461,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3))
-      vscode-languageserver-textdocument:
-        specifier: 'catalog:'
-        version: 1.0.16
 
   packages/open-workflow-diagram-editor:
     dependencies:

@@ -32,7 +32,7 @@ const nextUri = () => `file:///implied-types-${(documentCount += 1)}.yaml`;
 
 const instance = () => createYamlSchemaLanguageServicePlugin().create(MINIMAL_CONTEXT);
 
-/** What accepting `label` at the 🎯 inserts. */
+/** What accepting the item for key `label` at the 🎯 inserts (a required key's label reads "<key> (required)"). */
 const insertedFor = async (label: string, text: string) => {
   const { doc, cursorPosition } = treat(text, "yaml", nextUri());
   const list = await instance().provideCompletionItems?.(
@@ -41,7 +41,7 @@ const insertedFor = async (label: string, text: string) => {
     { triggerKind: 1 },
     CANCELLATION_TOKEN,
   );
-  const item = list?.items.find((candidate) => candidate.label === label);
+  const item = list?.items.find((candidate) => (candidate.filterText ?? candidate.label) === label);
   return item?.textEdit?.newText ?? item?.insertText;
 };
 

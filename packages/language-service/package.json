@@ -42,6 +42,7 @@
     "@volar/language-service": "catalog:",
     "volar-service-json": "catalog:",
     "volar-service-yaml": "catalog:",
+    "vscode-languageserver-textdocument": "catalog:",
     "vscode-uri": "catalog:",
     "yaml": "catalog:"
   },
@@ -52,7 +53,6 @@
     "rimraf": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "vscode-languageserver-textdocument": "catalog:"
+    "vitest": "catalog:"
   }
 }

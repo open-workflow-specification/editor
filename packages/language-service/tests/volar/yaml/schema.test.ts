@@ -48,9 +48,10 @@ describe("createYamlSchemaLanguageServicePlugin", () => {
         "file:///nested-props-via-ref.yaml",
       );
       const labels = await getAllCompletionLabels([getPluginInstance()], doc, cursorPosition);
-      expect(labels).toContain("dsl");
-      expect(labels).toContain("namespace");
-      expect(labels).toContain("name");
+
+      expect(labels).toContain("dsl (required)");
+      expect(labels).toContain("namespace (required)");
+      expect(labels).toContain("name (required)");
     });
 
     it("does not suggest OWS properties on a JSON document", async () => {
