@@ -19,6 +19,7 @@ import { resolveReference } from "volar-service-json";
 import { create } from "volar-service-yaml";
 import { workflowSchema } from "@openworkflowspec/sdk";
 import { URI } from "vscode-uri";
+import { withTaskTypesFirst } from "../completions/task-types-first";
 
 const DEFAULT_SCHEMA_URI = "urn:open-workflow-specification:workflow-schema";
 
@@ -66,12 +67,12 @@ export function createYamlSchemaLanguageServicePlugin(): LanguageServicePlugin {
     },
   });
 
-  return {
+  return withTaskTypesFirst({
     ...plugin,
     create(context) {
       // Drop the native YAML schema CodeLenses: their `jumpToSchema` command is not supported.
       const { provideCodeLenses: _, resolveCodeLens: __, ...instance } = plugin.create(context);
       return instance;
     },
-  };
+  });
 }

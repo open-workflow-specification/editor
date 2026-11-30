@@ -17,11 +17,12 @@
 import type { LanguageServicePlugin } from "@volar/language-service";
 import { create } from "volar-service-json";
 import { workflowSchema } from "@openworkflowspec/sdk";
+import { withTaskTypesFirst } from "../completions/task-types-first";
 
 const DEFAULT_SCHEMA_URI = "urn:open-workflow-specification:workflow-schema";
 
 export function createJsonSchemaLanguageServicePlugin(): LanguageServicePlugin {
-  return create({
+  const plugin = create({
     getLanguageSettings() {
       return {
         validate: true,
@@ -35,4 +36,6 @@ export function createJsonSchemaLanguageServicePlugin(): LanguageServicePlugin {
       };
     },
   });
+
+  return withTaskTypesFirst(plugin);
 }
