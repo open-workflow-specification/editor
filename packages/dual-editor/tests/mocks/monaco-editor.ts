@@ -59,7 +59,10 @@ export const editorApi = {
   setModelLanguage: () => undefined,
 };
 export const editor = editorApi;
-export const languages = {};
+export const languages = {
+  onLanguageEncountered: () => ({ dispose: () => undefined }),
+  setLanguageConfiguration: () => undefined,
+};
 
 export const simulateMonacoEdit = (value: string) => {
   monacoState.value = value;

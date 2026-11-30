@@ -22,6 +22,7 @@ import "monaco-editor/languages/definitions/yaml/register";
 import { useResolvedColorMode } from "@openworkflowspec/core";
 import { createTextEditorLanguageService } from "./language-service";
 import { defineMonacoThemes, MONACO_THEME_NAMES } from "./monacoThemes";
+import { registerYamlEnterRules } from "./yamlEnterRules";
 import type { ColorMode } from "@openworkflowspec/core";
 import "./TextEditor.css";
 
@@ -37,6 +38,8 @@ jsonDefaults.setModeConfiguration({
   foldingRanges: false,
   selectionRanges: false,
 });
+
+registerYamlEnterRules(monaco.languages);
 
 export type TextEditorLanguage = "json" | "yaml";
 
