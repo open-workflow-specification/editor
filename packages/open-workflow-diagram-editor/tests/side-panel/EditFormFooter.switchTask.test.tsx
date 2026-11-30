@@ -90,17 +90,11 @@ describe("switch task case editing", () => {
     ]);
   });
 
-  it("commits a re-pointed case destination", async () => {
-    const { commitWorkflow, user } = renderSwitchFooter();
+  it("renders case destination (then) as disabled", async () => {
+    renderSwitchFooter();
     await act(async () => {});
 
-    await user.click(caseGroup("default").getByRole("button", { name: "closeIssue" }));
-    await user.click(applyButton());
-
-    expect(committedCases(commitWorkflow)).toEqual([
-      switchCase("closeIssue", "closeIssue", CLOSE_ISSUE_WHEN),
-      switchCase("default", "closeIssue"),
-    ]);
+    expect(caseGroup("default").getByRole("button", { name: "exit" })).toBeDisabled();
   });
 
   it("removes a condition the user cleared rather than committing an empty one", async () => {

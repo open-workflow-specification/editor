@@ -114,16 +114,11 @@ describe("do task form", () => {
     expect(committed.then).toBe("evaluateDevWorkOutcome");
   });
 
-  it("commits a re-pointed then and leaves the child tasks untouched", async () => {
-    const { commitWorkflow, user } = renderPanel(doTaskOf(model));
+  it("renders then field as disabled so destination cannot be changed", async () => {
+    renderPanel(doTaskOf(model));
     await act(async () => {});
 
-    await user.click(screen.getByRole("button", { name: "end" }));
-    await user.click(applyButton());
-
-    const committed = committedTask(commitWorkflow);
-    expect(committed.then).toBe("end");
-    expect(committed.do).toEqual(doTaskOf(model).do);
+    expect(screen.getByRole("button", { name: "evaluateDevWorkOutcome" })).toBeDisabled();
   });
 
   describe("the child tasks changing underneath the same node", () => {

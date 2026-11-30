@@ -54,9 +54,14 @@ export function ThenField({ field, id }: ThenFieldProps) {
       control={control}
       render={({ field: rhfField }) => (
         <FieldWithError errorMessage={errorMessage}>
-          <Combobox value={(rhfField.value as string) ?? ""} onValueChange={rhfField.onChange}>
+          <Combobox
+            value={(rhfField.value as string) ?? ""}
+            onValueChange={rhfField.onChange}
+            disabled
+          >
             <ComboboxInput
               id={id}
+              disabled
               readOnly
               value={(rhfField.value as string) || "—"}
               onBlur={() => {
