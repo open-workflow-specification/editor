@@ -31,6 +31,7 @@ import { createJsonCodeLensesPlugin } from "./json/code-lenses";
 import { createYamlSchemaLanguageServicePlugin } from "./yaml/schema";
 import { createYamlCompletionsPlugin } from "./yaml/completions";
 import { createYamlCodeLensesPlugin } from "./yaml/code-lenses";
+import { createSdkValidationPlugin } from "./sdk-validation";
 
 export {
   createJsonSchemaLanguageServicePlugin,
@@ -39,6 +40,7 @@ export {
   createYamlSchemaLanguageServicePlugin,
   createYamlCompletionsPlugin,
   createYamlCodeLensesPlugin,
+  createSdkValidationPlugin,
 };
 
 export function createJsonLanguageServicePlugins() {
@@ -46,6 +48,7 @@ export function createJsonLanguageServicePlugins() {
     createJsonSchemaLanguageServicePlugin(),
     createJsonCompletionsPlugin(),
     createJsonCodeLensesPlugin(),
+    createSdkValidationPlugin("json"),
   ];
 }
 
@@ -54,5 +57,6 @@ export function createYamlLanguageServicePlugins() {
     createYamlSchemaLanguageServicePlugin(),
     createYamlCompletionsPlugin(),
     createYamlCodeLensesPlugin(),
+    createSdkValidationPlugin("yaml"),
   ];
 }
