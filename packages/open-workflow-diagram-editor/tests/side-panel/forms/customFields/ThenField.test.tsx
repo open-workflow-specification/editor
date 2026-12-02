@@ -68,4 +68,10 @@ describe("ThenField", () => {
     const input = screen.getByLabelText("Then");
     expect(input).toHaveValue("continue");
   });
+
+  it("is disabled in edit mode", () => {
+    render(<ThenFieldWrapper defaultValue="continue" />);
+    const input = screen.getByLabelText("Then");
+    expect(input).toBeDisabled();
+  });
 });
