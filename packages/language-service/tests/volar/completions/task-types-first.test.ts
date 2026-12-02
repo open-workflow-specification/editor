@@ -103,6 +103,8 @@ describe("task types first", () => {
       .create(MINIMAL_CONTEXT)
       .provideCompletionItems?.(doc, cursorPosition, { triggerKind: 1 }, CANCELLATION_TOKEN);
     expect(list?.items.length).toBeGreaterThan(0);
-    expect(list?.items.every((item) => item.sortText === undefined)).toBe(true);
+    // Only a missing required field (`for`'s `do`) may be moved first, never a task type.
+    const first = list?.items.filter((item) => item.sortText?.startsWith("0")) ?? [];
+    expect(first.every((item) => item.label.endsWith(" (required)"))).toBe(true);
   });
 });

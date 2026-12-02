@@ -25,11 +25,15 @@ type ProvideParameters = Parameters<
   NonNullable<LanguageServicePluginInstance["provideCompletionItems"]>
 >;
 
-/** Where a list was asked for, and the plugin that gave it (to ask it more, e.g. diagnostics). */
+/**
+ * Where a list was asked for, the plugin that gave it (to ask it more, e.g. diagnostics), and the
+ * request's token (a rule doing more work can stop once Monaco cancels it).
+ */
 export type CompletionSite = {
   document: ProvideParameters[0];
   position: ProvideParameters[1];
   instance: LanguageServicePluginInstance;
+  token: ProvideParameters[3];
 };
 
 /**
@@ -55,7 +59,7 @@ export function transformCompletions(
         async provideCompletionItems(document, position, completionContext, token) {
           const list = await provide.call(instance, document, position, completionContext, token);
           if (!list?.items.length) return list;
-          return transform(list, { document, position, instance });
+          return transform(list, { document, position, instance, token });
         },
       };
     },

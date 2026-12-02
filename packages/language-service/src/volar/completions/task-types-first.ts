@@ -38,7 +38,8 @@ export function withTaskTypesFirst(plugin: LanguageServicePlugin): LanguageServi
   return transformCompletions(plugin, (list) => (offersTaskTypes(list) ? grouped(list) : list));
 }
 
-function offersTaskTypes(list: CompletionList): boolean {
+/** Whether `list` offers a choice of task type: the task's type is still to be chosen. */
+export function offersTaskTypes(list: CompletionList): boolean {
   return list.items.filter((item) => TASK_TYPES.has(item.label)).length > 1;
 }
 
