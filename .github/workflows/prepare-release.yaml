@@ -38,11 +38,11 @@ jobs:
       - name: Create Release Pull Request
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version: pnpm changeset version
-          title: "chore: version packages"
-          commit: |
+          version-script: pnpm changeset version
+          pr-title: "chore: version packages"
+          commit-message: |
             chore: version packages
 
             Signed-off-by: github-actions[bot] <github-actions[bot]@users.noreply.github.com>
-          commitMode: github-api
-          createGithubReleases: false
+          push-with-git-cli: false
+          create-github-releases: false
