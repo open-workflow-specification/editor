@@ -20,6 +20,7 @@ import { create } from "volar-service-yaml";
 import { workflowSchema } from "@openworkflowspec/sdk";
 import { URI } from "vscode-uri";
 import { withTaskTypesFirst } from "../completions/task-types-first";
+import { withImpliedTypes } from "./implied-types";
 
 const DEFAULT_SCHEMA_URI = "urn:open-workflow-specification:workflow-schema";
 
@@ -60,7 +61,7 @@ export function createYamlSchemaLanguageServicePlugin(): LanguageServicePlugin {
           {
             uri: workflowSchema.$id || DEFAULT_SCHEMA_URI,
             fileMatch: ["*.yaml", "*.yml"],
-            schema: structuredClone(workflowSchema),
+            schema: withImpliedTypes(workflowSchema),
           },
         ],
       };

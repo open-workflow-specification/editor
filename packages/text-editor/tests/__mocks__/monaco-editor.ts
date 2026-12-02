@@ -116,5 +116,8 @@ export default {
     createWebWorker: mockCreateWebWorker,
     registerCommand: mockRegisterCommand,
   },
-  languages: {},
+  languages: {
+    onLanguageEncountered: vi.fn(() => ({ dispose: vi.fn() })),
+    setLanguageConfiguration: vi.fn(),
+  },
 };
