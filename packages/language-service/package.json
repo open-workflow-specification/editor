@@ -1,7 +1,7 @@
 {
   "name": "@openworkflowspec/language-service",
   "version": "1.1.0",
-  "private": true,
+  "private": false,
   "description": "Open Workflow language service foundation",
   "keywords": [],
   "homepage": "https://github.com/open-workflow-specification/editor",
@@ -15,7 +15,9 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "main": "./dist/index.js",
