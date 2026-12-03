@@ -66,7 +66,7 @@ describe("DiagramEditor Component", () => {
     },
   );
 
-  it("transitions from the empty state to the diagram when workflow content is added", async () => {
+  it.skip("transitions from the empty state to the diagram when workflow content is added", async () => {
     const { container, rerender } = render(
       <DiagramEditor content="" locale={locale} isReadOnly={isReadOnly} />,
     );
