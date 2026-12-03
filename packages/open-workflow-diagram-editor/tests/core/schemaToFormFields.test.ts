@@ -20,6 +20,7 @@ import {
   COMMON_FIELDS_PATH,
   CUSTOM_FIELDS_KEY,
   ROOT_ONE_OF_PATH,
+  RUNTIME_EXPRESSION_PATTERN,
   schemaToFormFields,
 } from "../../src/core/schemaToFormFields";
 import { getFormFieldsForNodeType } from "../../src/core/schemaWalker";
@@ -721,6 +722,57 @@ describe("schemaToFormFields variant labels from the schema's structure", () => 
     const expression = { $ref: "#/$defs/runtimeExpression", title: "ExpressionFoo" };
 
     expect(labelsOf([expression, CONFIG], defs)).toEqual(["Expression", "Config"]);
+  });
+
+  it("recognizes a dereferenced runtime expression by its pattern, with no $ref or known title", () => {
+    const literal = { type: "string", title: "LiteralFoo", format: "uri-reference" };
+    const expression = {
+      type: "string",
+      title: "ExpressionFoo",
+      pattern: RUNTIME_EXPRESSION_PATTERN.source,
+    };
+
+    expect(labelsOf([expression, CONFIG])).toEqual(["Expression", "Config"]);
+
+    const [text] = variantsOf([literal, expression, CONFIG]);
+
+    expect(text?.label).toBe("URI / Expression");
+    expect(textFieldOf(text)?.hasExpressionAlternative).toBe(true);
+  });
+
+  // A nested union has no discriminator of its own: left as one variant, the saved URI or
+  // expression would match nothing and the form would select Config, hiding the value.
+  it.each<[string, unknown, Record<string, unknown> | undefined]>([
+    [
+      "inline",
+      { oneOf: [{ type: "string", title: "Uri", format: "uri-template" }, EXPRESSION] },
+      undefined,
+    ],
+    [
+      "by $ref",
+      { $ref: "#/$defs/uriOrExpression" },
+      {
+        uriOrExpression: {
+          oneOf: [{ type: "string", title: "Uri", format: "uri-template" }, EXPRESSION],
+        },
+      },
+    ],
+  ])("flattens a nested string union (%s) so its values select it", (_, nested, defs) => {
+    const variants = variantsOf([CONFIG, nested], defs);
+
+    expect(variants.map((v) => v.label)).toEqual(["Config", "URI / Expression"]);
+    expect(textFieldOf(variants[1])?.hasExpressionAlternative).toBe(true);
+    const selected = (data: unknown): string | undefined =>
+      variants.find((v) => v.matchesData(data))?.label;
+    expect(selected("https://example.com/api")).toBe("URI / Expression");
+    expect(selected("${ .endpoint }")).toBe("URI / Expression");
+    expect(selected({ a: "x" })).toBe("Config");
+  });
+
+  it("does not take a string with another pattern for a runtime expression", () => {
+    const other = { type: "string", title: "LiteralFoo", pattern: "^[a-z]+$" };
+
+    expect(labelsOf([other, CONFIG])).toEqual(["Literal Foo", "Config"]);
   });
 
   it("merges a URI literal and an expression under any titles into URI / Expression", () => {

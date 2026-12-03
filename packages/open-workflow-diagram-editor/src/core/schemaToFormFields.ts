@@ -352,7 +352,8 @@ function isRuntimeExpressionSchema(
   return (
     (typeof candidate.$ref === "string" && candidate.$ref.includes("runtimeExpression")) ||
     resolved.title === "RuntimeExpression" ||
-    RUNTIME_EXPRESSION_PATTERN.test(String(resolved.pattern ?? ""))
+    // A dereferenced runtime expression keeps only its pattern: compare it to ours.
+    resolved.pattern === RUNTIME_EXPRESSION_PATTERN.source
   );
 }
 
@@ -1554,98 +1555,74 @@ function buildOneOfVariants(
   const isApiEndpoint = isApiEndpointPath(parentPath);
 
   // First pass: resolve candidate refs and build raw variant list
-  const resolvedList = candidates.flatMap((candidate, idx): ResolvedVariant[] => {
-    if (!isObjectNotArray(candidate)) return [];
-    const c = candidate as Record<string, unknown>;
+  const resolvedList = flattenNestedUnions(candidates, defs).flatMap(
+    (candidate, idx): ResolvedVariant[] => {
+      if (!isObjectNotArray(candidate)) return [];
+      const c = candidate as Record<string, unknown>;
 
-    let resolved: Record<string, unknown> = c;
-    if (typeof c.$ref === "string") {
-      const ref = resolveRef(c.$ref, defs);
-      if (ref) resolved = mergeRef(ref, c);
-    }
-
-    const titleCandidate =
-      typeof c.title === "string"
-        ? c.title
-        : typeof resolved.title === "string"
-          ? resolved.title
-          : typeof resolved.type === "string"
-            ? resolved.type
-            : undefined;
-
-    const isRe = isRuntimeExpressionSchema(c, resolved);
-    // The schema says what a string alternative is, whatever title the property gives it.
-    const rawLabel = isRe
-      ? "Expression"
-      : isUriSchema(resolved)
-        ? "URI"
-        : titleCandidate
-          ? formatVariantLabel(titleCandidate)
-          : `Option ${idx + 1}`;
-    const matchesData = buildDiscriminator(resolved);
-
-    // Variants with no fixed properties and no nested oneOf/anyOf are either maps or scalars.
-    // An anyOf whose alternatives are all URIs (e.g. a URI template) is a string scalar.
-    const isUriAnyOf =
-      Array.isArray(resolved.anyOf) &&
-      !resolved.properties &&
-      !Array.isArray(resolved.oneOf) &&
-      isUriSchema(resolved);
-    if (
-      (!resolved.properties && !Array.isArray(resolved.oneOf) && !Array.isArray(resolved.anyOf)) ||
-      isUriAnyOf
-    ) {
-      // ── Truly-empty schema {} — treat as unconstrained JSON value ─────────
-      if (isUnconstrainedSchema(resolved)) {
-        // Use the schema title when available, otherwise derive from the last
-        // segment of the parent path (e.g. "emit.event.with.data" → "data"),
-        // capitalised. Generic fallback labels like "Option N" are replaced.
-        const isFallbackLabel = /^Option \d+$/.test(rawLabel);
-        const pathSegment = parentPath.split(".").pop() ?? "";
-        const valueLabel = isFallbackLabel
-          ? pathSegment
-            ? capitalize(pathSegment)
-            : "Value"
-          : rawLabel;
-        const jsonField: JsonField = {
-          kind: "json",
-          format,
-          path: leafPath,
-          label: valueLabel,
-          required: false,
-        };
-        return [
-          {
-            kind: "json" as const,
-            label: valueLabel,
-            // Match any non-string value, including undefined and null.
-            matchesData: (d) => typeof d !== "string",
-            fields: [jsonField],
-            resolved,
-            c,
-          },
-        ];
+      let resolved: Record<string, unknown> = c;
+      if (typeof c.$ref === "string") {
+        const ref = resolveRef(c.$ref, defs);
+        if (ref) resolved = mergeRef(ref, c);
       }
 
-      // ── Key-value map variant ────────────────────────────────────────────
-      if (isMapSchema(resolved)) {
-        // Exception: keys that hold arbitrary structured documents (e.g. `as`
-        // in output/export) must use a JSON/YAML textarea even when the schema
-        // is an unconstrained object — a flat key-value editor cannot represent
-        // nested structures or arrays.
-        const lastSegment = parentPath.split(".").pop() ?? parentPath;
-        if (isStructuredPayload(lastSegment, parentPath)) {
+      const titleCandidate =
+        typeof c.title === "string"
+          ? c.title
+          : typeof resolved.title === "string"
+            ? resolved.title
+            : typeof resolved.type === "string"
+              ? resolved.type
+              : undefined;
+
+      const isRe = isRuntimeExpressionSchema(c, resolved);
+      // The schema says what a string alternative is, whatever title the property gives it.
+      const rawLabel = isRe
+        ? "Expression"
+        : isUriSchema(resolved)
+          ? "URI"
+          : titleCandidate
+            ? formatVariantLabel(titleCandidate)
+            : `Option ${idx + 1}`;
+      const matchesData = buildDiscriminator(resolved);
+
+      // Variants with no fixed properties and no nested oneOf/anyOf are either maps or scalars.
+      // An anyOf whose alternatives are all URIs (e.g. a URI template) is a string scalar.
+      const isUriAnyOf =
+        Array.isArray(resolved.anyOf) &&
+        !resolved.properties &&
+        !Array.isArray(resolved.oneOf) &&
+        isUriSchema(resolved);
+      if (
+        (!resolved.properties &&
+          !Array.isArray(resolved.oneOf) &&
+          !Array.isArray(resolved.anyOf)) ||
+        isUriAnyOf
+      ) {
+        // ── Truly-empty schema {} — treat as unconstrained JSON value ─────────
+        if (isUnconstrainedSchema(resolved)) {
+          // Use the schema title when available, otherwise derive from the last
+          // segment of the parent path (e.g. "emit.event.with.data" → "data"),
+          // capitalised. Generic fallback labels like "Option N" are replaced.
+          const isFallbackLabel = /^Option \d+$/.test(rawLabel);
+          const pathSegment = parentPath.split(".").pop() ?? "";
+          const valueLabel = isFallbackLabel
+            ? pathSegment
+              ? capitalize(pathSegment)
+              : "Value"
+            : rawLabel;
           const jsonField: JsonField = {
             kind: "json",
             format,
             path: leafPath,
-            label: "object",
+            label: valueLabel,
             required: false,
           };
           return [
             {
               kind: "json" as const,
-              label: "object",
+              label: valueLabel,
+              // Match any non-string value, including undefined and null.
               matchesData: (d) => typeof d !== "string",
               fields: [jsonField],
               resolved,
@@ -1653,133 +1630,177 @@ function buildOneOfVariants(
             },
           ];
         }
-        const isGenericTypeLabel = GENERIC_TYPE_LABELS.has(titleCandidate ?? "");
-        const label =
-          titleCandidate && !isGenericTypeLabel ? formatVariantLabel(titleCandidate) : "key-value";
-        const mapField: MapField = {
-          kind: "map",
-          path: leafPath,
-          label,
-          required: false,
-          ...mapValueType(resolved),
-        };
-        return [{ kind: "map" as const, label, matchesData, fields: [mapField], resolved, c }];
+
+        // ── Key-value map variant ────────────────────────────────────────────
+        if (isMapSchema(resolved)) {
+          // Exception: keys that hold arbitrary structured documents (e.g. `as`
+          // in output/export) must use a JSON/YAML textarea even when the schema
+          // is an unconstrained object — a flat key-value editor cannot represent
+          // nested structures or arrays.
+          const lastSegment = parentPath.split(".").pop() ?? parentPath;
+          if (isStructuredPayload(lastSegment, parentPath)) {
+            const jsonField: JsonField = {
+              kind: "json",
+              format,
+              path: leafPath,
+              label: "object",
+              required: false,
+            };
+            return [
+              {
+                kind: "json" as const,
+                label: "object",
+                matchesData: (d) => typeof d !== "string",
+                fields: [jsonField],
+                resolved,
+                c,
+              },
+            ];
+          }
+          const isGenericTypeLabel = GENERIC_TYPE_LABELS.has(titleCandidate ?? "");
+          const label =
+            titleCandidate && !isGenericTypeLabel
+              ? formatVariantLabel(titleCandidate)
+              : "key-value";
+          const mapField: MapField = {
+            kind: "map",
+            path: leafPath,
+            label,
+            required: false,
+            ...mapValueType(resolved),
+          };
+          return [{ kind: "map" as const, label, matchesData, fields: [mapField], resolved, c }];
+        }
+
+        // ── Pure scalar variants ─────────────────────────────────────────────
+        let leafField: FormFieldDescriptor;
+
+        if (resolved.type === "string" && Array.isArray(resolved.enum)) {
+          leafField = {
+            kind: "enum",
+            path: leafPath,
+            label: rawLabel,
+            required: false,
+            options: resolved.enum as string[],
+          };
+          return [
+            {
+              kind: "enum" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        } else if (resolved.type === "number" || resolved.type === "integer") {
+          leafField = { kind: "number", path: leafPath, label: rawLabel, required: false };
+          return [
+            {
+              kind: "number" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        } else if (resolved.type === "boolean") {
+          leafField = { kind: "boolean", path: leafPath, label: rawLabel, required: false };
+          return [
+            {
+              kind: "boolean" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        } else if (resolved.type === "array") {
+          // An inline array (`for.in`): its items are unconstrained, so it is edited as text.
+          leafField = {
+            kind: "json",
+            format,
+            path: leafPath,
+            label: rawLabel,
+            required: false,
+            isArray: true,
+          };
+          return [
+            {
+              kind: "json" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        } else if (
+          resolved.type === "string" &&
+          typeof resolved.pattern === "string" &&
+          resolved.pattern.startsWith("^P")
+        ) {
+          // ISO 8601 duration literal — emit as kind:"duration" so it stays
+          // separate from plain strings in the collapse pass.
+          leafField = { kind: "duration", path: leafPath, label: rawLabel, required: false };
+          return [
+            {
+              kind: "duration" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        } else {
+          // plain string (or a URI anyOf or runtimeExpression)
+          const placeholder = isRe
+            ? "${...}"
+            : isApiEndpoint
+              ? API_ENDPOINT_PLACEHOLDER
+              : resolved.format === "date-time"
+                ? DATE_TIME_PLACEHOLDER
+                : undefined;
+
+          leafField = {
+            kind: "string",
+            path: leafPath,
+            label: rawLabel,
+            required: false,
+            multiline: false,
+            isRuntimeExpression: isRe,
+            ...(placeholder ? { placeholder } : {}),
+          };
+          return [
+            {
+              kind: "string" as const,
+              label: rawLabel,
+              matchesData,
+              fields: [leafField],
+              resolved,
+              c,
+            },
+          ];
+        }
       }
 
-      // ── Pure scalar variants ─────────────────────────────────────────────
-      let leafField: FormFieldDescriptor;
+      const req = new Set<string>(requiredList(resolved));
+      const children = schemaToFormFields(
+        resolved as DereferencedSchema,
+        defs,
+        req,
+        parentPath,
+        format,
+      );
 
-      if (resolved.type === "string" && Array.isArray(resolved.enum)) {
-        leafField = {
-          kind: "enum",
-          path: leafPath,
-          label: rawLabel,
-          required: false,
-          options: resolved.enum as string[],
-        };
-        return [
-          { kind: "enum" as const, label: rawLabel, matchesData, fields: [leafField], resolved, c },
-        ];
-      } else if (resolved.type === "number" || resolved.type === "integer") {
-        leafField = { kind: "number", path: leafPath, label: rawLabel, required: false };
-        return [
-          {
-            kind: "number" as const,
-            label: rawLabel,
-            matchesData,
-            fields: [leafField],
-            resolved,
-            c,
-          },
-        ];
-      } else if (resolved.type === "boolean") {
-        leafField = { kind: "boolean", path: leafPath, label: rawLabel, required: false };
-        return [
-          {
-            kind: "boolean" as const,
-            label: rawLabel,
-            matchesData,
-            fields: [leafField],
-            resolved,
-            c,
-          },
-        ];
-      } else if (resolved.type === "array") {
-        // An inline array (`for.in`): its items are unconstrained, so it is edited as text.
-        leafField = {
-          kind: "json",
-          format,
-          path: leafPath,
-          label: rawLabel,
-          required: false,
-          isArray: true,
-        };
-        return [
-          { kind: "json" as const, label: rawLabel, matchesData, fields: [leafField], resolved, c },
-        ];
-      } else if (
-        resolved.type === "string" &&
-        typeof resolved.pattern === "string" &&
-        resolved.pattern.startsWith("^P")
-      ) {
-        // ISO 8601 duration literal — emit as kind:"duration" so it stays
-        // separate from plain strings in the collapse pass.
-        leafField = { kind: "duration", path: leafPath, label: rawLabel, required: false };
-        return [
-          {
-            kind: "duration" as const,
-            label: rawLabel,
-            matchesData,
-            fields: [leafField],
-            resolved,
-            c,
-          },
-        ];
-      } else {
-        // plain string (or a URI anyOf or runtimeExpression)
-        const placeholder = isRe
-          ? "${...}"
-          : isApiEndpoint
-            ? API_ENDPOINT_PLACEHOLDER
-            : resolved.format === "date-time"
-              ? DATE_TIME_PLACEHOLDER
-              : undefined;
-
-        leafField = {
-          kind: "string",
-          path: leafPath,
-          label: rawLabel,
-          required: false,
-          multiline: false,
-          isRuntimeExpression: isRe,
-          ...(placeholder ? { placeholder } : {}),
-        };
-        return [
-          {
-            kind: "string" as const,
-            label: rawLabel,
-            matchesData,
-            fields: [leafField],
-            resolved,
-            c,
-          },
-        ];
-      }
-    }
-
-    const req = new Set<string>(requiredList(resolved));
-    const children = schemaToFormFields(
-      resolved as DereferencedSchema,
-      defs,
-      req,
-      parentPath,
-      format,
-    );
-
-    return [
-      { kind: "object" as const, label: rawLabel, matchesData, fields: children, resolved, c },
-    ];
-  });
+      return [
+        { kind: "object" as const, label: rawLabel, matchesData, fields: children, resolved, c },
+      ];
+    },
+  );
 
   const isExpression = (item: ResolvedVariant): boolean =>
     isRuntimeExpressionSchema(item.c, item.resolved);
@@ -1896,6 +1917,26 @@ function buildOneOfVariants(
   return collapsed.flatMap((variant) => {
     const nested = samePathOneOf(variant, parentPath);
     return nested === undefined ? [variant] : nested.variants;
+  });
+}
+
+/**
+ * Replaces each candidate that is only a `oneOf` (no properties of its own) with its
+ * alternatives, recursively. Its string alternatives then merge with their siblings, and
+ * each alternative keeps its own `matchesData`: a nested union has no discriminator of its
+ * own, so it would never match the saved value.
+ */
+function flattenNestedUnions(
+  candidates: unknown[],
+  defs: Record<string, unknown> | undefined,
+): unknown[] {
+  return candidates.flatMap((candidate): unknown[] => {
+    if (!isObjectNotArray(candidate)) return [candidate];
+    const c = candidate as Record<string, unknown>;
+    const ref = typeof c.$ref === "string" ? resolveRef(c.$ref, defs) : undefined;
+    const resolved = ref ? mergeRef(ref, c) : c;
+    if (!Array.isArray(resolved.oneOf) || resolved.properties) return [candidate];
+    return flattenNestedUnions(resolved.oneOf as unknown[], defs);
   });
 }
 
