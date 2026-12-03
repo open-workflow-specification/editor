@@ -52,8 +52,6 @@ async function renderTask(id: string, isReadOnly = false) {
 const row = (label: string) =>
   screen.queryByRole("button", { name: new RegExp(`^Open ${label},`) });
 const picker = (label: string) => screen.getByRole("textbox", { name: label });
-/** A single-value one-of's picker, above its value; the one-of's label names the value. */
-const inlinePicker = (label: string) => picker(`${label} option`);
 const back = () => screen.queryByRole("button", { name: "Up one level" });
 const trail = () => screen.getByRole("navigation", { name: "Field path" });
 
@@ -62,7 +60,7 @@ describe("TaskForm one-of levels", () => {
     const user = await renderTask(CALL_URI, true);
     await openLevel(user, "Endpoint");
 
-    expect(screen.getAllByText("URI")).toHaveLength(1);
+    expect(screen.getAllByText("URI / Expression")).toHaveLength(1);
     expect(screen.getByText("https://example.com/pets")).toBeInTheDocument();
   });
 
@@ -73,20 +71,22 @@ describe("TaskForm one-of levels", () => {
     expect(screen.getByText("Endpoint Configuration")).toBeInTheDocument();
   });
 
-  it("edits a one-of whose every option is a single value as one field, under its own label", async () => {
+  it("edits an endpoint configuration's uri as one text field, with no picker", async () => {
     const user = await renderTask(CALL_BEARER);
     await openLevel(user, "Endpoint");
 
-    // Endpoint Configuration's `uri` is a URI or an expression: never more than one value.
+    // Endpoint Configuration's `uri` is a URI or an expression: one text field, no picker.
     expect(row("Uri")).not.toBeInTheDocument();
-    expect(inlinePicker("Uri")).toHaveValue("URI");
+    expect(screen.queryByRole("textbox", { name: "Uri option" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Uri")).toHaveValue("https://example.com/pets");
   });
 
   it("drills a one-of that can hold several fields even while its option is a single value, showing that value", async () => {
     await renderTask(CALL_URI);
 
-    expect(row("Endpoint")).toHaveAccessibleName("Open Endpoint, URI · https://example.com/pets");
+    expect(row("Endpoint")).toHaveAccessibleName(
+      "Open Endpoint, URI / Expression · https://example.com/pets",
+    );
     expect(screen.queryByDisplayValue("https://example.com/pets")).not.toBeInTheDocument();
   });
 
@@ -139,11 +139,11 @@ describe("TaskForm one-of levels", () => {
   it("keeps its shape whatever option is picked: on its level, then a row again", async () => {
     const user = await renderTask(CALL_BEARER);
     await openLevel(user, "Endpoint");
-    // The endpoint's picker comes first; its `uri` field has a "URI" option too.
-    await user.click(screen.getAllByRole("button", { name: "URI" })[0]!);
+    // The endpoint's picker is the only one with a "URI / Expression" option: its `uri` field has none.
+    await user.click(screen.getByRole("button", { name: "URI / Expression" }));
 
     expect(back()).toBeInTheDocument();
-    expect(picker("Endpoint")).toHaveValue("URI");
+    expect(picker("Endpoint")).toHaveValue("URI / Expression");
     expect(row("Authentication")).not.toBeInTheDocument();
 
     await leaveLevel(user);

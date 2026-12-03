@@ -694,39 +694,20 @@ const taskAt = (nodeId: string) => nodeAt(model, nodeId).data.task as Record<str
 //
 // `computeSentinelDefaults` records which variant each one-of has committed, so the
 // footer can tell "the user moved the selector" apart from "the user edited a field".
-// A raise task is the only place where a one-of's selected variant contains further
-// one-ofs at child paths, so a parent and its children compete for the same slot.
+// A raise task's error is a one-of whose variant holds fields at child paths, so a parent
+// and its children compete for the same slot.
 // ---------------------------------------------------------------------------
 
 describe("computeSentinelDefaults", () => {
-  it("records a one-of and the one-ofs nested inside its selected variant", () => {
-    const sentinels = computeSentinelDefaults(raiseFields, taskAt("/do/raiseInline"));
+  // The error's type, instance, title and detail are single text fields, so they have no
+  // picker and no sentinel of their own.
+  it.each([
+    ["/do/raiseInline", "Raise Error Definition"],
+    ["/do/raiseByReference", "Raise Error Reference"],
+  ])("records only the error's own selection for %s", (nodeId, selected) => {
+    const sentinels = computeSentinelDefaults(raiseFields, taskAt(nodeId));
 
-    expect(sentinels.raise).toEqual({
-      error: {
-        [SENTINEL_SELF_KEY]: "Raise Error Definition",
-        type: { [SENTINEL_SELF_KEY]: "Literal Error Type" },
-        instance: { [SENTINEL_SELF_KEY]: "Literal Error Instance" },
-        title: { [SENTINEL_SELF_KEY]: "Literal Error Title" },
-        detail: { [SENTINEL_SELF_KEY]: "Expression Error Details" },
-      },
-    });
-  });
-
-  // Switching to the definition mounts these pickers; without a default each would stay
-  // dirty after switching back. The labels are what each picker shows when it first mounts.
-  it("records the one-ofs of a variant the task has not committed", () => {
-    const sentinels = computeSentinelDefaults(raiseFields, taskAt("/do/raiseByReference"));
-
-    expect(sentinels.raise).toEqual({
-      error: {
-        [SENTINEL_SELF_KEY]: "Raise Error Reference",
-        type: { [SENTINEL_SELF_KEY]: "Literal Error Type" },
-        instance: { [SENTINEL_SELF_KEY]: "Literal Error Instance" },
-        title: { [SENTINEL_SELF_KEY]: "Expression Error Title" },
-        detail: { [SENTINEL_SELF_KEY]: "Expression Error Details" },
-      },
-    });
+    expect(sentinels.raise).toEqual({ error: { [SENTINEL_SELF_KEY]: selected } });
   });
 
   describe("when several variants match the data", () => {
@@ -761,15 +742,14 @@ describe("computeSentinelDefaults", () => {
 });
 
 describe("computeSentinelDefaults inside event-filter lists", () => {
-  it("seeds each committed entry's options from its own data", () => {
+  it("seeds no option for an entry's source, which is one text field", () => {
     const task = {
       listen: { to: { all: [{ with: { source: "${ .s }" } }, { with: { source: "https://x" } }] } },
     };
     const fields = getFormFieldsForNodeType("listen");
     const flat = flattenSentinels({ [SENTINEL_KEY]: computeSentinelDefaults(fields, task) });
-    expect(flat[sentinelPath("listen.to.all.0.with.source")]).toMatch(/Expression/);
-    expect(flat[sentinelPath("listen.to.all.1.with.source")]).not.toMatch(/Expression/);
-    expect(flat[sentinelPath("listen.to.all.1.with.source")]).toBeDefined();
+    expect(flat[sentinelPath("listen.to.all.0.with.source")]).toBeUndefined();
+    expect(flat[sentinelPath("listen.to.all.1.with.source")]).toBeUndefined();
   });
 });
 

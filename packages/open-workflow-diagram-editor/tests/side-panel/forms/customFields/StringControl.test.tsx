@@ -39,7 +39,6 @@ const uriField: StringField = {
   required: true,
   multiline: false,
   isRuntimeExpression: false,
-  hasExpressionSibling: true,
   placeholder: "https://example.com/api/{id}",
 };
 
@@ -137,13 +136,6 @@ function PlainWrapper({
 describe("StringControl — kind-boundary clear on variant switch", () => {
   it.each([
     {
-      direction: "Expression→URI",
-      initial: exprField,
-      target: uriField,
-      committedValue: "${.source}",
-      expectedPlaceholder: "https://example.com/api/{id}",
-    },
-    {
       direction: "URI→Expression",
       initial: uriField,
       target: exprField,
@@ -231,6 +223,61 @@ describe("StringControl — kind-boundary clear on variant switch", () => {
     });
 
     expect(getInput().value).toBe("https://original.com");
+  });
+});
+
+describe("StringControl — one text field for a literal or an expression", () => {
+  const mergedField: StringField = {
+    kind: "string",
+    path: "emit.event.with.source",
+    label: "Source",
+    required: false,
+    multiline: false,
+    isRuntimeExpression: false,
+    hasExpressionAlternative: true,
+  };
+  const literalOnlyField: StringField = { ...mergedField, hasExpressionAlternative: false };
+
+  // A loaded value is shown, never blanked, whichever alternative it fits.
+  it.each([
+    ["a literal", "https://example.com/events", false],
+    ["an expression", "${ .source }", true],
+  ])(
+    "shows %s as it is, styled as an expression only for the expression",
+    (_name, value, styled) => {
+      render(
+        <PlainWrapper
+          field={mergedField}
+          defaultValues={{ emit: { event: { with: { source: value } } } }}
+        />,
+      );
+      expect(getInput().value).toBe(value);
+      expect(getInput().classList.contains("dec-form-expression-input")).toBe(styled);
+    },
+  );
+
+  it("styles the input as an expression while the typed text looks like one", async () => {
+    const user = userEvent.setup();
+    render(<PlainWrapper field={mergedField} defaultValues={{}} />);
+
+    await user.type(getInput(), "${{ .a }");
+    expect(getInput().value).toBe("${ .a }");
+    expect(getInput().classList.contains("dec-form-expression-input")).toBe(true);
+
+    await user.clear(getInput());
+    await user.type(getInput(), "https://example.com");
+    expect(getInput().classList.contains("dec-form-expression-input")).toBe(false);
+  });
+
+  it("never styles a field whose schema has no expression alternative", () => {
+    render(
+      <PlainWrapper
+        field={literalOnlyField}
+        defaultValues={{ emit: { event: { with: { source: "${ .source }" } } } }}
+      />,
+    );
+    expect(getInput().value).toBe("${ .source }");
+    expect(getInput().classList.contains("dec-form-expression-input")).toBe(false);
   });
 });
 

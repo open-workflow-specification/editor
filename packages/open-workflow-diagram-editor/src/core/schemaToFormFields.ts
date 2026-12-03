@@ -66,11 +66,13 @@ export interface StringField extends FieldBase {
   /** The runtime-expression pattern — field value must match `${...}` syntax */
   isRuntimeExpression: boolean;
   /**
-   * True when this literal/URI variant coexists in a oneOf with an expression
-   * variant. Used to guard against showing stale expression data in the literal
-   * field after a variant switch.
+   * True when this single text field merges a literal and a runtime-expression
+   * alternative of the schema. The input is styled as an expression while its
+   * live value looks like one.
    */
-  hasExpressionSibling?: boolean;
+  hasExpressionAlternative?: boolean;
+  /** The alternatives this one text field accepts, shown under its label. */
+  caption?: string;
   /** Optional placeholder hint, e.g. "https://example.com/api/{id}" */
   placeholder?: string | undefined;
   /** Schema default = what the runtime assumes when the key is absent */
@@ -328,6 +330,18 @@ const STRUCTURED_PAYLOAD_PATHS = new Set(["run.workflow.input"]);
 
 function isStructuredPayload(key: string, fieldPath: string): boolean {
   return STRUCTURED_PAYLOAD_KEYS.has(key) || STRUCTURED_PAYLOAD_PATHS.has(fieldPath);
+}
+
+/** True when a string schema is a URI: its `format`, or that of every alternative, is a URI one. */
+function isUriSchema(schema: Record<string, unknown>): boolean {
+  // `uri`, `uri-reference`, `uri-template`, `iri`, `iri-reference`
+  if (typeof schema.format === "string") return /^[ui]ri(-|$)/.test(schema.format);
+  const alternatives = (schema.anyOf ?? schema.oneOf) as unknown[] | undefined;
+  return (
+    Array.isArray(alternatives) &&
+    alternatives.length > 0 &&
+    alternatives.every((a) => isObjectNotArray(a) && isUriSchema(a as Record<string, unknown>))
+  );
 }
 
 /* Returns true when a oneOf/anyOf candidate is the runtime expression schema */
@@ -657,22 +671,6 @@ function capitalize(text: string): string {
 
 /** Formats a schema title or camelCase identifier into a user-friendly label. */
 function formatVariantLabel(title: string): string {
-  if (
-    title === "UriTemplate" ||
-    title === "LiteralEndpointURI" ||
-    title === "LiteralUriTemplate" ||
-    title === "LiteralUri" ||
-    title === "LiteralDataSchema"
-  ) {
-    return "URI";
-  }
-  if (
-    title === "RuntimeExpression" ||
-    title === "ExpressionEndpointURI" ||
-    title === "ExpressionDataSchema"
-  ) {
-    return "Expression";
-  }
   // Split camelCase into words (e.g. "EndpointConfiguration" -> "Endpoint Configuration")
   return title
     .replace(/([A-Z][a-z]+)/g, " $1")
@@ -682,12 +680,21 @@ function formatVariantLabel(title: string): string {
 
 const API_ENDPOINT_PLACEHOLDER = "https://example.com/api/{id}";
 
+const DATE_TIME_PLACEHOLDER = "2025-06-18T14:30:00Z";
+
+const MERGED_VALUE_SEPARATOR = " / ";
+
 const ADDRESS_PATH_SUFFIXES = ["endpoint", "uri", "source"] as const;
 
 /* Whether a path holds the address of a service in workflow calls - and should get the API-endpoint example */
 function isApiEndpointPath(path: string): boolean {
   const lower = path.toLowerCase();
   return ADDRESS_PATH_SUFFIXES.some((suffix) => lower.endsWith(suffix));
+}
+
+/** The `description` of a schema, when it is a string. */
+function descriptionOf(schema: Record<string, unknown>): string | undefined {
+  return typeof schema.description === "string" ? schema.description : undefined;
 }
 
 /** Only include the `description` key when it has a value (exactOptionalPropertyTypes). */
@@ -853,7 +860,7 @@ export function schemaToFormFields(
         kind: "one-of",
         path: path || ROOT_ONE_OF_PATH,
         label: typeof schema.title === "string" ? schema.title : "Type",
-        ...withDesc(typeof schema.description === "string" ? schema.description : undefined),
+        ...withDesc(descriptionOf(schema)),
         required: false,
         variants,
       });
@@ -875,7 +882,7 @@ export function schemaToFormFields(
     const prop = rawProp as Record<string, unknown>;
     const fieldPath = joinPath(path, key);
     const isRequired = req.has(key);
-    const description = typeof prop.description === "string" ? prop.description : undefined;
+    const description = descriptionOf(prop);
 
     if (key === "then" || isFlowDirectiveSchema(prop, localDefs)) {
       fields.push({
@@ -1115,7 +1122,10 @@ export function schemaToFormFields(
           }
         }
       } else {
-        const variants = buildOneOfVariants(candidates, localDefs, fieldPath, format);
+        const variants = buildOneOfVariants(candidates, localDefs, fieldPath, format, {
+          label: deriveLabel(prop, key),
+          description,
+        });
 
         // Base-property injection: when the schema has its own `properties` alongside
         // a `oneOf`, prepend those shared fields to every variant.
@@ -1154,11 +1164,14 @@ export function schemaToFormFields(
           const singleVariant = variants[0];
           for (const childField of singleVariant.fields) {
             if (childField.path === fieldPath || childField.path === `${fieldPath}.__leaf__`) {
+              // Several string alternatives merged into this field, which names itself.
+              const isMergedString = childField.kind === "string" && candidates.length > 1;
               fields.push({
                 ...childField,
                 path: fieldPath,
-                label: deriveLabel(prop, key),
-                ...withDesc(description),
+                ...(isMergedString
+                  ? {}
+                  : { label: deriveLabel(prop, key), ...withDesc(description) }),
                 required: isRequired,
               });
             } else {
@@ -1527,11 +1540,15 @@ type ResolvedVariant = {
   c: Record<string, unknown>;
 };
 
+/** The label and the description of the property that owns a `oneOf`/`anyOf`. */
+type OneOfOwner = { label: string; description: string | undefined };
+
 function buildOneOfVariants(
   candidates: unknown[],
   defs: Record<string, unknown> | undefined,
   parentPath: string,
   format: ContentFormat = "yaml",
+  owner?: OneOfOwner,
 ): OneOfVariant[] {
   const leafPath = parentPath || "__leaf__";
   const isApiEndpoint = isApiEndpointPath(parentPath);
@@ -1556,20 +1573,27 @@ function buildOneOfVariants(
             ? resolved.type
             : undefined;
 
-    const rawLabel = titleCandidate ? formatVariantLabel(titleCandidate) : `Option ${idx + 1}`;
+    const isRe = isRuntimeExpressionSchema(c, resolved);
+    // The schema says what a string alternative is, whatever title the property gives it.
+    const rawLabel = isRe
+      ? "Expression"
+      : isUriSchema(resolved)
+        ? "URI"
+        : titleCandidate
+          ? formatVariantLabel(titleCandidate)
+          : `Option ${idx + 1}`;
     const matchesData = buildDiscriminator(resolved);
 
     // Variants with no fixed properties and no nested oneOf/anyOf are either maps or scalars.
-    // A uriTemplate anyOf (LiteralUriTemplate | LiteralUri) is a string scalar — treat it as one.
-    const isUriTemplateAnyOf =
-      typeof c.$ref === "string" &&
-      c.$ref.includes("uriTemplate") &&
+    // An anyOf whose alternatives are all URIs (e.g. a URI template) is a string scalar.
+    const isUriAnyOf =
       Array.isArray(resolved.anyOf) &&
       !resolved.properties &&
-      !Array.isArray(resolved.oneOf);
+      !Array.isArray(resolved.oneOf) &&
+      isUriSchema(resolved);
     if (
       (!resolved.properties && !Array.isArray(resolved.oneOf) && !Array.isArray(resolved.anyOf)) ||
-      isUriTemplateAnyOf
+      isUriAnyOf
     ) {
       // ── Truly-empty schema {} — treat as unconstrained JSON value ─────────
       if (isUnconstrainedSchema(resolved)) {
@@ -1712,9 +1736,14 @@ function buildOneOfVariants(
           },
         ];
       } else {
-        // plain string (or uriTemplate anyOf or runtimeExpression)
-        const isRe = isRuntimeExpressionSchema(c, resolved);
-        const placeholder = isRe ? "${...}" : isApiEndpoint ? API_ENDPOINT_PLACEHOLDER : undefined;
+        // plain string (or a URI anyOf or runtimeExpression)
+        const placeholder = isRe
+          ? "${...}"
+          : isApiEndpoint
+            ? API_ENDPOINT_PLACEHOLDER
+            : resolved.format === "date-time"
+              ? DATE_TIME_PLACEHOLDER
+              : undefined;
 
         leafField = {
           kind: "string",
@@ -1752,9 +1781,12 @@ function buildOneOfVariants(
     ];
   });
 
-  if (resolvedList.some((item) => isRuntimeExpressionSchema(item.c, item.resolved))) {
+  const isExpression = (item: ResolvedVariant): boolean =>
+    isRuntimeExpressionSchema(item.c, item.resolved);
+
+  if (resolvedList.some(isExpression)) {
     for (const item of resolvedList) {
-      if (item.kind !== "string" || isRuntimeExpressionSchema(item.c, item.resolved)) {
+      if (item.kind !== "string" || isExpression(item)) {
         continue;
       }
       const matchLiteral = item.matchesData;
@@ -1763,119 +1795,81 @@ function buildOneOfVariants(
     }
   }
 
-  // Second pass: collapse consecutive plain string variants (e.g. RuntimeExpression + UriTemplate)
-  // into a single "URI" or "string" variant with URI template placeholder support.
-  //
-  // Exception: when ALL resolved variants are strings (no object/map variants exist), preserve
-  // each variant individually so that semantically distinct modes (e.g. URI Template vs
-  // RuntimeExpression for `source`, `dataschema`, `time`) are surfaced as separate selectable
-  // options in the form rather than collapsed to a single anonymous string input.
-  const allStrings = resolvedList.every((item) => item.kind === "string");
-  if (allStrings && resolvedList.length > 1) {
-    const hasExpVariant = resolvedList.some((item) =>
-      isRuntimeExpressionSchema(item.c, item.resolved),
+  // Second pass: every string alternative (a literal and a runtime expression) is one text
+  // input, so they merge into a single option, wherever they sit among the other options.
+  // The content decides which alternative applies, and the schema validation reports errors.
+  const stringItems: ResolvedVariant[] = resolvedList.filter((item) => item.kind === "string");
+  let mergedStringVariant: OneOfVariant | undefined;
+  if (stringItems.length > 1) {
+    // Literals first, then expressions. The label and the placeholder are the values the
+    // schema and the existing code already give the alternatives, joined as they are.
+    const orderedItems: ResolvedVariant[] = [
+      ...stringItems.filter((item) => !isExpression(item)),
+      ...stringItems.filter(isExpression),
+    ];
+    const joinUnique = (values: (string | undefined)[], separator: string): string =>
+      [...new Set(values.filter((v): v is string => v !== undefined))].join(separator);
+    // The alternatives' names, literals first, then the expression (`URI / Expression`).
+    const mergedName: string = joinUnique(
+      orderedItems.map((item) => item.label),
+      MERGED_VALUE_SEPARATOR,
     );
-    return resolvedList.map((item) => {
-      if (hasExpVariant && !isRuntimeExpressionSchema(item.c, item.resolved)) {
-        const f = item.fields[0];
-        if (f?.kind === "string") f.hasExpressionSibling = true;
-      }
-      return {
-        label: item.label,
-        fields: item.fields,
-        matchesData: item.matchesData,
-        constWrites: {},
-      };
-    });
+    const hasExpressionAlternative: boolean = stringItems.some(isExpression);
+    // A URI literal merged with an expression shows the example URI, wherever its path is, as
+    // the endpoint URIs do: the schema marks it a URI by its `format`.
+    const placeholderOf = (item: ResolvedVariant): string | undefined =>
+      (item.fields[0] as StringField).placeholder ??
+      (hasExpressionAlternative && !isExpression(item) && isUriSchema(item.resolved)
+        ? API_ENDPOINT_PLACEHOLDER
+        : undefined);
+    const placeholders: string = joinUnique(
+      orderedItems.map(placeholderOf),
+      MERGED_VALUE_SEPARATOR,
+    );
+    const placeholder: string | undefined = placeholders === "" ? undefined : placeholders;
+    const onlyStrings: boolean = stringItems.length === resolvedList.length;
+    // A field that stands alone keeps its property's label and names the alternatives in a
+    // caption. The label is capitalized like the alternatives' names, as a property whose title
+    // does not end with its key is labelled by the raw key. An option inside a picker is named
+    // after the alternatives.
+    const standingOwner: OneOfOwner | undefined = onlyStrings ? owner : undefined;
+    const fieldLabel: string = standingOwner ? capitalize(standingOwner.label) : mergedName;
+    // A field that stands alone has a tooltip: its property's description and each
+    // alternative's. An option inside a picker has none.
+    const fieldDescription: string = standingOwner
+      ? joinUnique(
+          [standingOwner.description, ...orderedItems.map((i) => descriptionOf(i.resolved))],
+          " ",
+        )
+      : "";
+    const mergedField: StringField = {
+      kind: "string",
+      path: leafPath,
+      label: fieldLabel,
+      ...(standingOwner ? { caption: mergedName } : {}),
+      ...(fieldDescription !== "" ? { description: fieldDescription } : {}),
+      required: false,
+      multiline: false,
+      isRuntimeExpression: false,
+      ...(hasExpressionAlternative ? { hasExpressionAlternative: true } : {}),
+      ...(placeholder !== undefined ? { placeholder } : {}),
+    };
+    mergedStringVariant = {
+      label: mergedName,
+      fields: [mergedField],
+      matchesData: buildStringMatchesData(stringItems.map((item) => item.matchesData)),
+      constWrites: {},
+    };
+    // Only strings: a single variant, which the callers unwrap into a plain field.
+    if (onlyStrings) return [mergedStringVariant];
   }
 
   const collapsed: OneOfVariant[] = [];
-  let mergedStringVariant: {
-    label: string;
-    fields: FormFieldDescriptor[];
-    matchPredicates: ((data: unknown) => boolean)[];
-  } | null = null;
 
   for (const item of resolvedList) {
-    if (item.kind === "string") {
-      const isUriContext =
-        isApiEndpoint ||
-        (typeof item.c.$ref === "string" && item.c.$ref.includes("uriTemplate")) ||
-        item.resolved.title === "UriTemplate";
-
-      // Carry isRuntimeExpression / placeholder from the first-pass StringField
-      const firstPassField = item.fields[0] as StringField | undefined;
-      const isRe = firstPassField?.isRuntimeExpression ?? false;
-      const inheritedPlaceholder = firstPassField?.placeholder;
-
-      // RE variants in endpoint context → "Expression"; non-RE URI context → "URI"; else keep label.
-      const preferredLabel =
-        isRe && isApiEndpoint
-          ? "Expression"
-          : isUriContext
-            ? "URI"
-            : item.label === "Option 1" || item.label === "Option 2"
-              ? "string"
-              : item.label;
-
-      // Only merge consecutive strings with matching isRuntimeExpression — distinct
-      // modes (RE vs literal URI) must remain separate selectable variants.
-      const mergedIsRe = (mergedStringVariant?.fields[0] as StringField | undefined)
-        ?.isRuntimeExpression;
-      const canMerge = mergedStringVariant !== null && mergedIsRe === isRe;
-
-      if (!canMerge) {
-        if (mergedStringVariant) {
-          const preds = [...mergedStringVariant.matchPredicates];
-          collapsed.push({
-            label: mergedStringVariant.label,
-            fields: mergedStringVariant.fields,
-            matchesData: buildStringMatchesData(preds),
-            constWrites: {},
-          });
-          mergedStringVariant = null;
-        }
-        const stringField: StringField = {
-          kind: "string",
-          path: parentPath || "__leaf__",
-          label: preferredLabel,
-          required: false,
-          multiline: false,
-          isRuntimeExpression: isRe,
-          ...(isApiEndpoint && !isRe
-            ? { placeholder: API_ENDPOINT_PLACEHOLDER }
-            : inheritedPlaceholder !== undefined
-              ? { placeholder: inheritedPlaceholder }
-              : {}),
-        };
-        mergedStringVariant = {
-          label: preferredLabel,
-          fields: [stringField],
-          matchPredicates: [item.matchesData],
-        };
-      } else {
-        mergedStringVariant!.matchPredicates.push(item.matchesData);
-        const merged = mergedStringVariant!.fields[0] as StringField;
-        if (isUriContext) {
-          mergedStringVariant!.label = "URI";
-        }
-        if (isApiEndpoint) {
-          merged.placeholder = API_ENDPOINT_PLACEHOLDER;
-        } else if (isRe && merged.placeholder === undefined && inheritedPlaceholder !== undefined) {
-          merged.placeholder = inheritedPlaceholder;
-        }
-      }
+    if (item.kind === "string" && mergedStringVariant !== undefined) {
+      if (item === stringItems[0]) collapsed.push(mergedStringVariant);
     } else {
-      if (mergedStringVariant) {
-        const preds = [...mergedStringVariant.matchPredicates];
-        collapsed.push({
-          label: mergedStringVariant.label,
-          fields: mergedStringVariant.fields,
-          matchesData: buildStringMatchesData(preds),
-          constWrites: {},
-        });
-        mergedStringVariant = null;
-      }
       collapsed.push({
         label: item.label,
         fields: item.fields,
@@ -1888,26 +1882,14 @@ function buildOneOfVariants(
     }
   }
 
-  if (mergedStringVariant) {
-    const preds = [...mergedStringVariant.matchPredicates];
-    collapsed.push({
-      label: mergedStringVariant.label,
-      fields: mergedStringVariant.fields,
-      matchesData: buildStringMatchesData(preds),
-      constWrites: {},
-    });
-  }
-
-  // Mark literal string and data fields whose sibling variants include an expression variant.
+  // Mark data fields whose sibling variants include an expression variant.
   const hasExpVariantInCollapsed = collapsed.some(
     (v) => v.fields[0]?.kind === "string" && (v.fields[0] as StringField).isRuntimeExpression,
   );
   if (hasExpVariantInCollapsed) {
     for (const v of collapsed) {
       const f = v.fields[0];
-      if ((f?.kind === "string" && !f.isRuntimeExpression) || f?.kind === "json") {
-        f.hasExpressionSibling = true;
-      }
+      if (f?.kind === "json") f.hasExpressionSibling = true;
     }
   }
 

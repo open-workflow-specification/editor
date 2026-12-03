@@ -98,7 +98,7 @@ describe("a draft returned to its committed state", () => {
       async (user) => {
         await panel.drillInto(user, "Proto", "Endpoint");
         await panel.choose(user, "Endpoint Configuration");
-        await panel.choose(user, "URI");
+        await panel.choose(user, "URI / Expression");
       },
     ],
     // Both options share the path, so the switch clears it and the way back restores it.
@@ -109,15 +109,6 @@ describe("a draft returned to its committed state", () => {
       async (user) => {
         await panel.chooseIn(user, "Data", "Expression");
         await panel.chooseIn(user, "Data", "Data");
-      },
-    ],
-    [
-      "a URI switched to an expression and back",
-      EMIT_NODE_ID,
-      parseFixture(MANAGING_GITHUB_ISSUES_WORKFLOW),
-      async (user) => {
-        await panel.chooseIn(user, "Source", "Expression");
-        await panel.chooseIn(user, "Source", "URI");
       },
     ],
   ])("has nothing to lose after %s", async (_name, nodeId, model, edit) => {

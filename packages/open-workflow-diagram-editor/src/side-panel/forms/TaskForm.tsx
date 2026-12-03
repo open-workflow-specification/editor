@@ -37,6 +37,7 @@ import {
 import {
   useWorkflowErrorsForForm,
   useFieldLevelValidation,
+  useDeferredFieldValidation,
   LevelErrors,
   useTaskValidation,
 } from "./validation";
@@ -160,12 +161,14 @@ export function TaskForm({ nodeType, task, nodeId, taskReference, topLevelFooter
   });
 
   // ── Field-level schema validation on blur / edit ─────────────────────────
-  const { validateField, revalidateIfAttempted } = useFieldLevelValidation(
+  const { validateField: validateFieldNow, revalidateIfAttempted } = useFieldLevelValidation(
     nodeType,
     form,
     isReadOnly,
     allFields,
   );
+  // Held while a pointer is pressed, so an error shown on blur cannot move the click's target.
+  const validateField = useDeferredFieldValidation(validateFieldNow);
 
   // ── Read-only: filter fields to only those with values ────────────────────
   const visibleFields = React.useMemo(() => {

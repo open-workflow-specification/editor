@@ -22,6 +22,11 @@ export function newId(): string {
   return Math.random().toString(36).slice(2);
 }
 
+/** The id of the caption under a control's label, which the control is described by. */
+export function captionId(controlId: string): string {
+  return `${controlId}-caption`;
+}
+
 /** "1 entry" / "N entries", the count a map shows on its row and in its header. */
 export function formatEntryCount(
   t: (key: "sidebar.drill.entry" | "sidebar.drill.entries") => string,

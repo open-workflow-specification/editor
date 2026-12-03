@@ -100,7 +100,7 @@ export function VariantPicker({
     text !== undefined &&
     selectedLabel.localeCompare(text, undefined, { sensitivity: "base" }) === 0;
   const echoesLabel = compact && echoes(label);
-  // Likewise at a level (Endpoint › "URI"), when the option is one value under that same label
+  // Likewise at a level, when the option is one value under that same label
   const [onlyField, ...otherFields] = field.variants[selectedVariantIdx]?.fields ?? [];
   if (isReadOnly && !compact && otherFields.length === 0 && echoes(onlyField?.label)) return null;
   const picker = isReadOnly ? (

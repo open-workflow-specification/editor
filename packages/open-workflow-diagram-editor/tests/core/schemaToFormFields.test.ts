@@ -72,50 +72,25 @@ describe("schemaToFormFields endpoint and oneOf unwrapping", () => {
     ) as OneOfField | undefined;
     expect(endpointOneOf).toBeDefined();
 
-    // Endpoint should have explicit variants: "Expression", "URI", and "Endpoint Configuration"
-    const variantLabels = endpointOneOf?.variants.map((v) => v.label);
-    expect(variantLabels).toEqual(["Expression", "URI", "Endpoint Configuration"]);
+    // A URI and an expression are one text option, next to the endpoint configuration.
+    expect(endpointOneOf?.variants.map((v) => v.label)).toEqual([
+      "URI / Expression",
+      "Endpoint Configuration",
+    ]);
 
-    // The "Expression" variant should be a runtime expression string field
-    const exprVariant = endpointOneOf?.variants.find((v) => v.label === "Expression");
-    const exprLeafField = exprVariant?.fields[0] as StringField;
-    expect(exprLeafField.kind).toBe("string");
-    expect(exprLeafField.isRuntimeExpression).toBe(true);
-    expect(exprLeafField.placeholder).toBe("${...}");
-
-    // The "URI" variant should be a string field with URI placeholder
-    const uriVariant = endpointOneOf?.variants.find((v) => v.label === "URI");
-    const uriLeafField = uriVariant?.fields[0] as StringField;
-    expect(uriLeafField.kind).toBe("string");
-    expect(uriLeafField.isRuntimeExpression).toBe(false);
-    expect(uriLeafField.placeholder).toBe("https://example.com/api/{id}");
-
-    // The "Endpoint Configuration" variant should have a `uri` field as a oneOf (URI Template vs Expression)
-    const configVariant = endpointOneOf?.variants.find((v) => v.label === "Endpoint Configuration");
-    const uriFieldInConfig = configVariant?.fields.find(
-      (f) => f.path === "input.schema.resource.endpoint.uri",
-    ) as OneOfField | undefined;
-    expect(uriFieldInConfig?.kind).toBe("one-of");
-    const uriVariantLabels = uriFieldInConfig?.variants.map((v) => v.label);
-    expect(uriVariantLabels).toContain("URI");
-    expect(uriVariantLabels).toContain("Expression");
+    const textVariant = endpointOneOf?.variants.find((v) => v.label === "URI / Expression");
+    const textField = textVariant?.fields[0] as StringField;
+    expect(textField.kind).toBe("string");
+    expect(textField.isRuntimeExpression).toBe(false);
+    expect(textField.hasExpressionAlternative).toBe(true);
+    expect(textField.placeholder).toBe("https://example.com/api/{id} / ${...}");
   });
 
   /**
-   * Regression: the "Endpoint Uri" combo inside CallHTTP's "Endpoint Configuration" variant
-   * must expose a "URI" option (in addition to "Expression") so that users can enter a plain
-   * URI template without runtime-expression syntax.
-   *
-   * Representative workflow (from the Undo Redo story / authentication-reusable):
-   *   call: http
-   *   with:
-   *     method: get
-   *     endpoint:
-   *       uri: https://petstore.swagger.io/v2/pet/{petId}
-   *       authentication:
-   *         use: petStoreAuth
+   * Regression: CallHTTP's `with.endpoint` offers one text option for a URI template or a
+   * runtime expression, next to "Endpoint Configuration".
    */
-  it("CallHTTP with.endpoint has Expression, URI and Endpoint Configuration options", () => {
+  it("CallHTTP with.endpoint has URI / Expression and Endpoint Configuration options", () => {
     const fields = getFormFieldsForNodeType("call");
     const callOneOf = fields.find((f) => f.kind === "one-of") as OneOfField | undefined;
     const httpVariant = callOneOf?.variants.find((v) => v.label === "CallHTTP");
@@ -126,67 +101,16 @@ describe("schemaToFormFields endpoint and oneOf unwrapping", () => {
       | OneOfField
       | undefined;
     expect(endpointOneOf?.kind).toBe("one-of");
+    expect(endpointOneOf?.variants.map((v) => v.label)).toEqual([
+      "URI / Expression",
+      "Endpoint Configuration",
+    ]);
 
-    const variantLabels = endpointOneOf?.variants.map((v) => v.label);
-    expect(variantLabels).toContain("Expression");
-    expect(variantLabels).toContain("URI");
-    expect(variantLabels).toContain("Endpoint Configuration");
-  });
-
-  it("CallHTTP with.endpoint URI variant has the URI template placeholder", () => {
-    const fields = getFormFieldsForNodeType("call");
-    const callOneOf = fields.find((f) => f.kind === "one-of") as OneOfField | undefined;
-    const httpVariant = callOneOf?.variants.find((v) => v.label === "CallHTTP");
-    const withField = httpVariant?.fields.find((f) => f.path === "with") as ObjectField | undefined;
-    const endpointOneOf = withField?.children.find((f) => f.path === "with.endpoint") as
-      | OneOfField
-      | undefined;
-
-    const uriVariant = endpointOneOf?.variants.find((v) => v.label === "URI");
-    const uriLeafField = uriVariant?.fields[0] as StringField | undefined;
-    expect(uriLeafField?.kind).toBe("string");
-    expect(uriLeafField?.isRuntimeExpression).toBe(false);
-    expect(uriLeafField?.placeholder).toBe("https://example.com/api/{id}");
-  });
-
-  it("CallHTTP Endpoint Configuration variant exposes Endpoint Uri combo with URI and Expression options", () => {
-    const fields = getFormFieldsForNodeType("call");
-    const callOneOf = fields.find((f) => f.kind === "one-of") as OneOfField | undefined;
-    const httpVariant = callOneOf?.variants.find((v) => v.label === "CallHTTP");
-    const withField = httpVariant?.fields.find((f) => f.path === "with") as ObjectField | undefined;
-    const endpointOneOf = withField?.children.find((f) => f.path === "with.endpoint") as
-      | OneOfField
-      | undefined;
-
-    const configVariant = endpointOneOf?.variants.find((v) => v.label === "Endpoint Configuration");
-    const endpointUriOneOf = configVariant?.fields.find((f) => f.path === "with.endpoint.uri") as
-      | OneOfField
-      | undefined;
-    expect(endpointUriOneOf?.kind).toBe("one-of");
-
-    const uriVariantLabels = endpointUriOneOf?.variants.map((v) => v.label);
-    expect(uriVariantLabels).toContain("URI");
-    expect(uriVariantLabels).toContain("Expression");
-  });
-
-  it("Endpoint Uri URI variant has the URI template placeholder", () => {
-    const fields = getFormFieldsForNodeType("call");
-    const callOneOf = fields.find((f) => f.kind === "one-of") as OneOfField | undefined;
-    const httpVariant = callOneOf?.variants.find((v) => v.label === "CallHTTP");
-    const withField = httpVariant?.fields.find((f) => f.path === "with") as ObjectField | undefined;
-    const endpointOneOf = withField?.children.find((f) => f.path === "with.endpoint") as
-      | OneOfField
-      | undefined;
-    const configVariant = endpointOneOf?.variants.find((v) => v.label === "Endpoint Configuration");
-    const endpointUriOneOf = configVariant?.fields.find((f) => f.path === "with.endpoint.uri") as
-      | OneOfField
-      | undefined;
-
-    const uriVariant = endpointUriOneOf?.variants.find((v) => v.label === "URI");
-    const uriLeafField = uriVariant?.fields[0] as StringField | undefined;
-    expect(uriLeafField?.kind).toBe("string");
-    expect(uriLeafField?.isRuntimeExpression).toBe(false);
-    expect(uriLeafField?.placeholder).toBe("https://example.com/api/{id}");
+    const textField = endpointOneOf?.variants[0]?.fields[0] as StringField | undefined;
+    expect(textField?.kind).toBe("string");
+    expect(textField?.isRuntimeExpression).toBe(false);
+    expect(textField?.placeholder).toBe("https://example.com/api/{id} / ${...}");
+    expect(textField?.description).toBeUndefined();
   });
 
   it("generates a key-value MapField for CallGRPC with.arguments", () => {
@@ -219,137 +143,6 @@ describe("schemaToFormFields emitTask event.with field variants", () => {
       | undefined;
     return withField?.children ?? [];
   }
-
-  it("`source` emits a one-of with URI and Expression variants", () => {
-    const withChildren = getWithChildren();
-    const sourceField = withChildren.find((f) => f.path === "emit.event.with.source") as
-      | OneOfField
-      | undefined;
-    expect(sourceField?.kind).toBe("one-of");
-    const labels = sourceField?.variants.map((v) => v.label);
-    expect(labels).toContain("URI");
-    expect(labels).toContain("Expression");
-  });
-
-  it("`source` URI variant is a non-expression string with URI placeholder", () => {
-    const withChildren = getWithChildren();
-    const sourceField = withChildren.find((f) => f.path === "emit.event.with.source") as
-      | OneOfField
-      | undefined;
-    const uriVariant = sourceField?.variants.find((v) => v.label === "URI");
-    const leafField = uriVariant?.fields[0] as StringField | undefined;
-    expect(leafField?.kind).toBe("string");
-    expect(leafField?.isRuntimeExpression).toBe(false);
-    expect(leafField?.placeholder).toBe("https://example.com/api/{id}");
-  });
-
-  it("`source` Expression variant is a runtime-expression string with ${...} placeholder", () => {
-    const withChildren = getWithChildren();
-    const sourceField = withChildren.find((f) => f.path === "emit.event.with.source") as
-      | OneOfField
-      | undefined;
-    const exprVariant = sourceField?.variants.find((v) => v.label === "Expression");
-    const leafField = exprVariant?.fields[0] as StringField | undefined;
-    expect(leafField?.kind).toBe("string");
-    expect(leafField?.isRuntimeExpression).toBe(true);
-    expect(leafField?.placeholder).toBe("${...}");
-  });
-
-  it("`source` URI variant matches a URI string; Expression variant matches a ${...} string", () => {
-    const withChildren = getWithChildren();
-    const sourceField = withChildren.find((f) => f.path === "emit.event.with.source") as
-      | OneOfField
-      | undefined;
-    const uriVariant = sourceField?.variants.find((v) => v.label === "URI");
-    const exprVariant = sourceField?.variants.find((v) => v.label === "Expression");
-    // URI wins for plain URIs
-    expect(uriVariant?.matchesData("https://example.com/source")).toBe(true);
-    expect(exprVariant?.matchesData("https://example.com/source")).toBe(false);
-    // Expression wins for ${...} strings
-    expect(exprVariant?.matchesData("${.source}")).toBe(true);
-    expect(uriVariant?.matchesData("${.source}")).toBe(false);
-  });
-
-  it("`time` emits a one-of with Literal Time and Expression variants", () => {
-    const withChildren = getWithChildren();
-    const timeField = withChildren.find((f) => f.path === "emit.event.with.time") as
-      | OneOfField
-      | undefined;
-    expect(timeField?.kind).toBe("one-of");
-    const labels = timeField?.variants.map((v) => v.label);
-    expect(labels).toContain("Literal Time");
-    expect(labels).toContain("Expression");
-  });
-
-  it("`time` Literal Time variant is a non-expression string field", () => {
-    const withChildren = getWithChildren();
-    const timeField = withChildren.find((f) => f.path === "emit.event.with.time") as
-      | OneOfField
-      | undefined;
-    const literalVariant = timeField?.variants.find((v) => v.label === "Literal Time");
-    const leafField = literalVariant?.fields[0] as StringField | undefined;
-    expect(leafField?.kind).toBe("string");
-    expect(leafField?.isRuntimeExpression).toBe(false);
-  });
-
-  it("`time` Expression variant is a runtime-expression string with ${...} placeholder", () => {
-    const withChildren = getWithChildren();
-    const timeField = withChildren.find((f) => f.path === "emit.event.with.time") as
-      | OneOfField
-      | undefined;
-    const exprVariant = timeField?.variants.find((v) => v.label === "Expression");
-    const leafField = exprVariant?.fields[0] as StringField | undefined;
-    expect(leafField?.kind).toBe("string");
-    expect(leafField?.isRuntimeExpression).toBe(true);
-    expect(leafField?.placeholder).toBe("${...}");
-  });
-
-  it("`time` Expression variant matches a ${...} string; Literal Time variant does NOT match a ${...} string", () => {
-    // Regression: before the fix, the Literal Time (non-expression) variant would claim
-    // "${$workflow.startedAt}" because its matchesData predicate only checked typeof === "string".
-    // After the fix, any non-expression string variant in a oneOf that also contains a
-    // RuntimeExpression candidate has its predicate tightened to exclude ${...} strings.
-    const withChildren = getWithChildren();
-    const timeField = withChildren.find((f) => f.path === "emit.event.with.time") as
-      | OneOfField
-      | undefined;
-    const literalVariant = timeField?.variants.find((v) => v.label === "Literal Time");
-    const exprVariant = timeField?.variants.find((v) => v.label === "Expression");
-
-    // A runtime-expression value must be claimed exclusively by Expression
-    expect(exprVariant?.matchesData("${$workflow.startedAt}")).toBe(true);
-    expect(literalVariant?.matchesData("${$workflow.startedAt}")).toBe(false);
-
-    // A plain literal time string must be claimed by Literal Time, not Expression
-    expect(literalVariant?.matchesData("2024-01-15T10:30:00Z")).toBe(true);
-    expect(exprVariant?.matchesData("2024-01-15T10:30:00Z")).toBe(false);
-  });
-
-  it("`dataschema` emits a one-of with URI and Expression variants", () => {
-    const withChildren = getWithChildren();
-    const dataschemaField = withChildren.find((f) => f.path === "emit.event.with.dataschema") as
-      | OneOfField
-      | undefined;
-    expect(dataschemaField?.kind).toBe("one-of");
-    const labels = dataschemaField?.variants.map((v) => v.label);
-    expect(labels).toContain("URI");
-    expect(labels).toContain("Expression");
-  });
-
-  it("`dataschema` URI variant matches a URI string; Expression variant matches a ${...} string", () => {
-    const withChildren = getWithChildren();
-    const dataschemaField = withChildren.find((f) => f.path === "emit.event.with.dataschema") as
-      | OneOfField
-      | undefined;
-    const uriVariant = dataschemaField?.variants.find((v) => v.label === "URI");
-    const exprVariant = dataschemaField?.variants.find((v) => v.label === "Expression");
-    // URI wins for plain URIs
-    expect(uriVariant?.matchesData("https://schema.example.com/v1")).toBe(true);
-    expect(exprVariant?.matchesData("https://schema.example.com/v1")).toBe(false);
-    // Expression wins for ${...} strings
-    expect(exprVariant?.matchesData("${.dataschema}")).toBe(true);
-    expect(uriVariant?.matchesData("${.dataschema}")).toBe(false);
-  });
 
   it("`data` emits a one-of with Data and Expression variants", () => {
     const withChildren = getWithChildren();
@@ -512,7 +305,8 @@ describe("schemaToFormFields custom fields (properties beside additionalProperti
 function describeFields(fields: FormFieldDescriptor[], trail = ""): string[] {
   return fields.flatMap((f) => {
     const placeholder = f.kind === "string" && f.placeholder ? `  ph=${f.placeholder}` : "";
-    const line = `${trail}${f.path}  ${f.kind}  "${f.label}"${placeholder}`;
+    const caption = f.kind === "string" && f.caption ? `  caption="${f.caption}"` : "";
+    const line = `${trail}${f.path}  ${f.kind}  "${f.label}"${caption}${placeholder}`;
     if (f.kind === "object") return [line, ...describeFields(f.children, trail)];
     if (f.kind === "one-of")
       return [
@@ -532,6 +326,231 @@ function ownFields(nodeType: string): FormFieldDescriptor[] {
   return own ? [own] : [];
 }
 
+/** Every field under `fields` whose path ends with `suffix`, through objects and variants. */
+function fieldsEndingWith(fields: FormFieldDescriptor[], suffix: string): FormFieldDescriptor[] {
+  return fields.flatMap((f) => {
+    const own = f.path.endsWith(suffix) ? [f] : [];
+    if (f.kind === "object" || f.kind === "section") {
+      return [...own, ...fieldsEndingWith(f.children, suffix)];
+    }
+    if (f.kind === "one-of") {
+      return [...own, ...f.variants.flatMap((v) => fieldsEndingWith(v.fields, suffix))];
+    }
+    return own;
+  });
+}
+
+describe("schemaToFormFields string-only alternatives", () => {
+  const ENDPOINT_EXAMPLE = "https://example.com/api/{id} / ${...}";
+  // The date-time literal (schema `format: date-time`) shows an RFC 3339 example.
+  const DATE_TIME_EXAMPLE = "2025-06-18T14:30:00Z / ${...}";
+
+  // Each row: a node type, a path suffix, whether the schema has an expression alternative
+  // and the placeholder the existing code already gave one of the alternatives. A URI literal
+  // (by its schema `format`) merged with an expression shows the example URI.
+  it.each<[string, string, boolean, string | undefined]>([
+    ["call", ".endpoint.uri", true, ENDPOINT_EXAMPLE],
+    ["emit", "event.with.source", true, ENDPOINT_EXAMPLE],
+    ["listen", "with.source", true, ENDPOINT_EXAMPLE],
+    ["emit", "event.with.dataschema", true, ENDPOINT_EXAMPLE],
+    ["emit", "event.with.time", true, DATE_TIME_EXAMPLE],
+    ["listen", "with.time", true, DATE_TIME_EXAMPLE],
+    ["raise", "error.type", true, ENDPOINT_EXAMPLE],
+    ["raise", "error.instance", true, "${...}"],
+    ["raise", "error.title", true, "${...}"],
+    ["raise", "error.detail", true, "${...}"],
+    ["call", "oauth2.authority", false, undefined],
+    ["call", "oidc.authority", false, undefined],
+  ])("%s %s is one string field, no picker", (nodeType, suffix, hasExpression, placeholder) => {
+    const matches = fieldsEndingWith(getFormFieldsForNodeType(nodeType), suffix);
+
+    expect(matches.length).toBeGreaterThan(0);
+    for (const field of matches) {
+      expect(field.kind).toBe("string");
+      const string = field as StringField;
+      expect(string.isRuntimeExpression).toBe(false);
+      expect(string.hasExpressionAlternative).toBe(hasExpression ? true : undefined);
+      expect(string.placeholder).toBe(placeholder);
+    }
+  });
+  // A merged field keeps its property's label, names the alternatives in its caption (the
+  // literal options' names, then the expression's), and its tooltip holds the description of
+  // the property and of each alternative.
+  it.each<[string, string, string, string, string[]]>([
+    [
+      "call",
+      ".endpoint.uri",
+      "Uri",
+      "URI / Expression",
+      ["The endpoint's URI.", "The literal endpoint's URI.", "An expression based endpoint's URI."],
+    ],
+    [
+      "emit",
+      "event.with.source",
+      "Source",
+      "URI / Expression",
+      [
+        "Identifies the context in which an event happened. If not explicitly provided, runtime implementations generate it at emission time (e.g., from the workflow identity). If explicitly provided by the workflow author, the supplied value takes precedence.",
+        "A runtime expression.",
+      ],
+    ],
+    [
+      "emit",
+      "event.with.dataschema",
+      "Dataschema",
+      "URI / Expression",
+      [
+        "The schema describing the event format.",
+        "The literal event data schema.",
+        "An expression based event data schema.",
+      ],
+    ],
+    [
+      "raise",
+      "error.type",
+      "Type",
+      "URI / Expression",
+      [
+        "A URI reference that identifies the error type.",
+        "The literal error type.",
+        "An expression based error type.",
+      ],
+    ],
+    [
+      "emit",
+      "event.with.time",
+      "Time",
+      "Literal Time / Expression",
+      ["When the event occured.", "A runtime expression."],
+    ],
+    [
+      "call",
+      "oauth2.authority",
+      "Authority",
+      "URI",
+      ["The URI that references the OAuth2 authority to use."],
+    ],
+  ])(
+    "%s %s is labelled %s, captioned %s, and describes every alternative",
+    (nodeType, suffix, label, caption, parts) => {
+      const matches = fieldsEndingWith(getFormFieldsForNodeType(nodeType), suffix);
+
+      expect(matches.length).toBeGreaterThan(0);
+      for (const field of matches) {
+        expect(field.label).toBe(label);
+        expect((field as StringField).caption).toBe(caption);
+        expect(field.description).toBe(parts.join(" "));
+      }
+    },
+  );
+
+  it("names an option inside a picker after the alternatives, with no caption", () => {
+    const [endpoint] = fieldsEndingWith(getFormFieldsForNodeType("call"), "with.endpoint");
+    const option = (endpoint as OneOfField).variants.find((v) => v.label === "URI / Expression");
+    expect(option?.fields[0]?.label).toBe("URI / Expression");
+    expect((option?.fields[0] as StringField | undefined)?.caption).toBeUndefined();
+  });
+
+  // The string alternatives of an endpoint merge into one option; the object keeps its own.
+  it.each(["call", "set", "run"])("every %s endpoint picker has two options", (nodeType) => {
+    const pickers = fieldsEndingWith(getFormFieldsForNodeType(nodeType), "endpoint").filter(
+      (f): f is OneOfField => f.kind === "one-of",
+    );
+
+    expect(pickers.length).toBeGreaterThan(0);
+    for (const picker of pickers) {
+      expect(picker.variants.map((v) => v.label)).toEqual([
+        "URI / Expression",
+        "Endpoint Configuration",
+      ]);
+    }
+  });
+
+  describe("string alternatives next to an object", () => {
+    const EXPRESSION = {
+      type: "string",
+      title: "RuntimeExpression",
+      pattern: "^\\s*\\$\\{.+\\}\\s*$",
+    };
+    const URI_TEMPLATE = { type: "string", title: "UriTemplate", format: "uri-template" };
+    const CONFIG = { type: "object", title: "Config", properties: { a: { type: "string" } } };
+
+    /** The one-of built for a property holding `oneOf`, as the form shows it. */
+    function oneOfOf(options: unknown[]): OneOfField {
+      const field = schemaToFormFields({
+        type: "object",
+        properties: { obj: { oneOf: options } },
+      } as never).find((f) => f.path === "obj");
+      return field as OneOfField;
+    }
+
+    // The merged option is named for what it takes only when the schema says it takes a URI.
+    it.each<[string, unknown[], string[]]>([
+      [
+        "a URI template and an expression",
+        [URI_TEMPLATE, EXPRESSION, CONFIG],
+        ["URI / Expression", "Config"],
+      ],
+      ["an object first", [CONFIG, URI_TEMPLATE, EXPRESSION], ["Config", "URI / Expression"]],
+      [
+        "plain strings",
+        [{ type: "string" }, { type: "string", minLength: 1 }, CONFIG],
+        ["string", "Config"],
+      ],
+    ])("merges %s into one option", (_name, options, labels) => {
+      expect(oneOfOf(options).variants.map((v) => v.label)).toEqual(labels);
+    });
+
+    it("selects the merged option for any string and the object for an object", () => {
+      const [text, config] = oneOfOf([URI_TEMPLATE, EXPRESSION, CONFIG]).variants;
+
+      expect(text?.matchesData("https://example.com")).toBe(true);
+      expect(text?.matchesData("${ .url }")).toBe(true);
+      expect(text?.matchesData({ uri: "https://example.com" })).toBe(false);
+      expect(config?.matchesData({ uri: "https://example.com" })).toBe(true);
+      expect(config?.matchesData("${ .url }")).toBe(false);
+    });
+
+    it("keeps a single string next to an object as its own option", () => {
+      const variants = oneOfOf([{ type: "string" }, CONFIG]).variants;
+
+      expect(variants).toHaveLength(2);
+      expect((variants[0]!.fields[0] as StringField).hasExpressionAlternative).toBeUndefined();
+    });
+
+    it("labels a lone string alternative by its property, with no caption", () => {
+      const field = schemaToFormFields({
+        type: "object",
+        properties: { obj: { description: "The object.", oneOf: [URI_TEMPLATE] } },
+      } as never).find((f) => f.path === "obj") as StringField;
+
+      expect(field.kind).toBe("string");
+      expect(field.label).toBe("obj");
+      expect(field.description).toBe("The object.");
+      expect(field.caption).toBeUndefined();
+    });
+
+    it("unwraps string alternatives at the root of a schema into one field", () => {
+      const fields = schemaToFormFields({ oneOf: [URI_TEMPLATE, EXPRESSION] } as never);
+
+      expect(fields).toHaveLength(1);
+      expect(fields[0]).toMatchObject({
+        kind: "string",
+        label: "URI / Expression",
+        hasExpressionAlternative: true,
+      });
+    });
+  });
+
+  // An alternative that is an object holding a string property is a structural choice.
+  it("keeps the picker of the authentication bearer choice", () => {
+    const bearers = fieldsEndingWith(getFormFieldsForNodeType("call"), "authentication.bearer");
+
+    expect(bearers.length).toBeGreaterThan(0);
+    for (const field of bearers) expect(field.kind).toBe("one-of");
+  });
+});
+
 describe("schemaToFormFields labels", () => {
   it.each([
     ["raise"],
@@ -550,35 +569,19 @@ describe("schemaToFormFields labels", () => {
 
   it("describes the raise task's error in full", () => {
     expect(describeFields(ownFields("raise"))).toMatchInlineSnapshot(`
-     [
-       "raise  object  "raise"",
-       "raise.error  one-of  "Error"",
-       "  variant "Raise Error Definition"",
-       "    raise.error.type  one-of  "Type"",
-       "      variant "Literal Error Type"",
-       "        raise.error.type  string  "Literal Error Type"",
-       "      variant "Expression Error Type"",
-       "        raise.error.type  string  "Expression Error Type"  ph=\${...}",
-       "    raise.error.status  number  "Status"",
-       "    raise.error.instance  one-of  "Instance"",
-       "      variant "Literal Error Instance"",
-       "        raise.error.instance  string  "Literal Error Instance"",
-       "      variant "Expression Error Instance"",
-       "        raise.error.instance  string  "Expression Error Instance"  ph=\${...}",
-       "    raise.error.title  one-of  "Title"",
-       "      variant "Expression Error Title"",
-       "        raise.error.title  string  "Expression Error Title"  ph=\${...}",
-       "      variant "Literal Error Title"",
-       "        raise.error.title  string  "Literal Error Title"",
-       "    raise.error.detail  one-of  "detail"",
-       "      variant "Expression Error Details"",
-       "        raise.error.detail  string  "Expression Error Details"  ph=\${...}",
-       "      variant "Literal Error Details"",
-       "        raise.error.detail  string  "Literal Error Details"",
-       "  variant "Raise Error Reference"",
-       "    raise.error  string  "Raise Error Reference"",
-     ]
-   `);
+      [
+        "raise  object  "raise"",
+        "raise.error  one-of  "Error"",
+        "  variant "Raise Error Definition"",
+        "    raise.error.type  string  "Type"  caption="URI / Expression"  ph=https://example.com/api/{id} / \${...}",
+        "    raise.error.status  number  "Status"",
+        "    raise.error.instance  string  "Instance"  caption="Literal Error Instance / Expression"  ph=\${...}",
+        "    raise.error.title  string  "Title"  caption="Literal Error Title / Expression"  ph=\${...}",
+        "    raise.error.detail  string  "Detail"  caption="Literal Error Details / Expression"  ph=\${...}",
+        "  variant "Raise Error Reference"",
+        "    raise.error  string  "Raise Error Reference"",
+      ]
+    `);
   });
 
   it("describes a task whose own property is a one-of", () => {
@@ -591,8 +594,8 @@ describe("schemaToFormFields labels", () => {
        "    wait.minutes  number  "Minutes"",
        "    wait.seconds  number  "Seconds"",
        "    wait.milliseconds  number  "Milliseconds"",
-       "  variant "Duration Expression"",
-       "    wait  string  "Duration Expression"  ph=\${...}",
+       "  variant "Expression"",
+       "    wait  string  "Expression"  ph=\${...}",
        "  variant "Duration Literal"",
        "    wait  duration  "Duration Literal"",
      ]
@@ -601,7 +604,7 @@ describe("schemaToFormFields labels", () => {
 });
 
 describe("schemaToFormFields URI placeholders", () => {
-  const API_ENDPOINT_EXAMPLE = "https://example.com/api/{id}";
+  const API_ENDPOINT_EXAMPLE = "https://example.com/api/{id} / ${...}";
 
   /** Every placeholder in the task, so an absence assertion cannot pass vacuously. */
   const placeholdersIn = (fields: FormFieldDescriptor[]): string[] =>
@@ -616,12 +619,131 @@ describe("schemaToFormFields URI placeholders", () => {
     expect(placeholdersIn([endpoint!])).toContain(API_ENDPOINT_EXAMPLE);
   });
 
-  it("does not suggest one for an error type, which is a URI but not one to call", () => {
-    const placeholders = placeholdersIn(ownFields("raise"));
+  // The schema marks a URI by its `format` (uri-template, uri-reference, ...), so the example
+  // follows the schema, not the path.
+  it.each<[string, string]>([
+    ["raise", "error.type"],
+    ["emit", "event.with.dataschema"],
+    ["listen", "with.dataschema"],
+  ])("suggests one for the URI literal of %s %s, merged with an expression", (nodeType, suffix) => {
+    const matches = fieldsEndingWith(getFormFieldsForNodeType(nodeType), suffix);
 
-    // Non-empty, so `not.toContain` is a real assertion rather than a vacuous one.
-    expect(placeholders.length).toBeGreaterThan(0);
-    expect(placeholders).not.toContain(API_ENDPOINT_EXAMPLE);
+    expect(matches.length).toBeGreaterThan(0);
+    for (const field of matches) {
+      expect((field as StringField).placeholder).toBe(API_ENDPOINT_EXAMPLE);
+    }
+  });
+
+  it.each(["error.instance", "error.title", "error.detail"])(
+    "does not suggest one for the plain-string literal of raise %s",
+    (suffix) => {
+      const [field] = fieldsEndingWith(ownFields("raise"), suffix);
+      expect((field as StringField | undefined)?.placeholder).toBe("${...}");
+    },
+  );
+
+  it("does not suggest one for a URI with no expression alternative (authority)", () => {
+    const authorities = fieldsEndingWith(getFormFieldsForNodeType("call"), "oauth2.authority");
+
+    expect(authorities.length).toBeGreaterThan(0);
+    for (const field of authorities) expect((field as StringField).placeholder).toBeUndefined();
+  });
+});
+describe("schemaToFormFields variant labels from the schema's structure", () => {
+  const EXPRESSION = {
+    type: "string",
+    title: "RuntimeExpression",
+    pattern: "^\\s*\\$\\{.+\\}\\s*$",
+  };
+  const CONFIG = { type: "object", title: "Config", properties: { a: { type: "string" } } };
+
+  /** The one-of built for a property holding `oneOf`, as the form shows it. */
+  function variantsOf(options: unknown[], defs?: Record<string, unknown>): OneOfVariant[] {
+    const field = schemaToFormFields({
+      ...(defs ? { $defs: defs } : {}),
+      type: "object",
+      properties: { obj: { oneOf: options } },
+    } as never).find((f) => f.path === "obj");
+    return (field as OneOfField).variants;
+  }
+
+  const labelsOf = (options: unknown[], defs?: Record<string, unknown>): string[] =>
+    variantsOf(options, defs).map((v) => v.label);
+
+  /** The text field of a variant, which the string alternatives merge into. */
+  const textFieldOf = (variant: OneOfVariant | undefined): StringField | undefined =>
+    variant?.fields[0] as StringField | undefined;
+
+  it.each(["uri", "uri-reference", "uri-template", "iri", "iri-reference"])(
+    "labels a string with format %s URI, whatever its title",
+    (format) => {
+      expect(labelsOf([{ type: "string", title: "LiteralFoo", format }, CONFIG])).toEqual([
+        "URI",
+        "Config",
+      ]);
+    },
+  );
+
+  it.each(["date-time", "json-pointer", "uuid", "uriFoo"])(
+    "keeps the title of a string with format %s",
+    (format) => {
+      expect(labelsOf([{ type: "string", title: "LiteralFoo", format }, CONFIG])).toEqual([
+        "Literal Foo",
+        "Config",
+      ]);
+    },
+  );
+
+  it("labels an anyOf whose alternatives are all URIs URI, with no definition name", () => {
+    const uris = {
+      title: "Whatever",
+      anyOf: [
+        { type: "string", format: "uri-template" },
+        { type: "string", format: "uri-reference" },
+      ],
+    };
+
+    expect(labelsOf([uris, CONFIG])).toEqual(["URI", "Config"]);
+    expect(textFieldOf(variantsOf([uris, CONFIG])[0])?.kind).toBe("string");
+  });
+
+  it("does not label an anyOf with a non-URI alternative URI", () => {
+    const mixed = {
+      title: "Mixed",
+      anyOf: [{ type: "string", format: "uri-reference" }, { type: "string" }],
+    };
+
+    expect(labelsOf([mixed, CONFIG])).not.toContain("URI");
+  });
+
+  it("labels a runtime expression Expression, whatever title its property gives it", () => {
+    const defs = { runtimeExpression: { type: "string", title: "RuntimeExpression" } };
+    const expression = { $ref: "#/$defs/runtimeExpression", title: "ExpressionFoo" };
+
+    expect(labelsOf([expression, CONFIG], defs)).toEqual(["Expression", "Config"]);
+  });
+
+  it("merges a URI literal and an expression under any titles into URI / Expression", () => {
+    const defs = { runtimeExpression: { type: "string", title: "RuntimeExpression" } };
+    const literal = { type: "string", title: "LiteralFoo", format: "uri-reference" };
+    const expression = { $ref: "#/$defs/runtimeExpression", title: "ExpressionFoo" };
+
+    const [text] = variantsOf([literal, expression, CONFIG], defs);
+
+    expect(text?.label).toBe("URI / Expression");
+    expect(textFieldOf(text)?.placeholder).toBe("https://example.com/api/{id} / ${...}");
+  });
+
+  it.each<[string, string]>([
+    ["date-time", "2025-06-18T14:30:00Z / ${...}"],
+    ["json-pointer", "${...}"],
+  ])("gives a %s literal merged with an expression its own placeholder", (format, placeholder) => {
+    const literal = { type: "string", title: "LiteralFoo", format };
+
+    const [text] = variantsOf([literal, EXPRESSION, CONFIG]);
+
+    expect(text?.label).toBe("Literal Foo / Expression");
+    expect(textFieldOf(text)?.placeholder).toBe(placeholder);
   });
 });
 
