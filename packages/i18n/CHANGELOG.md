@@ -1,5 +1,11 @@
 # @openworkflowspec/i18n
 
+## 1.2.0
+
+### Patch Changes
+
+- [#468](https://github.com/open-workflow-specification/editor/pull/468) [`cab3e89`](https://github.com/open-workflow-specification/editor/commit/cab3e89f3ceb6ac96c217a2e931bd5a2e5b08e47) Thanks [@fantonangeli](https://github.com/fantonangeli)! - Typecheck test files during workspace builds and fix existing test type errors.
+
 ## 1.1.0
 
 ## 1.0.0
