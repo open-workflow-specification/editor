@@ -209,6 +209,18 @@ describe("choosing an option", () => {
     expect(screen.queryByLabelText("Scopes")).toBeNull();
   });
 
+  // The switch pads an object's fields with "" (`subject: { token: "", type: "" }`): still empty.
+  it.each(["Client", "Request", "Subject", "Actor", "Endpoints"])(
+    "offers the new option's optional object %s as a chip",
+    async (label) => {
+      const { user } = await renderTaskPanel(withBearer(), CREATE_PET);
+      await panel.drillInto(user, "Endpoint", "Authentication");
+      await user.click(screen.getByRole("button", { name: "O Auth2 Authentication Policy" }));
+
+      expect(panel.chip(label)).toBeInTheDocument();
+    },
+  );
+
   it("keeps an added field of the new option on screen when it is emptied", async () => {
     const { user } = await renderTaskPanel(withBearer(), CREATE_PET);
     await panel.drillInto(user, "Endpoint", "Authentication");

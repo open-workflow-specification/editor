@@ -207,7 +207,7 @@ export const holdsValue = (value: unknown): boolean =>
   value !== "" &&
   (Array.isArray(value)
     ? value.some(holdsValue)
-    : !isObjectNotArray(value) || Object.keys(value).length > 0);
+    : !isObjectNotArray(value) || Object.values(value).some(holdsValue));
 
 /**
  * Fields added in this draft and left empty are dropped on Apply.
