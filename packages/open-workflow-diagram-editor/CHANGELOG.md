@@ -1,5 +1,44 @@
 # @openworkflowspec/diagram-editor
 
+## 1.2.0
+
+### Minor Changes
+
+- [#553](https://github.com/open-workflow-specification/editor/pull/553) [`bebb7c6`](https://github.com/open-workflow-specification/editor/commit/bebb7c699fef81bc4aaf7a7e339d4dc0249c440e) Thanks [@lornakelly](https://github.com/lornakelly)! - Support DSL 1.1.0: bump `@openworkflowspec/sdk` to 1.1.0-alpha1 and remove the temporary validation workarounds for spec changes the SDK now includes.
+
+- [#490](https://github.com/open-workflow-specification/editor/pull/490) [`786b5a3`](https://github.com/open-workflow-specification/editor/commit/786b5a361bd7a2c2dc551773e56f3bdd530a84b3) Thanks [@kumaradityaraj](https://github.com/kumaradityaraj)! - Core package implementation
+
+- [#535](https://github.com/open-workflow-specification/editor/pull/535) [`b8fa98e`](https://github.com/open-workflow-specification/editor/commit/b8fa98e659a58ec861941df364fd73662b0d2cbc) Thanks [@kumaradityaraj](https://github.com/kumaradityaraj)! - Handle blank canvas in diagram editor
+
+- [#333](https://github.com/open-workflow-specification/editor/pull/333) [`5e558b7`](https://github.com/open-workflow-specification/editor/commit/5e558b7a62da35530381c613ae51c20f37c3e6ea) Thanks [@cheryl7114](https://github.com/cheryl7114)! - add nested editing sample workflows
+
+- [#569](https://github.com/open-workflow-specification/editor/pull/569) [`0522f4e`](https://github.com/open-workflow-specification/editor/commit/0522f4e6bdc7a5ca6b4da3eec1f8d603fc364772) Thanks [@lornakelly](https://github.com/lornakelly)! - Add an optional `parseErrorDisplay` prop to `DiagramEditor`. The default, `"page"`, keeps today's behaviour, `"last-valid"` (dual editor) keeps the last diagram that parsed, shows a notice that it is out of date.
+
+- [#373](https://github.com/open-workflow-specification/editor/pull/373) [`61bcb95`](https://github.com/open-workflow-specification/editor/commit/61bcb9576cb5fde5c655dee2699e51d5f624ffd6) Thanks [@cheryl7114](https://github.com/cheryl7114)! - add png export button for react flow diagram
+
+- [#324](https://github.com/open-workflow-specification/editor/pull/324) [`b91db89`](https://github.com/open-workflow-specification/editor/commit/b91db8947ec347cefee05f2993ec164db6668f04) Thanks [@handreyrc](https://github.com/handreyrc)! - Add state management, undo / redo capabilities and component API.
+
+- [#442](https://github.com/open-workflow-specification/editor/pull/442) [`93e8bc9`](https://github.com/open-workflow-specification/editor/commit/93e8bc9a4c1ae53cd349bc6a1d5204342fb5117c) Thanks [@kumaradityaraj](https://github.com/kumaradityaraj)! - Toast notification removed for side panel buttons
+
+### Patch Changes
+
+- [#466](https://github.com/open-workflow-specification/editor/pull/466) [`d1abafd`](https://github.com/open-workflow-specification/editor/commit/d1abafde2cd8b6c76c53096f13046e52bb89690c) Thanks [@fantonangeli](https://github.com/fantonangeli)! - Suppress Rolldown module-level directive warnings
+
+- [#560](https://github.com/open-workflow-specification/editor/pull/560) [`750950b`](https://github.com/open-workflow-specification/editor/commit/750950b0852b36fab223f98e27bb583daf97a138) Thanks [@lornakelly](https://github.com/lornakelly)! - The error page now fills the editor with the canvas colour, so its text stays readable in dark mode.
+
+- [#458](https://github.com/open-workflow-specification/editor/pull/458) [`a5ea227`](https://github.com/open-workflow-specification/editor/commit/a5ea227b3f0376ef7f94ddd86a4d5a1079738165) Thanks [@lornakelly](https://github.com/lornakelly)! - Fit diagram to view fix
+
+- [#477](https://github.com/open-workflow-specification/editor/pull/477) [`43bc9ab`](https://github.com/open-workflow-specification/editor/commit/43bc9ab78dce99739cf914ed4a53bcf88923e8f6) Thanks [@lornakelly](https://github.com/lornakelly)! - Fix vulnerabilities
+
+- [#453](https://github.com/open-workflow-specification/editor/pull/453) [`3fd59a9`](https://github.com/open-workflow-specification/editor/commit/3fd59a9383527ae64f5550e01703243654e0cca0) Thanks [@lornakelly](https://github.com/lornakelly)! - Fix switch default edge to render when no 'when' specified
+
+- [#468](https://github.com/open-workflow-specification/editor/pull/468) [`cab3e89`](https://github.com/open-workflow-specification/editor/commit/cab3e89f3ceb6ac96c217a2e931bd5a2e5b08e47) Thanks [@fantonangeli](https://github.com/fantonangeli)! - Typecheck test files during workspace builds and fix existing test type errors.
+
+- [#389](https://github.com/open-workflow-specification/editor/pull/389) [`79d4bcc`](https://github.com/open-workflow-specification/editor/commit/79d4bcccb88101f98445a957122605db07db89ef) Thanks [@lornakelly](https://github.com/lornakelly)! - Update oxlint and apply fixes
+- Updated dependencies [[`055d3ac`](https://github.com/open-workflow-specification/editor/commit/055d3ac6802d8e87154186bdfe717cfc4d260c8e), [`786b5a3`](https://github.com/open-workflow-specification/editor/commit/786b5a361bd7a2c2dc551773e56f3bdd530a84b3), [`017638f`](https://github.com/open-workflow-specification/editor/commit/017638f7f13167c92e0e70985c853c0813518c85), [`9c3cae3`](https://github.com/open-workflow-specification/editor/commit/9c3cae3c810aff9b4ebc5bb7c16753c1b75be49c), [`cab3e89`](https://github.com/open-workflow-specification/editor/commit/cab3e89f3ceb6ac96c217a2e931bd5a2e5b08e47)]:
+  - @openworkflowspec/core@1.2.0
+  - @openworkflowspec/i18n@1.2.0
+
 ## 1.1.0
 
 ### Minor Changes
