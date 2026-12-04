@@ -1,0 +1,14 @@
+import{n as e}from"./rolldown-runtime-BCiCTKAo.js";import{n as t}from"./iframe-C4x3tgmi.js";import{n,t as r}from"./DiagramEditor-BPURhXFZ.js";var i,a;function o(){return(o=e((()=>{n(),i=t(),a=({...e})=>(0,i.jsx)(`div`,{style:{height:`100vh`},children:(0,i.jsx)(r,{content:e.content,isReadOnly:e.isReadOnly,locale:e.locale,colorMode:e.colorMode})}),a.__docgenInfo={description:`Primary UI component for user interaction`,methods:[],displayName:`DiagramEditor`,props:{content:{required:!0,tsType:{name:`string`},description:`The workflow definition to visualise, as a YAML or JSON string.
+Updating this prop (e.g. from an addon panel) re-parses the workflow and,
+in edit mode, pushes a new history entry if the model changed structurally.
+The serialisation format is auto-detected on first load and preserved for
+the lifetime of the component — see \`getContent()\` on \`DiagramEditorRef\`.`},language:{required:!1,tsType:{name:`union`,raw:`"json" | "yaml"`,elements:[{name:`literal`,value:`"json"`},{name:`literal`,value:`"yaml"`}]},description:"Language/serialization format to use instead of detecting it from `content`."},isReadOnly:{required:!0,tsType:{name:`boolean`},description:"When `true`, the diagram is read-only: no history is recorded, undo/redo\nare no-ops, and `fitView` runs on every content change. When `false`\n(edit mode), history is active and `fitView` runs only on first load."},locale:{required:!0,tsType:{name:`string`},description:'BCP 47 locale tag (e.g. `"en"`). Controls the language used for\naria-labels and any localised text inside the editor.'},colorMode:{required:!1,tsType:{name:`ColorMode`},description:'Colour scheme. `"light"` | `"dark"` | `"system"` (default).\n`"system"` follows the OS/browser preference via `prefers-color-scheme`.'},onContentChange:{required:!1,tsType:{name:`signature`,type:`function`,raw:`(content: string) => void`,signature:{arguments:[{type:{name:`string`},name:`content`}],return:{name:`void`}}},description:`Called when an in-editor edit, undo, or redo changes the workflow.
+Initial and externally supplied content changes do not trigger the callback.`},parseErrorDisplay:{required:!1,tsType:{name:`union`,raw:`"page" | "last-valid"`,elements:[{name:`literal`,value:`"page"`},{name:`literal`,value:`"last-valid"`}]},description:`What the editor shows when \`content\` cannot be parsed (a YAML/JSON syntax error) or
+cannot be drawn (e.g. a task with no type yet).
+
+- \`"page"\` (default): replace the diagram with the parsing error page.
+- \`"last-valid"\`: keep showing the last diagram that parsed, with a notice that
+  it is out of date. Undo and redo are disabled until the content parses again,
+  so the old diagram is never written back over the host's content. Use this
+  when the host already shows the syntax error itself, e.g. beside a text editor.
+  With no valid diagram loaded yet, the error page is shown as in \`"page"\`.`}}}})))()}export{o as n,a as t};

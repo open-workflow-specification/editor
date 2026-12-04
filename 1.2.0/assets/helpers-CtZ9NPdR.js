@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-BCiCTKAo.js";var t,n;function r(){return(r=e((()=>{t={isReadOnly:!0,locale:`en`},n=e=>({args:{...t,content:e},play:async({canvas:e})=>{await e.findByTestId(`start-node-root-entry-node`)}})})))()}export{r as n,n as t};

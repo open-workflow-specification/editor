@@ -1,0 +1,8 @@
+import{n as e}from"./rolldown-runtime-BCiCTKAo.js";import{n as t}from"./iframe-C4x3tgmi.js";import{i as n,r}from"./react-5DrAZ5aN.js";import{a as i,o as a}from"./blocks-yVZpQ4I7.js";function o(e){let t={code:`code`,h1:`h1`,p:`p`,strong:`strong`,...n(),...e.components};return(0,c.jsxs)(c.Fragment,{children:[`
+`,`
+`,(0,c.jsx)(i,{title:`Nested Editing/Overview`}),`
+`,(0,c.jsx)(t.h1,{id:`nested-editing`,children:`Nested Editing`}),`
+`,(0,c.jsx)(t.p,{children:`These stories provide isolated environments for building and testing the nested editing system.
+Each story targets a specific interaction pattern introduced by a particular task type or shape,
+making it easy to develop, review, and regression-test editing behaviour without noise from unrelated features.`}),`
+`,(0,c.jsxs)(t.p,{children:[`The `,(0,c.jsx)(t.strong,{children:`All Task Types`}),` story includes all 12 task types (`,(0,c.jsx)(t.code,{children:`call`}),`, `,(0,c.jsx)(t.code,{children:`set`}),`, `,(0,c.jsx)(t.code,{children:`run`}),`, `,(0,c.jsx)(t.code,{children:`wait`}),`, `,(0,c.jsx)(t.code,{children:`fork`}),`, `,(0,c.jsx)(t.code,{children:`listen`}),`, `,(0,c.jsx)(t.code,{children:`emit`}),`, `,(0,c.jsx)(t.code,{children:`for`}),`, `,(0,c.jsx)(t.code,{children:`try/catch`}),`, `,(0,c.jsx)(t.code,{children:`switch`}),`, `,(0,c.jsx)(t.code,{children:`do`}),`, `,(0,c.jsx)(t.code,{children:`raise`}),`) in a single workflow, providing a reference for how each task appears in the diagram editor.`]})]})}function s(e={}){let{wrapper:t}={...n(),...e.components};return t?(0,c.jsx)(t,{...e,children:(0,c.jsx)(o,{...e})}):o(e)}var c;function l(){return(l=e((()=>{c=t(),r(),a()})))()}l();export{s as default};
