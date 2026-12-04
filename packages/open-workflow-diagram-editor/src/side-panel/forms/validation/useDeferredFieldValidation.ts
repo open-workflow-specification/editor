@@ -25,9 +25,14 @@ import type { FieldValidationHandler } from "./useFieldLevelValidation";
  * elsewhere (an "add field" chip, a drill row, a remove button). Holding the validation until the
  * pointer is released keeps the layout still for the whole click. A blur without a pointer
  * (keyboard) validates at once.
+ *
+ * Only presses inside `root` (the editor's `.dec-root`) are tracked, so the host application's
+ * pointer events never hold validation. The release is listened for on the document, and only
+ * for the length of a press, since it can happen outside `root`. Without a `root`, nothing is held.
  */
 export function useDeferredFieldValidation(
   validateField: FieldValidationHandler,
+  root: HTMLElement | null,
 ): FieldValidationHandler {
   const latest = React.useRef(validateField);
   React.useLayoutEffect(() => {
@@ -37,12 +42,16 @@ export function useDeferredFieldValidation(
   const pending = React.useRef(new Set<string>());
 
   React.useEffect(() => {
+    if (!root) return;
+    const doc = root.ownerDocument;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onDown = (): void => {
-      pointerDown.current = true;
+    const stopListeningForRelease = (): void => {
+      doc.removeEventListener("pointerup", onUp, true);
+      doc.removeEventListener("pointercancel", onUp, true);
     };
-    const onUp = (): void => {
+    function onUp(): void {
       pointerDown.current = false;
+      stopListeningForRelease();
       // After the click this release produces: `click` is dispatched in the same task.
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -50,17 +59,20 @@ export function useDeferredFieldValidation(
         pending.current.clear();
         for (const path of paths) latest.current(path);
       }, 0);
+    }
+    const onDown = (): void => {
+      pointerDown.current = true;
+      doc.addEventListener("pointerup", onUp, true);
+      doc.addEventListener("pointercancel", onUp, true);
     };
-    window.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("pointerup", onUp, true);
-    window.addEventListener("pointercancel", onUp, true);
+    root.addEventListener("pointerdown", onDown, true);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("pointerup", onUp, true);
-      window.removeEventListener("pointercancel", onUp, true);
+      pointerDown.current = false;
+      root.removeEventListener("pointerdown", onDown, true);
+      stopListeningForRelease();
     };
-  }, []);
+  }, [root]);
 
   return React.useCallback<FieldValidationHandler>((path) => {
     if (pointerDown.current) pending.current.add(path);

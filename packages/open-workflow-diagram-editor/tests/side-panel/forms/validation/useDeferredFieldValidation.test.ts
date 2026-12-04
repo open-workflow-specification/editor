@@ -18,17 +18,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useDeferredFieldValidation } from "../../../../src/side-panel/forms/validation";
 
-const press = (type: "pointerdown" | "pointerup" | "pointercancel"): void => {
-  window.dispatchEvent(new Event(type));
+type PointerEventType = "pointerdown" | "pointerup" | "pointercancel";
+
+const fire = (target: EventTarget, type: PointerEventType): void => {
+  target.dispatchEvent(new Event(type, { bubbles: true }));
 };
 
 describe("useDeferredFieldValidation", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  let root: HTMLElement;
+  let outside: HTMLElement;
+  const press = (type: PointerEventType): void => fire(root, type);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    root = document.createElement("div");
+    outside = document.createElement("div");
+    document.body.append(root, outside);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    root.remove();
+    outside.remove();
+  });
 
   it("validates at once when no pointer is pressed (keyboard blur)", () => {
     const validate = vi.fn();
-    const { result } = renderHook(() => useDeferredFieldValidation(validate));
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
 
     result.current("a");
 
@@ -37,7 +52,7 @@ describe("useDeferredFieldValidation", () => {
 
   it("holds validation while a pointer is pressed and runs it after the release", () => {
     const validate = vi.fn();
-    const { result } = renderHook(() => useDeferredFieldValidation(validate));
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
 
     press("pointerdown");
     result.current("a");
@@ -52,7 +67,7 @@ describe("useDeferredFieldValidation", () => {
 
   it("runs each held path once, in order", () => {
     const validate = vi.fn();
-    const { result } = renderHook(() => useDeferredFieldValidation(validate));
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
 
     press("pointerdown");
     result.current("a");
@@ -66,7 +81,7 @@ describe("useDeferredFieldValidation", () => {
 
   it("releases on a cancelled pointer too", () => {
     const validate = vi.fn();
-    const { result } = renderHook(() => useDeferredFieldValidation(validate));
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
 
     press("pointerdown");
     result.current("a");
@@ -76,10 +91,42 @@ describe("useDeferredFieldValidation", () => {
     expect(validate).toHaveBeenCalledExactlyOnceWith("a");
   });
 
+  it("releases when the pointer is let go outside the root", () => {
+    const validate = vi.fn();
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
+
+    press("pointerdown");
+    result.current("a");
+    fire(outside, "pointerup");
+    vi.runAllTimers();
+
+    expect(validate).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
+  it("ignores presses outside the root", () => {
+    const validate = vi.fn();
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, root));
+
+    fire(outside, "pointerdown");
+    result.current("a");
+
+    expect(validate).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
+  it("holds nothing without a root", () => {
+    const validate = vi.fn();
+    const { result } = renderHook(() => useDeferredFieldValidation(validate, null));
+
+    fire(root, "pointerdown");
+    result.current("a");
+
+    expect(validate).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
   it("runs the held paths with the latest handler", () => {
     const first = vi.fn();
     const latest = vi.fn();
-    const { result, rerender } = renderHook(({ fn }) => useDeferredFieldValidation(fn), {
+    const { result, rerender } = renderHook(({ fn }) => useDeferredFieldValidation(fn, root), {
       initialProps: { fn: first },
     });
 
@@ -95,7 +142,7 @@ describe("useDeferredFieldValidation", () => {
 
   it("drops held paths and listeners when the form unmounts", () => {
     const validate = vi.fn();
-    const { result, unmount } = renderHook(() => useDeferredFieldValidation(validate));
+    const { result, unmount } = renderHook(() => useDeferredFieldValidation(validate, root));
 
     press("pointerdown");
     result.current("a");
