@@ -17,8 +17,8 @@
 /**
  * Integration tests for the CallHTTP "HTTP Endpoint" one-of field.
  *
- * Regression: selecting "Expression", clearing the field, and clicking Apply
- * must clear the endpoint in the model and not blink back (restore stale value).
+ * Regression: clearing the endpoint text and clicking Apply must clear the endpoint in the
+ * model and not blink back (restore stale value).
  *
  * The Combobox from base-ui requires layout APIs unavailable in jsdom.
  * We simulate OneOfFieldRow.handleVariantChange directly via setValue.
@@ -48,14 +48,14 @@ import { ROOT_ONE_OF_PATH } from "../../src/core";
 
 const NODE_ID = "/do/step1";
 
-// Task with a URI endpoint (URI variant committed)
+// Task with a URI endpoint
 const URI_WORKFLOW = parseFixture({
   document: { dsl: "1.0.3", namespace: "default", name: "test", version: "0.1.0" },
   do: [{ step1: { call: "http", with: { method: "GET", endpoint: "https://example.com" } } }],
 });
 const uriNode = nodeAt(URI_WORKFLOW, NODE_ID);
 
-// Task with an expression endpoint (Expression variant committed)
+// Task with an expression endpoint
 const EXPR_WORKFLOW = parseFixture({
   document: { dsl: "1.0.3", namespace: "default", name: "test", version: "0.1.0" },
   do: [{ step1: { call: "http", with: { method: "GET", endpoint: "${ .url }" } } }],
@@ -63,7 +63,6 @@ const EXPR_WORKFLOW = parseFixture({
 const exprNode = nodeAt(EXPR_WORKFLOW, NODE_ID);
 
 const ENDPOINT_PATH = "with.endpoint" as const;
-const SENTINEL_PATH = `${SENTINEL_PREFIX}${ENDPOINT_PATH}${SENTINEL_SUFFIX}` as const;
 
 // ---------------------------------------------------------------------------
 // Harness
@@ -119,19 +118,13 @@ function renderWithUpdatableTask(
 // ---------------------------------------------------------------------------
 
 describe("EditFormFooter — CallHTTP HTTP Endpoint variant switch + Apply", () => {
-  it("clears endpoint when URI→Expression switch with empty value and Apply", async () => {
+  it("clears endpoint when its URI is emptied and Apply", async () => {
     const user = userEvent.setup();
     const { commitWorkflow, formRef } = renderWithUpdatableTask(uriNode.data.task!, URI_WORKFLOW);
     await act(async () => {});
 
-    // Simulate switching URI→Expression and leaving the field empty
     await act(async () => {
-      formRef.current!.setValue(SENTINEL_PATH as never, "Expression" as never, {
-        shouldDirty: true,
-      });
-      formRef.current!.setValue(ENDPOINT_PATH as never, undefined as never, {
-        shouldDirty: false,
-      });
+      formRef.current!.setValue(ENDPOINT_PATH as never, "" as never, { shouldDirty: true });
     });
 
     await clickApply(user);
@@ -183,14 +176,14 @@ describe("EditFormFooter — CallHTTP HTTP Endpoint variant switch + Apply", () 
 // Full round-trip: type expression → Apply → clear → Apply
 // Reproduces the exact user-reported bug steps:
 //   1. Start with no endpoint.
-//   2. Select Expression variant, type "${fdgsd}", Apply → model: endpoint="${fdgsd}"
+//   2. Type "${fdgsd}", Apply → model: endpoint="${fdgsd}"
 //   3. Simulate store update.
 //   4. Clear the expression field, Apply → model must have NO endpoint.
 //   5. Simulate store update.
-//   6. The Expression input must be empty (no blink / stale value restored).
+//   6. The endpoint input must be empty (no blink / stale value restored).
 // ---------------------------------------------------------------------------
 
-// Task with no endpoint (plain http call, Expression variant is default in form)
+// Task with no endpoint (plain http call)
 const NO_ENDPOINT_WORKFLOW = parseFixture({
   document: { dsl: "1.0.3", namespace: "default", name: "test", version: "0.1.0" },
   do: [{ step1: { call: "http", with: { method: "GET" } } }],
@@ -198,7 +191,7 @@ const NO_ENDPOINT_WORKFLOW = parseFixture({
 const noEndpointNode = nodeAt(NO_ENDPOINT_WORKFLOW, NODE_ID);
 
 describe("EditFormFooter — full round-trip: type expression → Apply → clear → Apply", () => {
-  it("Expression input is empty after: type+Apply+storeUpdate+clear+Apply+storeUpdate", async () => {
+  it("endpoint input is empty after: type+Apply+storeUpdate+clear+Apply+storeUpdate", async () => {
     const user = userEvent.setup();
     const { commitWorkflow, formRef, rerender } = renderWithUpdatableTask(
       noEndpointNode.data.task!,
@@ -206,17 +199,7 @@ describe("EditFormFooter — full round-trip: type expression → Apply → clea
     );
     await act(async () => {});
 
-    // Step 2a: select Expression variant (sentinel marks form dirty, endpoint cleared)
-    await act(async () => {
-      formRef.current!.setValue(SENTINEL_PATH as never, "Expression" as never, {
-        shouldDirty: true,
-      });
-      formRef.current!.setValue(ENDPOINT_PATH as never, undefined as never, {
-        shouldDirty: false,
-      });
-    });
-
-    // Step 2b: type "${fdgsd}" in the Expression input and Apply
+    // Step 2: type "${fdgsd}" in the endpoint input and Apply
     await act(async () => {
       formRef.current!.setValue(ENDPOINT_PATH as never, "${fdgsd}" as never, { shouldDirty: true });
     });
@@ -248,7 +231,7 @@ describe("EditFormFooter — full round-trip: type expression → Apply → clea
       rerender(secondCommit as unknown as Specification.Task);
     });
 
-    // Step 6: the Expression input must be empty — no blink / stale value restored.
+    // Step 6: the endpoint input must be empty — no blink / stale value restored.
     // RHF registers all mounted Controller paths and stores `undefined` for absent
     // values, so the key may exist. Check the VALUE is not the stale expression.
     const defaultValues = (

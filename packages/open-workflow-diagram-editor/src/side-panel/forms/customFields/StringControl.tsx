@@ -18,7 +18,7 @@ import { Controller } from "react-hook-form";
 import { Input } from "../ui/input";
 import { RUNTIME_EXPRESSION_PATTERN, type StringField } from "../../../core/schemaToFormFields";
 import { useTaskFormContext } from "../taskFormContext";
-import { useFieldError, FieldWithError } from "./fieldHelpers";
+import { captionId, useFieldError, FieldWithError } from "./fieldHelpers";
 import { ScrollableTextField } from "./ScrollableTextField";
 
 // ---------------------------------------------------------------------------
@@ -51,21 +51,24 @@ function SingleLineStringControl({ field, id }: StringControlProps) {
       render={({ field: rhfField, fieldState }) => {
         const live = rhfField.value as unknown;
         let inputValue = typeof live === "string" ? live : "";
+        const looksLikeExpression = RUNTIME_EXPRESSION_PATTERN.test(inputValue);
 
-        // Blank stale cross-variant data: only applies when this field is part of
-        // a oneOf that also has an expression variant (hasExpressionSibling) or is
-        // itself expression-only. Plain string fields without an expression sibling
-        // show any value as-is.
+        // Blank stale cross-variant data: an expression-only field does not show a
+        // committed literal left over from another variant.
         if (
-          (field.isRuntimeExpression || field.hasExpressionSibling) &&
+          field.isRuntimeExpression &&
           typeof live === "string" &&
-          !fieldState.isDirty
+          !fieldState.isDirty &&
+          !looksLikeExpression
         ) {
-          const liveIsExpression = RUNTIME_EXPRESSION_PATTERN.test(live);
-          if (liveIsExpression !== field.isRuntimeExpression) {
-            inputValue = "";
-          }
+          inputValue = "";
         }
+
+        // A merged literal/expression field is styled as an expression while its
+        // live value looks like one.
+        const isExpressionStyled =
+          field.isRuntimeExpression ||
+          (field.hasExpressionAlternative === true && looksLikeExpression);
 
         return (
           <FieldWithError errorMessage={errorMessage}>
@@ -78,8 +81,11 @@ function SingleLineStringControl({ field, id }: StringControlProps) {
                 validateField?.(field.path);
               }}
               placeholder={placeholder}
-              className={field.isRuntimeExpression ? "dec-form-expression-input" : undefined}
+              className={isExpressionStyled ? "dec-form-expression-input" : undefined}
               aria-invalid={errorMessage !== undefined || undefined}
+              {...(field.caption !== undefined && id !== undefined
+                ? { "aria-describedby": captionId(id) }
+                : {})}
             />
           </FieldWithError>
         );

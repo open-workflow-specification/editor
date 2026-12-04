@@ -46,6 +46,7 @@ import { InlineLevelsContext, useDrill } from "./drill/DrillContext";
 import { isInlineLevel, isTaskTypeField, rendersAsDrillRow, STRUCTURED_KINDS } from "./drill/drill";
 import { EventFilterListField } from "./eventFilters/EventFilterListField";
 import { KeyedObjectsField } from "./customFields/KeyedObjectsField";
+import { captionId } from "./customFields/fieldHelpers";
 
 /* useFieldArry's per entry key, not 'id': (an entry name could be 'id') */
 export const RHF_ENTRY_KEY = "__rhfEntryKey";
@@ -87,8 +88,8 @@ export function FormField({ field }: FormFieldProps) {
 function PlainFieldRow({ field }: { field: PlainField }) {
   // Boolean controls render as <button role="switch"> — htmlFor→<button> is
   // not a valid DOM association. Skip the id linkage for booleans.
-  const controlId =
-    field.kind === "boolean" ? undefined : `field-${field.path.replace(/\./g, "-")}`;
+  const fieldId = `field-${field.path.replace(/\./g, "-")}`;
+  const controlId = field.kind === "boolean" ? undefined : fieldId;
   const changed = useFieldChanged(field.path);
   return (
     <div className="dec-form-field">
@@ -100,6 +101,11 @@ function PlainFieldRow({ field }: { field: PlainField }) {
         fieldPath={field.path}
         {...(field.description !== undefined ? { description: field.description } : {})}
       />
+      {field.kind === "string" && field.caption !== undefined && (
+        <p className="dec-form-field-caption" id={captionId(fieldId)}>
+          {field.caption}
+        </p>
+      )}
       <div className="dec-form-field-control">
         <FieldControl field={field} {...(controlId !== undefined ? { id: controlId } : {})} />
       </div>

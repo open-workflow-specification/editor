@@ -549,6 +549,15 @@
     @apply dec:text-red-400;
   }
 
+  /* The alternatives one text field accepts, under its label */
+  .dec-root .dec-form-field-caption {
+    @apply dec:m-0 dec:text-meta dec:text-gray-500;
+  }
+
+  .dec-root.dark .dec-form-field-caption {
+    @apply dec:text-gray-400;
+  }
+
   /* Runtime-expression string input — monospace hint */
   .dec-root .dec-form-expression-input {
     font-family: var(--dec-font-mono);

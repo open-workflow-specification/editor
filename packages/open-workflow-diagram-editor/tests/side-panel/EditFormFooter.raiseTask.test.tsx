@@ -17,9 +17,8 @@
 /**
  * The raise task's Definition/Reference variant switch, driven through the UI.
  *
- * `raise.error` is the only one-of in the schema whose selected variant contains further
- * one-ofs at child paths (`type`, `instance`, `title`, `detail`), which makes it the only
- * place a parent and its children interact.
+ * `raise.error` is a one-of whose selected variant holds the text fields `type`, `instance`,
+ * `title` and `detail` at child paths, so a parent and its children interact.
  *
  */
 
@@ -70,7 +69,6 @@ const choose = (user: User, label: string) =>
   user.click(screen.getByRole("button", { name: label }));
 const fieldValue = (label: string) =>
   (screen.queryByLabelText(label) as HTMLInputElement | null)?.value ?? "(not rendered)";
-const selector = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
 /** The raise block of the task the footer committed. */
 function committedRaise(
@@ -156,26 +154,39 @@ describe("raise task error variant switch", () => {
     expect(fieldValue("Status")).toBe("400");
   });
 
-  it("keeps a nested selector in step with its value across a parent switch", async () => {
-    // The nested one-of unmounts with its parent. On remount its selection must follow
-    // the draft, not the committed task, or the row is labelled as one mode while
-    // holding — and committing — the other.
+  it("keeps a typed expression in the type field across a parent switch", async () => {
+    // The type is one text field for a literal or an expression. A typed expression must
+    // survive the field unmounting with its parent, and be committed.
     const { commitWorkflow, user } = renderRaiseFooter(INLINE_NODE_ID);
     await act(async () => {});
 
-    await choose(user, "Expression Error Type");
     await user.clear(screen.getByLabelText("Type"));
     await user.type(screen.getByLabelText("Type"), "${{ .boom }");
 
     await choose(user, "Raise Error Reference");
     await choose(user, "Raise Error Definition");
 
-    expect(selector("Type option")).toBe("Expression Error Type");
     expect(fieldValue("Type")).toBe("${ .boom }");
 
     await user.click(applyButton());
     expect(committedRaise(commitWorkflow, INLINE_NODE_ID)).toMatchObject({
       error: { type: "${ .boom }" },
     });
+  });
+});
+
+describe("raise task merged text fields", () => {
+  it.each([
+    ["Type", "URI / Expression"],
+    ["Instance", "Literal Error Instance / Expression"],
+    ["Title", "Literal Error Title / Expression"],
+    ["Detail", "Literal Error Details / Expression"],
+  ])("labels %s by its property and captions it %s", async (label, caption) => {
+    renderRaiseFooter(INLINE_NODE_ID);
+    await act(async () => {});
+
+    // The caption sits under the label and describes the input; the label stays the property's.
+    expect(screen.getByText(caption)).toHaveClass("dec-form-field-caption");
+    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(caption);
   });
 });

@@ -17,7 +17,7 @@
 /**
  * Switching a one-of away and back should restore the original draft state.
  *
- * Example: gRPC's `with.proto.endpoint` is a nested one-of (URI vs Endpoint Config)
+ * Example: gRPC's `with.proto.endpoint` is a nested one-of (URI / Expression vs Endpoint Config)
  * inside the call kind one-of. Switching call kinds and back tests that nested
  * variants restore correctly even when their paths overlap.
  */
@@ -25,7 +25,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { flattenTask } from "../../src/core/taskDraft";
 import { SENTINEL_KEY } from "../../src/side-panel/forms/sentinels";
-import { EMPTY_MAPS_WORKFLOW } from "../fixtures/workflows";
+import { EMPTY_MAPS_WORKFLOW, ONE_OF_LEVELS_WORKFLOW } from "../fixtures/workflows";
 import { parseFixture } from "../test-utils";
 import { panel, renderTaskPanel } from "../test-utils/panel-helpers";
 
@@ -44,7 +44,7 @@ async function visitEndpointThenRoundTripCallKind() {
   const { user } = rendered;
   await panel.drillInto(user, "Proto", "Endpoint");
   await panel.choose(user, "Endpoint Configuration");
-  await panel.choose(user, "URI");
+  await panel.choose(user, "URI / Expression");
   await panel.toTopLevel(user, "greet");
   await panel.choose(user, "CallHTTP");
   await panel.choose(user, "CallGRPC");
@@ -57,7 +57,7 @@ describe("one-of round trips", () => {
 
     expect(form().getValues("with.proto.endpoint")).toBe(PROTO_ENDPOINT);
     await panel.drillInto(user, "Proto");
-    expect(panel.row("Endpoint").textContent).toContain(`URI · ${PROTO_ENDPOINT}`);
+    expect(panel.row("Endpoint").textContent).toContain(`URI / Expression · ${PROTO_ENDPOINT}`);
   });
 
   // The object-shaped endpoint variant: its snapshot holds both `endpoint` and `endpoint.uri`.
@@ -71,6 +71,29 @@ describe("one-of round trips", () => {
     await panel.choose(user, "CallGRPC");
 
     expect(form().getValues("with.proto.endpoint")).toEqual({ uri: PROTO_ENDPOINT });
+  });
+
+  // The endpoint is a URL or an expression (one option) or a configuration (the other).
+  it.each([
+    ["a URL", "https://example.com/pets"],
+    ["an expression", "${ .url }"],
+  ])("restores %s endpoint after visiting the configuration", async (_name, endpoint) => {
+    const workflow = structuredClone(ONE_OF_LEVELS_WORKFLOW);
+    const call = workflow.do[0]!.callUri as { with: { endpoint: unknown } };
+    call.with.endpoint = endpoint;
+    const { form, user } = await renderTaskPanel(parseFixture(workflow), "/do/callUri");
+
+    await panel.drillInto(user, "Endpoint");
+    await panel.choose(user, "Endpoint Configuration");
+    await panel.choose(user, "URI / Expression");
+
+    expect(form().getValues("with.endpoint")).toBe(endpoint);
+    const dirty = flattenTask(
+      ((form().formState.dirtyFields as Record<string, unknown>)[SENTINEL_KEY] as
+        | Record<string, unknown>
+        | undefined) ?? {},
+    );
+    expect(Object.keys(dirty).filter((path) => dirty[path] === true)).toEqual([]);
   });
 
   it("leaves no variant selection changed", async () => {

@@ -196,18 +196,19 @@ describe("emit: Custom fields", () => {
       expect(p.form().getValues("emit.event.with.subject")).toBe("123");
     });
 
-    // A field with options (`source`, `time`, `dataschema`, `data`) takes the option the value
-    // fits, as when a task loads, and the value in that option's form.
+    // A field with options (`data`) takes the option the value fits, as when a task loads,
+    // and the value in that option's form. `source`, `time` and `dataschema` are one text
+    // field, so they take the text as it is and have no option.
     describe("into a field with options", () => {
       const optionOf = (p: Awaited<ReturnType<typeof renderTaskPanel>>, key: string) =>
         p.form().getValues(sentinelPath(`emit.event.with.${key}`));
 
-      it("takes the option a text value fits", async () => {
+      it("takes a text value into a single text field, with no option", async () => {
         const p = await typeRow("source", "${{ $context.origin }");
         await p.user.click(document.body);
         expect(keys()).toEqual(["tenantid", "traceparent"]);
         expect(p.form().getValues("emit.event.with.source")).toBe("${ $context.origin }");
-        expect(optionOf(p, "source")).toBe("Expression");
+        expect(optionOf(p, "source")).toBeUndefined();
       });
 
       it("moves an object as an object", async () => {
