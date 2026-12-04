@@ -22,15 +22,25 @@ on:
     branches:
       - main
       - "*.x"
+  workflow_dispatch:
 
 jobs:
   publish:
     if: |
       github.repository == 'open-workflow-specification/editor' &&
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.login == 'github-actions[bot]' &&
-      github.event.pull_request.title == 'chore: version packages' &&
-      startsWith(github.event.pull_request.head.ref, 'changeset-release/')
+      (
+        (
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.merged == true &&
+          github.event.pull_request.user.login == 'github-actions[bot]' &&
+          github.event.pull_request.title == 'chore: version packages' &&
+          startsWith(github.event.pull_request.head.ref, 'changeset-release/')
+        ) || (
+          github.event_name == 'workflow_dispatch' &&
+          github.ref_type == 'branch' &&
+          (github.ref_name == 'main' || (endsWith(github.ref_name, '.x') && !contains(github.ref_name, '/')))
+        )
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,5 +88,5 @@ jobs:
       id-token: write
     with:
       version: ${{ needs.publish.outputs.version }}
-      latest: ${{ github.event.pull_request.base.ref == 'main' }}
+      latest: ${{ github.ref == 'refs/heads/main' }}
       dry_run: false
