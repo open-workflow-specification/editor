@@ -670,4 +670,54 @@ describe("workflowHistoryReducer", () => {
     expect(getPresent(next.history)?.viewport).toBe(VP_B);
     expect(getPast(next.history)).toHaveLength(1);
   });
+
+  describe("initial snapshot view", () => {
+    const VIEW = { viewport: VP_B, selectedNodeId: "/do/0/step" };
+    const SNAP_C: HistorySnapshot = {
+      ...SNAP_A,
+      model: makeModel(
+        JSON.stringify({
+          ...JSON.parse(BASIC_VALID_WORKFLOW_JSON),
+          document: { ...JSON.parse(BASIC_VALID_WORKFLOW_JSON).document, title: "changed" },
+        }),
+      ),
+    };
+    const seedWithView = (snapshot: HistorySnapshot): WorkflowHistoryAction => ({
+      type: "SEED",
+      snapshot,
+      origin: "internal",
+      isReadOnly: false,
+      currentView: VIEW,
+    });
+
+    it("records the current view on the initial snapshot when it is left for the first time", () => {
+      const next: WorkflowHistoryState = workflowHistoryReducer(
+        stateAt([SNAP_A], 0, "external"),
+        seedWithView(SNAP_B),
+      );
+      expect(getPast(next.history)).toEqual([{ ...SNAP_A, ...VIEW }]);
+      expect(getPresent(next.history)?.viewport).toBe(VP_B);
+    });
+
+    it("does not change the initial snapshot once it has been left", () => {
+      const next: WorkflowHistoryState = workflowHistoryReducer(
+        stateAt([SNAP_A, SNAP_B], 0, "internal"),
+        seedWithView(SNAP_C),
+      );
+      expect(getPast(next.history)).toEqual([SNAP_A]);
+    });
+
+    it("does not change later snapshots", () => {
+      const next: WorkflowHistoryState = workflowHistoryReducer(
+        stateAt([SNAP_A, SNAP_B], 1, "internal"),
+        seedWithView(SNAP_C),
+      );
+      expect(getPast(next.history)).toEqual([SNAP_A, SNAP_B]);
+    });
+
+    it("does not change the initial snapshot for an unchanged model", () => {
+      const state: WorkflowHistoryState = stateAt([SNAP_A], 0, "external");
+      expect(workflowHistoryReducer(state, seedWithView(SNAP_A))).toBe(state);
+    });
+  });
 });

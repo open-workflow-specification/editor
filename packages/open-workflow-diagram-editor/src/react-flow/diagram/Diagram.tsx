@@ -66,6 +66,7 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
     submitModel,
     pendingViewportRestore,
     clearPendingViewportRestore,
+    registerViewGetter,
     isExporting,
   } = useDiagramEditorContext();
 
@@ -156,6 +157,15 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
     },
     [requestNavigation, setSelectedNodeId, applySelectionToNodes],
   );
+
+  // Lets history record the initial snapshot's view before the first change is applied.
+  React.useEffect(() => {
+    registerViewGetter(() => ({
+      viewport: reactFlowInstance.getViewport(),
+      selectedNodeId: selectedNodeIdRef.current,
+    }));
+    return () => registerViewGetter(null);
+  }, [registerViewGetter, reactFlowInstance]);
 
   // Rebuild nodes and edges when model or errors change (with debouncing).
   // Post-layout work (viewport restore, re-fit, submitModel) runs directly inside the

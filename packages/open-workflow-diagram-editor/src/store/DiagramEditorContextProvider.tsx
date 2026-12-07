@@ -118,6 +118,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
     canRedo: historyCanRedo,
     pendingViewportRestore,
     clearPendingViewportRestore,
+    registerViewGetter,
   } = useWorkflowHistory(isReadOnly);
 
   // One parse per content string, shared by the content effect and isContentStale.
@@ -341,6 +342,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
       canRedo,
       pendingViewportRestore,
       clearPendingViewportRestore,
+      registerViewGetter,
       setContent,
       isExporting,
       setIsExporting,
@@ -369,6 +371,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
       canRedo,
       pendingViewportRestore,
       clearPendingViewportRestore,
+      registerViewGetter,
       setContent,
       isExporting,
       setIsExporting,

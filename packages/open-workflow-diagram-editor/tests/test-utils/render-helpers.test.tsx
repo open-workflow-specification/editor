@@ -85,6 +85,7 @@ describe("createMockContextValue", () => {
         "undo",
         "redo",
         "clearPendingViewportRestore",
+        "registerViewGetter",
       ] as const) {
         expect(value[key]).toBeTypeOf("function");
         expect(() => (value[key] as () => void)()).not.toThrow();
