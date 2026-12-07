@@ -273,13 +273,13 @@ describe("computeDraftChanges at a one-of's own path", () => {
   const callFields = getFormFieldsForNodeType("call");
   const grpc = nodeAt(parseFixture(EMPTY_MAPS_WORKFLOW), "/do/greet").data.task as Task;
 
-  // Endpoint Configuration > URI with a new URI typed: one change to the endpoint
+  // Endpoint Configuration > URI / Expression with a new URI typed: one change to the endpoint
   it("counts a value typed at the switched one-of's path with the switch", () => {
     const base = structuredClone(grpc) as { with: { proto: Task } };
     base.with.proto.endpoint = { uri: "file://app/old.proto" };
     const defaultValues = buildFormValues(callFields, base);
     const values = structuredClone(defaultValues) as Task & { with: { proto: Task } };
-    (getNestedValue(values, "__oneof__.with.proto.endpoint") as Task).__self__ = "URI";
+    (getNestedValue(values, "__oneof__.with.proto.endpoint") as Task).__self__ = "URI / Expression";
     values.with.proto.endpoint = "file://app/new.proto";
 
     const result = computeDraftChanges({

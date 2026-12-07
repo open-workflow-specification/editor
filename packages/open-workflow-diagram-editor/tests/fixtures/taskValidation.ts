@@ -34,6 +34,149 @@ export interface InvalidTaskCase extends TaskCase {
 export const ASYNCAPI_DOC = { endpoint: "https://example.com/a.json" };
 const HTTP_CHILD = { call: "http", with: { method: "get", endpoint: "https://example.com" } };
 
+const EMIT_SOURCE = "https://s.com";
+const RAISE_TYPE = "https://e.com/v";
+const eventWith = (extra: Record<string, unknown>): Record<string, unknown> => ({
+  emit: { event: { with: { source: EMIT_SOURCE, type: "t", ...extra } } },
+});
+const raiseError = (extra: Record<string, unknown>): Record<string, unknown> => ({
+  raise: { error: { type: RAISE_TYPE, status: 400, ...extra } },
+});
+const endpointUri = (uri: string): Record<string, unknown> => ({
+  call: "http",
+  with: { method: "get", endpoint: { uri } },
+});
+const oauth2Authority = (authority: string): Record<string, unknown> => ({
+  call: "http",
+  with: {
+    method: "get",
+    endpoint: {
+      uri: "https://example.com",
+      authentication: {
+        oauth2: { authority, grant: "client_credentials", client: { id: "a", secret: "b" } },
+      },
+    },
+  },
+});
+
+/**
+ * Fields whose every alternative is a string: one text field takes a literal or an expression,
+ * and the schema alone accepts or rejects the value.
+ */
+const STRING_ONLY_VALID_TASKS: TaskCase[] = [
+  { name: "endpoint uri literal", nodeType: "call", task: endpointUri("https://example.com/{id}") },
+  { name: "endpoint uri expression", nodeType: "call", task: endpointUri("${ .uri }") },
+  { name: "event source expression", nodeType: "emit", task: eventWith({ source: "${ .s }" }) },
+  {
+    name: "event dataschema literal",
+    nodeType: "emit",
+    task: eventWith({ dataschema: "https://s.com/schema" }),
+  },
+  {
+    name: "event dataschema expression",
+    nodeType: "emit",
+    task: eventWith({ dataschema: "${ .d }" }),
+  },
+  {
+    name: "event time literal",
+    nodeType: "emit",
+    task: eventWith({ time: "2024-01-15T10:30:00Z" }),
+  },
+  {
+    // The placeholder's example: the hint must be a value the schema accepts.
+    name: "event time placeholder example",
+    nodeType: "emit",
+    task: eventWith({ time: "2025-06-18T14:30:00Z" }),
+  },
+  {
+    name: "event time expression",
+    nodeType: "emit",
+    task: eventWith({ time: "${ $workflow.startedAt }" }),
+  },
+  { name: "raise error type expression", nodeType: "raise", task: raiseError({ type: "${ .t }" }) },
+  {
+    name: "raise error instance literal",
+    nodeType: "raise",
+    task: raiseError({ instance: "/do/0/step" }),
+  },
+  {
+    name: "raise error instance expression",
+    nodeType: "raise",
+    task: raiseError({ instance: "${ .i }" }),
+  },
+  {
+    name: "raise error title expression",
+    nodeType: "raise",
+    task: raiseError({ title: "${ .t }" }),
+  },
+  {
+    name: "raise error detail expression",
+    nodeType: "raise",
+    task: raiseError({ detail: "${ .d }" }),
+  },
+  {
+    name: "oauth2 authority literal",
+    nodeType: "call",
+    task: oauth2Authority("https://auth.example.com"),
+  },
+];
+
+const AUTHORITY_PATH = "with.endpoint.authentication.oauth2.authority";
+const AUTHORITY_LEVEL_PATH = "with.endpoint.authentication.oauth2.use";
+
+const STRING_ONLY_INVALID_TASKS: InvalidTaskCase[] = [
+  {
+    name: "endpoint uri that is not a uri",
+    nodeType: "call",
+    task: endpointUri("not a uri!"),
+    fieldPaths: ["with.endpoint.uri"],
+    levelPaths: [],
+  },
+  {
+    name: "event dataschema that is not a uri",
+    nodeType: "emit",
+    task: eventWith({ dataschema: "not a uri!" }),
+    fieldPaths: ["emit.event.with.dataschema"],
+    levelPaths: [],
+  },
+  {
+    name: "event time that is not a date-time",
+    nodeType: "emit",
+    task: eventWith({ time: "yesterday" }),
+    fieldPaths: ["emit.event.with.time"],
+    levelPaths: [],
+  },
+  {
+    name: "raise error type that is not a uri",
+    nodeType: "raise",
+    task: raiseError({ type: "not a uri!" }),
+    fieldPaths: ["raise.error.type"],
+    levelPaths: [],
+  },
+  {
+    name: "raise error instance that is not a json pointer",
+    nodeType: "raise",
+    task: raiseError({ instance: "no pointer" }),
+    fieldPaths: ["raise.error.instance"],
+    levelPaths: [],
+  },
+  // `authority` has no expression alternative: an expression stays invalid, like any non-uri.
+  {
+    name: "oauth2 authority that is an expression",
+    nodeType: "call",
+    task: oauth2Authority("${ .a }"),
+    fieldPaths: [AUTHORITY_PATH],
+    levelPaths: [AUTHORITY_LEVEL_PATH],
+  },
+  {
+    name: "oauth2 authority that is not a uri",
+    nodeType: "call",
+    task: oauth2Authority("not a uri!"),
+    fieldPaths: [AUTHORITY_PATH],
+    levelPaths: [AUTHORITY_LEVEL_PATH],
+  },
+];
+
 /** Schema-valid tasks: one or more per node type, covering every variant family. */
 export const VALID_TASKS: TaskCase[] = [
   { name: "call http", nodeType: "call", task: HTTP_CHILD },
@@ -238,6 +381,7 @@ export const VALID_TASKS: TaskCase[] = [
     nodeType: "set",
     task: { set: { a: "b" }, input: { schema: { document: { type: "object" } } } },
   },
+  ...STRING_ONLY_VALID_TASKS,
 ];
 
 /** One broken value each, with the place the user must see the error. */
@@ -379,6 +523,7 @@ export const INVALID_TASKS: InvalidTaskCase[] = [
     fieldPaths: ["emit.event.with.source"],
     levelPaths: [],
   },
+  ...STRING_ONLY_INVALID_TASKS,
 ];
 
 const INVALID_CHILD = { n: { call: "http" } };

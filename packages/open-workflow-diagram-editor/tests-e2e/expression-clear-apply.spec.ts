@@ -105,34 +105,10 @@ test("clearing an expression field and clicking Apply does not restore the old v
   // An endpoint can be a whole configuration, so it is always a level of its own.
   await openLevel(page, "Endpoint");
 
-  // Find the Endpoint variant combobox and select Expression if needed
-  const allCombos = form.locator('[data-slot="combobox-input"]');
-  const comboCount = await allCombos.count();
-  let endpointComboIdx = -1;
-  for (let i = 0; i < comboCount; i++) {
-    const val = await allCombos.nth(i).inputValue();
-    if (val === "Expression" || val === "URI" || val === "EndpointConfiguration") {
-      endpointComboIdx = i;
-      break;
-    }
-  }
-
-  if (endpointComboIdx >= 0) {
-    const combo = allCombos.nth(endpointComboIdx);
-    const currentVal = await combo.inputValue();
-    if (currentVal !== "Expression") {
-      await combo.click();
-      const exprOption = page.getByRole("option", { name: "Expression" });
-      await expect(exprOption).toBeVisible();
-      await exprOption.click();
-    }
-  }
-
-  // Enter expression value
-  const exprInput = form.locator("input.dec-form-expression-input");
-  await expect(exprInput.first()).toBeVisible();
-  const endpointExprInput = exprInput.last();
-  await endpointExprInput.fill("${test}");
+  // A URI and an expression share one text field.
+  const endpointInput = form.getByRole("textbox", { name: "URI / Expression", exact: true });
+  await expect(endpointInput).toBeVisible();
+  await endpointInput.fill("${test}");
 
   // Apply
   const applyButton = page.getByRole("button", { name: /apply/i });
@@ -153,17 +129,23 @@ test("clearing an expression field and clicking Apply does not restore the old v
   // An endpoint can be a whole configuration, so it is always a level of its own.
   await openLevel(page, "Endpoint");
 
-  // Verify expression shows the committed value
-  const exprInputAfterReselect = form.locator("input.dec-form-expression-input").last();
-  await expect(exprInputAfterReselect).toHaveValue("${test}");
+  // Verify the field shows the committed value, styled as an expression
+  const endpointInputAfterReselect = form.getByRole("textbox", {
+    name: "URI / Expression",
+    exact: true,
+  });
+  await expect(endpointInputAfterReselect).toHaveValue("${test}");
+  await expect(endpointInputAfterReselect).toHaveClass(/dec-form-expression-input/);
 
-  // Clear the expression field and Apply
-  await exprInputAfterReselect.fill("");
+  // Clear the field and Apply
+  await endpointInputAfterReselect.fill("");
   await expect(applyButton).toBeEnabled();
   await applyButton.click();
   await page.waitForTimeout(1000);
 
-  // Expression field must be empty — not showing the old value
-  const exprInputAfterClear = form.locator("input.dec-form-expression-input").last();
-  await expect(exprInputAfterClear).toHaveValue("", { timeout: 5000 });
+  // The field must be empty — not showing the old value
+  await expect(form.getByRole("textbox", { name: "URI / Expression", exact: true })).toHaveValue(
+    "",
+    { timeout: 5000 },
+  );
 });

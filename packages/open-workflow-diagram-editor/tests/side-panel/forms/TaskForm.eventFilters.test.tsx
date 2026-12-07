@@ -136,17 +136,18 @@ describe("removing a filter and the changed pill", () => {
     expect(allOf(p.committedTask())).toEqual([allOf(model.do[0]!.awaitOrder)[1]]);
   });
 
-  it("keeps the next filter's own option choice and added field, and drops the removed one's error", async () => {
+  it("keeps the next filter's own choice of option, and drops the removed one's error", async () => {
     const p = await renderTaskPanel(model, ALL);
     await panel.drillInto(p.user, TO, "com.acme.b");
-    await panel.chooseIn(p.user, "Source", "Expression");
+    await panel.add(p.user, "Data");
+    await panel.chooseIn(p.user, "Data", "Expression");
     await panel.add(p.user, "Time");
     await p.user.click(screen.getByRole("button", { name: "Up one level" }));
     act(() => p.form().setError("listen.to.all.0.with.type" as never, { message: "boom" }));
 
     await p.user.click(removeButton("com.acme.a"));
     await p.user.click(rowAt("listen.to.all.0")!);
-    expect(screen.getByRole("textbox", { name: "Source option" })).toHaveValue("Expression");
+    expect(screen.getByRole("textbox", { name: "Data option" })).toHaveValue("Expression");
     expect(panel.chip("Time")).toBeNull();
     expect(p.form().getFieldState("listen.to.all.0.with.type" as never).error).toBeUndefined();
   });
@@ -235,7 +236,8 @@ describe("Apply and the change count inside filters", () => {
     await p.user.type(screen.getByDisplayValue("com.acme.a"), "x");
     await up(p.user);
     await p.user.click(rowAt("listen.to.all.1")!);
-    await panel.chooseIn(p.user, "Source", "Expression");
+    await panel.add(p.user, "Data");
+    await panel.chooseIn(p.user, "Data", "Expression");
     expect(panel.status()).toBe("1 changed");
   });
 });

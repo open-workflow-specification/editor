@@ -64,7 +64,7 @@ describe("editing after an Apply removed an object", () => {
     });
     await act(async () => {});
     await panel.drillInto(user, "Proto", "Endpoint");
-    const uri = () => screen.getByRole("textbox", { name: "URI" });
+    const uri = () => screen.getByRole("textbox", { name: "URI / Expression" });
 
     // Clearing proto's only field removes `proto` on Apply.
     await user.clear(uri());

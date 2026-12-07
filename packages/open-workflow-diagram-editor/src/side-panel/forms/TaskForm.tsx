@@ -37,6 +37,7 @@ import {
 import {
   useWorkflowErrorsForForm,
   useFieldLevelValidation,
+  useDeferredFieldValidation,
   LevelErrors,
   useTaskValidation,
 } from "./validation";
@@ -160,7 +161,7 @@ export function TaskForm({ nodeType, task, nodeId, taskReference, topLevelFooter
   });
 
   // ── Field-level schema validation on blur / edit ─────────────────────────
-  const { validateField, revalidateIfAttempted } = useFieldLevelValidation(
+  const { validateField: validateFieldNow, revalidateIfAttempted } = useFieldLevelValidation(
     nodeType,
     form,
     isReadOnly,
@@ -202,7 +203,17 @@ export function TaskForm({ nodeType, task, nodeId, taskReference, topLevelFooter
     selectVariant,
   });
 
-  if (allFields.length === 0 || visibleFields.length === 0) return topLevelFooter ?? null;
+  // ── Deferred validation ───────────────────────────────────────────────────
+  // Held while a pointer is pressed in the editor, so an error shown on blur cannot move the
+  // click's target. The form is absent until it has fields, so the root is resolved after render.
+  const hasForm = allFields.length > 0 && visibleFields.length > 0;
+  const [editorRoot, setEditorRoot] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
+    setEditorRoot(navigation.formRef.current?.closest<HTMLElement>(".dec-root") ?? null);
+  }, [hasForm, navigation.formRef]);
+  const validateField = useDeferredFieldValidation(validateFieldNow, editorRoot);
+
+  if (!hasForm) return topLevelFooter ?? null;
 
   const body = (
     <TaskFormContext.Provider
