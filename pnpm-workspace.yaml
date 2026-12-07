@@ -6,7 +6,7 @@ catalog:
   "@changesets/changelog-github": ^2.0.0
   "@changesets/cli": ^3.1.0
   "@chromatic-com/storybook": ^5.6.0
-  "@openworkflowspec/sdk": "^1.1.0-alpha2"
+  "@openworkflowspec/sdk": "^1.1.0-alpha1"
   "@playwright/test": ^1.65.1
   "@storybook/addon-a11y": ^10.6.9
   "@storybook/addon-docs": ^10.6.9
@@ -27,7 +27,7 @@ catalog:
   "@vitest/ui": ^5.1.2
   "@volar/language-service": ^2.4.31
   "@volar/monaco": ^2.4.31
-  "@xyflow/react": ^13.0.3
+  "@xyflow/react": ^12.12.1
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   elkjs: ^0.12.2
@@ -59,7 +59,7 @@ catalog:
   vscode-uri: ^3.2.0
   # Exact: the version yaml-language-server pins, so the language worker bundles one copy.
   # If they differ, everything still works; the worker just carries a second copy (~34 kB gzip).
-  yaml: 2.9.1
+  yaml: 2.8.3
 cleanupUnusedCatalogs: true
 onlyBuiltDependencies:
   - "@swc/core"
