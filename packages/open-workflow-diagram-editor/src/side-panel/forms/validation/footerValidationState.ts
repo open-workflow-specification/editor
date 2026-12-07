@@ -35,11 +35,15 @@ export function countErrors(
  * Commit is blocked when:
  * - There are errors and this is the first Apply click (latch not yet set).
  * - The result contains a non-bypassable valueMap payload error.
+ * - The draft would commit the task without its task-type key (`losesTaskType`).
  */
-export function shouldBlockCommit(result: TaskValidationResult, wasAttempted: boolean): boolean {
+export function shouldBlockCommit(
+  result: TaskValidationResult,
+  wasAttempted: boolean,
+  losesTaskType = false,
+): boolean {
   if (countErrors(result.fieldErrors, result.levelErrors) > 0 && !wasAttempted) return true;
-  if (result.hasUnparseableValueMapPayload) return true;
-  return false;
+  return result.hasUnparseableValueMapPayload || losesTaskType;
 }
 
 export interface FooterValidationState {
@@ -53,15 +57,20 @@ export interface FooterValidationState {
  * Derives the footer validation presentation state from the current task validation state.
  * `errorCount` is passed in from the context so the count is never derived twice.
  * Errors seeded on open or found on blur show the error UI without enabling the
- * "Apply anyway" bypass, which requires an Apply attempt.
+ * "Apply anyway" bypass, which requires an Apply attempt. A draft that would lose the task's
+ * type (`DraftChanges.losesTaskType`) is never bypassable.
  */
 export function deriveFooterValidationState(
   taskValidation: TaskValidationState,
   errorCount: number,
+  losesTaskType = false,
 ): FooterValidationState {
   const hasErrors: boolean = errorCount > 0;
   const isBypassable: boolean =
-    taskValidation.attempted && hasErrors && !taskValidation.hasUnparseableValueMapPayload;
+    taskValidation.attempted &&
+    hasErrors &&
+    !taskValidation.hasUnparseableValueMapPayload &&
+    !losesTaskType;
 
   return {
     showErrorUI: hasErrors,

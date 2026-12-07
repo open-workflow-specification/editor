@@ -23,7 +23,7 @@ import { hasMapEntries, isCustomFieldsMap, mapEntriesOf, mapEntryPath } from "./
 import { useEditSession } from "../EditSession";
 import { FormField } from "./FormField";
 import { useAddedFields } from "./addedFields";
-import { holdsValue } from "./draft";
+import { fieldHoldsValue } from "./draft";
 import { useTaskFormContext } from "./taskFormContext";
 import { useClearFormErrors } from "./validation";
 import { MAP_ROWS_KEY, innerTextPath, sentinelPath, withoutMapRows } from "./sentinels";
@@ -126,7 +126,7 @@ function EditableFieldList({ fields, before, ownerPath, atLeastOne }: FieldListP
     const committed = get(committedTask, field.path) !== undefined;
     if (get(dirtyFields, field.path) === undefined) return committed;
     const value = getValues(field.path) as unknown;
-    return committed ? value !== undefined : holdsValue(value);
+    return committed ? value !== undefined : fieldHoldsValue(field, getValues());
   };
   const isShown = (field: FormFieldDescriptor) =>
     isFixed(field) ||

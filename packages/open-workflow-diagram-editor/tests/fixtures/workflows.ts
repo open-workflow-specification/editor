@@ -1009,6 +1009,40 @@ export const ASYNCAPI_CALL_WORKFLOW = {
 };
 
 /**
+ * One valid task per call type, for switching between them. Call Function is the only option whose
+ * `call` is a form field (the function's name); every other option writes `call` as a constant.
+ */
+export const CALL_TYPES_WORKFLOW = {
+  document: { dsl: "1.1.0", name: "call-types", version: "1.0.0", namespace: "default" },
+  do: [
+    {
+      getPet: {
+        call: "http",
+        with: { method: "get", endpoint: "https://example.com/pets", headers: { accept: "json" } },
+      },
+    },
+    {
+      greet: {
+        call: "grpc",
+        with: {
+          proto: { endpoint: "file://app/greet.proto" },
+          service: { name: "Greeter", host: "localhost" },
+          method: "SayHello",
+        },
+      },
+    },
+    { askAgent: { call: "a2a", with: { method: "message/send", parameters: { text: "hi" } } } },
+    {
+      listTools: {
+        call: "mcp",
+        with: { method: "tools/list", transport: { stdio: { command: "node" } } },
+      },
+    },
+    { notify: { call: "sendEmail", with: { to: "team@example.com" } } },
+  ],
+};
+
+/**
  * Emit tasks for the "Custom fields" map: CloudEvents extension attributes beside an event's own
  * attributes (`eventProperties` allows keys beyond its properties), and one without any.
  */

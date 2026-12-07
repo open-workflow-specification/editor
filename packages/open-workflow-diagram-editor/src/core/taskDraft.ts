@@ -15,7 +15,7 @@
  */
 
 import { getParentPath, isIndexSegment, joinPath } from "./paths";
-import { ROOT_ONE_OF_PATH } from "./schemaToFormFields";
+import { ROOT_ONE_OF_PATH, oneOfValuePath } from "./schemaToFormFields";
 import { getTaskTypeKey } from "./taskTypes";
 import { isEmptyObject, isObjectNotArray, isSafeKey } from "./utils";
 
@@ -270,7 +270,7 @@ export function applyDirtyValues(
     // A one-of inside a field the user removed keeps nothing: no discriminator, no presence key.
     if (isRemovedPath(sentinelPath, allValues, dirtyPaths)) continue;
     const prefix = sentinelPath + ".";
-    const baseParts = sentinelPath === ROOT_ONE_OF_PATH ? [] : sentinelPath.split(".");
+    const baseParts = oneOfPathParts(sentinelPath);
 
     const constWrites = sentinelConstWrites.get(sentinelPath);
     if (constWrites && Object.keys(constWrites).length > 0) {
@@ -322,7 +322,7 @@ export function applyDirtyValues(
   // Restore a selected variant's key that an edit emptied, so the selection survives
   for (const [oneOfPath, presenceKey] of sentinelPresenceKeys) {
     if (sentinelPaths.has(oneOfPath) || isRemovedPath(oneOfPath, allValues, dirtyPaths)) continue;
-    const keyParts = [...(oneOfPath === ROOT_ONE_OF_PATH ? [] : oneOfPath.split(".")), presenceKey];
+    const keyParts = [...oneOfPathParts(oneOfPath), presenceKey];
     if (getPath(original, keyParts) !== undefined && getPath(result, keyParts) === undefined) {
       setPath(result, keyParts, {});
     }
@@ -334,6 +334,12 @@ export function applyDirtyValues(
 // ---------------------------------------------------------------------------
 // Private helpers
 // ---------------------------------------------------------------------------
+
+/** Where a one-of's values sit, as segments: none for the root one-of. */
+function oneOfPathParts(oneOfPath: string): string[] {
+  const path = oneOfValuePath(oneOfPath);
+  return path === "" ? [] : path.split(".");
+}
 
 function deepClone<T>(value: T): T {
   // JSON round-trip is sufficient: task data is always plain JSON-serialisable.

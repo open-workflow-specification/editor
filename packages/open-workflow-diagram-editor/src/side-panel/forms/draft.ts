@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { collectCustomFieldsMaps, customFieldsOwner } from "./mapEntries";
+import {
+  collectCustomFieldsMaps,
+  customFieldsOwner,
+  hasMapEntries,
+  isCustomFieldsMap,
+} from "./mapEntries";
 import { getParentPath, isAtOrBelow } from "@/core/paths";
 import {
   applyDirtyValues,
@@ -25,13 +30,16 @@ import {
 } from "@/core/taskDraft";
 import { ROOT_ONE_OF_PATH, type FormFieldDescriptor } from "@/core/schemaToFormFields";
 import { structuralEqual } from "@/core/structuralEqual";
-import { isObjectNotArray } from "@/core/utils";
+import { getTaskTypeKey } from "@/core/taskTypes";
+import { isEmptyObject, isObjectNotArray } from "@/core/utils";
 import {
   deriveInnerObject,
   getValueMapInnerObject,
   serializeInnerObject,
 } from "./customFields/innerObjectText";
 import {
+  changesDiscriminator,
+  constWritesByPath,
   collectFormListPaths,
   collectEventFilterLists,
   collectJsonPaths,
@@ -40,6 +48,7 @@ import {
   collectVariantFieldPaths,
   collectWholeValuePaths,
   computeSentinelDefaults,
+  oneOfData,
   padRemovedPaths,
   valueMapModelValue,
 } from "./taskFormContext";
@@ -166,6 +175,9 @@ export function buildTaskFromDraft({
   const sentinelConstWrites = new Map<string, Record<string, unknown>>();
   const sentinelStalePaths = new Map<string, string[]>();
   const sentinelPresenceKeys = new Map<string, string>();
+  // The committed option's own keys, where the switch changed its discriminator (call type):
+  // the new option starts from none of them, as the form does (`switchVariant`).
+  const replacedPaths: string[] = [];
   for (const [oneOfPath, { variant }] of selectedVariants) {
     if (variant.presenceKey !== undefined) {
       sentinelPresenceKeys.set(oneOfPath, variant.presenceKey);
@@ -175,6 +187,16 @@ export function buildTaskFromDraft({
     const { field: oneOfField, variant } = selectedVariants.get(sentinelPath)!;
     if (Object.keys(variant.constWrites).length > 0) {
       sentinelConstWrites.set(sentinelPath, variant.constWrites);
+    }
+    const committed = oneOfField.variants.find((v) => v.matchesData(oneOfData(oneOfField, task)));
+    if (committed !== undefined && changesDiscriminator(committed, variant)) {
+      replacedPaths.push(...committed.fields.map((field) => field.path));
+      // The new option is written whole from the draft: a value typed back to what the old
+      // option held (gRPC `method: get` after HTTP's `get`) is clean to RHF, yet must survive.
+      const ownPaths = variant.fields.map((field) => field.path);
+      for (const path of Object.keys(flatValues)) {
+        if (ownPaths.some((own) => isAtOrBelow(path, own))) flatDirty.add(path);
+      }
     }
     const selectedPaths = new Set(collectVariantFieldPaths(variant.fields));
     const stalePaths = oneOfField.variants
@@ -186,7 +208,11 @@ export function buildTaskFromDraft({
     }
   }
 
-  const built = applyDirtyValues(task, flatValues, flatDirty, {
+  // JSON, like `applyDirtyValues`' own clone: the task may hold SDK class instances.
+  const base: Task = replacedPaths.length > 0 ? (JSON.parse(JSON.stringify(task)) as Task) : task;
+  for (const path of replacedPaths) deletePath(base, path.split("."), { prune: false });
+
+  const built = applyDirtyValues(base, flatValues, flatDirty, {
     sentinelPaths: liveSentinelPaths,
     sentinelConstWrites,
     sentinelStalePaths,
@@ -194,8 +220,33 @@ export function buildTaskFromDraft({
     eventFilterLists: collectEventFilterLists(fields),
     sentinelPresenceKeys,
   });
+  keepRequiredContainers(built, task, selectedVariants, liveSentinelPaths);
   settleAddedFields(built, task, fields, selectedVariants, added);
   return { task: built, unparsed };
+}
+
+/**
+ * Keeps emptied required containers as `{}` (e.g. call's `with`) so validation reports
+ * missing fields inside them, not the container itself. Only for containers the task had
+ * or gained by switching options—prevents false "modified" state on open.
+ */
+function keepRequiredContainers(
+  built: Task,
+  task: Task,
+  selectedVariants: ReturnType<typeof collectSelectedVariants>,
+  switched: ReadonlySet<string>,
+): void {
+  const root = selectedVariants.get(ROOT_ONE_OF_PATH);
+  if (root === undefined) return;
+  const requiredContainers = root.variant.fields.filter(
+    (field) =>
+      field.required &&
+      (field.kind === "object" || (field.kind === "one-of" && field.keyCombinations === true)),
+  );
+  for (const { path } of requiredContainers) {
+    const keep = switched.has(ROOT_ONE_OF_PATH) || getNestedValue(task, path) !== undefined;
+    if (keep && getNestedValue(built, path) === undefined) setNestedPath(built, path, {});
+  }
 }
 
 /**
@@ -208,6 +259,39 @@ export const holdsValue = (value: unknown): boolean =>
   (Array.isArray(value)
     ? value.some(holdsValue)
     : !isObjectNotArray(value) || Object.values(value).some(holdsValue));
+
+/**
+ * Whether `field`'s value in `values` holds anything, read through its descriptors. A whole value
+ * (JSON, a map) is the user's data, so any content counts (`{ note: "" }`, `{ items: [] }`), also
+ * nested in an object or option (`output.as`); only form-shaped values can be padding.
+ */
+export function fieldHoldsValue(
+  field: FormFieldDescriptor,
+  values: Record<string, unknown>,
+): boolean {
+  if (isCustomFieldsMap(field)) return hasMapEntries(field, values);
+  switch (field.kind) {
+    case "object":
+    case "section":
+      return field.children.some((child) => fieldHoldsValue(child, values));
+    // Any option's reading: a `{ note: "" }` is padding to a string option, content to a JSON one.
+    case "one-of":
+      return field.variants.some((v) => v.fields.some((child) => fieldHoldsValue(child, values)));
+    case "json":
+    case "map":
+    case "keyed-objects": {
+      const value = getNestedValue(values, field.path);
+      return (
+        value !== undefined &&
+        value !== "" &&
+        !(Array.isArray(value) && value.length === 0) &&
+        !isEmptyObject(value)
+      );
+    }
+    default:
+      return holdsValue(getNestedValue(values, field.path));
+  }
+}
 
 /**
  * Fields added in this draft and left empty are dropped on Apply.
@@ -224,8 +308,8 @@ function settleAddedFields(
   for (const path of [...added].sort()) {
     if (getNestedValue(task, path) !== undefined) continue;
     const value = getNestedValue(built, path);
-    if (holdsValue(value)) continue;
     const field = findShownField(fields, path, chosen);
+    if (field === undefined ? holdsValue(value) : fieldHoldsValue(field, built)) continue;
     const shownFields =
       field?.kind === "object"
         ? field.children
@@ -252,6 +336,11 @@ export type DraftChanges = {
    * value differs. Never empty while `hasChanges`
    */
   paths: string[];
+  /**
+   * Set when Apply would commit the task without its task-type key (an emptied Call Function
+   * name): the graph cannot be built from such a task, so Apply refuses it, even anyway.
+   */
+  losesTaskType?: true;
 };
 
 export const NO_DRAFT_CHANGES: DraftChanges = { hasChanges: false, paths: [] };
@@ -304,12 +393,18 @@ export function computeDraftChanges({
 
   const jsonPaths = collectJsonPaths(fields);
   const committedLabels = readSentinels(defaultValues ?? {});
-  const switched = [...collectSelectedVariants(fields, flattenTask(values, "", jsonPaths))]
-    .filter(([path, { variant }]) => {
-      const committed = committedLabels[path];
-      return committed !== undefined && committed !== variant.label;
-    })
-    .map(([path]) => path);
+  const shown = collectSelectedVariants(fields, flattenTask(values, "", jsonPaths));
+  const switchedVariants = [...shown].filter(([path, { variant }]) => {
+    const committed = committedLabels[path];
+    return committed !== undefined && committed !== variant.label;
+  });
+  const switched = switchedVariants.map(([path]) => path);
+  // The constants a switched option writes (`call: http`) are the switch, not an edit of their own.
+  const switchConstants = new Set(
+    switchedVariants.flatMap(([, { field, variant }]) => [
+      ...constWritesByPath(field, variant).keys(),
+    ]),
+  );
 
   const dirty = Object.keys(flattenTask(dirtyFields as Task, "", jsonPaths)).filter(
     (path) => !isReservedPath(path),
@@ -317,7 +412,8 @@ export function computeDraftChanges({
   // JSON values and maps are one field to the user: each counts once, whatever changed inside.
   // Read from each side's own variants: a path can be a map in one variant only (call's `with`).
   const wholeBefore = collectWholeValuePaths(fields, task);
-  const wholeAfter = collectWholeValuePaths(fields, built);
+  // The draft is read through the options the form shows
+  const wholeAfter = collectWholeValuePaths(fields, built, shown);
   // Check if path was user-edited (not just switch padding). A whole value's own entries count.
   const edited = (path: string) =>
     dirty.some((d) => isUnder(path, d) || (wholeAfter.has(path) && d.startsWith(`${path}.`)));
@@ -343,6 +439,7 @@ export function computeDraftChanges({
       ) &&
       // A value at a switched one-of's own path is part of the switch
       !switched.includes(path) &&
+      !switchConstants.has(path) &&
       // Exclude paths that differ only as switch containers
       !switched.some((oneOf) => oneOf.startsWith(`${path}.`)) &&
       (!switched.some((oneOf) => isUnder(path, oneOf)) || (path in after && edited(path))),
@@ -358,7 +455,11 @@ export function computeDraftChanges({
       ),
     ),
   ];
-  return { hasChanges: true, paths: paths.length > 0 ? paths : [""] };
+  return {
+    hasChanges: true,
+    paths: paths.length > 0 ? paths : [""],
+    ...(getTaskTypeKey(built) === undefined ? { losesTaskType: true as const } : {}),
+  };
 }
 
 /**

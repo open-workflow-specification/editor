@@ -22,7 +22,7 @@ import { useI18n } from "@openworkflowspec/i18n";
 import { SidebarFooter } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { updateTask } from "@/core/workflowEditing";
-import { getFormFieldsForNodeType } from "@/core";
+import { getFormFieldsForNodeType, getTaskTypeKey } from "@/core";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
 import { useDraftChanges, useEditSession } from "./EditSession";
 import {
@@ -87,11 +87,15 @@ function resolveTaskId(node: RF.Node<BaseNodeData>): string {
 export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
   const { t } = useI18n();
   const { form, liveFormState, resetDraft } = useEditSession();
-  const { hasChanges, paths: changed } = useDraftChanges();
+  const { hasChanges, paths: changed, losesTaskType = false } = useDraftChanges();
   const { commitWorkflow, isReadOnly, model, contentFormat } = useDiagramEditorContext();
   const { taskValidation, errorCount, recordValidationResult, resetValidation } =
     useTaskValidation();
-  const footerValidationState = deriveFooterValidationState(taskValidation, errorCount);
+  const footerValidationState = deriveFooterValidationState(
+    taskValidation,
+    errorCount,
+    losesTaskType,
+  );
 
   const [appliedNodeId, setAppliedNodeId] = React.useState<string | null>(null);
   const { added } = useAddedFields();
@@ -127,15 +131,6 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
   };
 
   const handleApply = () => {
-    const validationResult = validateTaskForm(nodeType, form, allFields, { t });
-    // Capture `attempted` before the state update so the decision uses the pre-click snapshot.
-    const wasAttempted = taskValidation.attempted;
-    recordValidationResult(validationResult, { attempted: true });
-
-    if (shouldBlockCommit(validationResult, wasAttempted)) {
-      return;
-    }
-
     const values = form.getValues();
     const { task: updated, unparsed } = buildTaskFromDraft({
       task: task as Record<string, unknown>,
@@ -145,6 +140,16 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
       liveValue: (path) => form.getValues(path as never) as unknown,
       added: [...added.keys()],
     });
+    const validationResult = validateTaskForm(nodeType, form, allFields, { t });
+    // Capture `attempted` before the state update so the decision uses the pre-click snapshot.
+    const wasAttempted = taskValidation.attempted;
+    recordValidationResult(validationResult, { attempted: true });
+
+    // Read from the task just built, not the draft changes of the last render.
+    if (shouldBlockCommit(validationResult, wasAttempted, getTaskTypeKey(updated) === undefined)) {
+      return;
+    }
+
     // Block commit if inner text fails to parse.
     if (unparsed.length > 0) return;
     commitWorkflow(updateTask(model, taskId, updated as Specification.Task));

@@ -19,6 +19,7 @@ import { getMissingProperty } from "@/core/ajvErrorUtils";
 import { getParentPath, isAtOrBelow, joinPath, pointerToDotPath } from "@/core/paths";
 import {
   ROOT_ONE_OF_PATH,
+  RUNTIME_EXPRESSION_PATTERN,
   forEachField,
   type FormFieldDescriptor,
 } from "@/core/schemaToFormFields";
@@ -35,10 +36,12 @@ import {
   collectFormListPaths,
   collectLeafKinds,
   collectValueMapFields,
+  constWritesByPath,
   selectedVariantIndexFromSentinels,
   valueMapModelValue,
 } from "../taskFormContext";
 import { getValueMapInnerObject } from "../customFields/innerObjectText";
+import { buildActiveFormView } from "./activeFormView";
 
 // ---------------------------------------------------------------------------
 // Form value sanitization for Ajv schema validation
@@ -101,11 +104,8 @@ export function prepareValuesForValidation(
     if (field.kind === "one-of") {
       const activeIdx = selectedVariantIndexFromSentinels(field, sentinels, formValues);
       const activeVariant = field.variants[activeIdx];
-      if (activeVariant?.constWrites) {
-        for (const [writePath, writeVal] of Object.entries(activeVariant.constWrites)) {
-          const targetKey = field.path === "__root__" ? writePath : `${field.path}.${writePath}`;
-          cleanedFlat[targetKey] = writeVal;
-        }
+      for (const [path, value] of constWritesByPath(field, activeVariant)) {
+        cleanedFlat[path] = value;
       }
     }
   }
@@ -243,10 +243,8 @@ function collectConstWritePaths(fields: FormFieldDescriptor[]): Set<string> {
   const paths = new Set<string>();
   forEachField(fields, (d) => {
     if (d.kind !== "one-of") return;
-    for (const v of d.variants) {
-      for (const writePath of Object.keys(v.constWrites ?? {})) {
-        paths.add(d.path === "__root__" ? writePath : `${d.path}.${writePath}`);
-      }
+    for (const variant of d.variants) {
+      for (const path of constWritesByPath(d, variant).keys()) paths.add(path);
     }
   });
   return paths;
@@ -297,6 +295,55 @@ export function ajvErrorToFieldPath(error: ErrorObject): string | undefined {
   return path || undefined;
 }
 
+/** Whether an Ajv error is a runtime-expression branch's pattern check (`${…}`). */
+function isExpressionPatternError(error: ErrorObject): boolean {
+  return (
+    error.keyword === "pattern" &&
+    (error.params as { pattern?: unknown }).pattern === RUNTIME_EXPRESSION_PATTERN.source
+  );
+}
+
+/**
+ * Whether the error applies to the field variant shown. Filters out errors from other
+ * branches (e.g., "must be object" for string fields, or expression pattern errors for
+ * URI fields with expression alternatives).
+ */
+export function belongsToShownOption(
+  error: ErrorObject,
+  field: FormFieldDescriptor | undefined,
+): boolean {
+  if (field?.kind !== "string") return true;
+  if (error.keyword === "type" && (error.params as { type?: unknown }).type === "object") {
+    return false;
+  }
+  return field.hasExpressionAlternative !== true || !isExpressionPatternError(error);
+}
+
+/**
+ * The errors with `format` checks ahead of `pattern` ones, so a path whose first error wins shows
+ * `must match format "uri-template"` rather than a regular expression. Otherwise in Ajv's order.
+ */
+export function readableFirst(errors: readonly ErrorObject[]): ErrorObject[] {
+  // `${…}` reads as what it asks for; other patterns are URI regular expressions.
+  const rank = (error: ErrorObject): number =>
+    error.keyword === "pattern" && !isExpressionPatternError(error) ? 1 : 0;
+  return [...errors].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The message for an Ajv error on `field`: Ajv's own, except a failed `not: { enum }`, which Ajv
+ * words as "must NOT be valid" without saying what is forbidden.
+ */
+export function errorMessage(
+  error: ErrorObject,
+  field: FormFieldDescriptor | undefined,
+): string | undefined {
+  if (error.keyword === "not" && field?.kind === "string" && field.notOneOf !== undefined) {
+    return `must not be one of: ${field.notOneOf.join(", ")}`;
+  }
+  return error.message;
+}
+
 /**
  * Extracts, filters, and maps Ajv errors into a dot-notation field path -> error message record.
  */
@@ -318,8 +365,10 @@ export function extractFieldErrors(
     collectConstWritePaths(fields),
   );
   const result: Record<string, string> = {};
+  // The fields on screen: variants of one one-of share paths (an endpoint's URI and Expression).
+  const shownFields = buildActiveFormView(fields, sentinels, formValues).leaves;
 
-  for (const err of ajvErrors) {
+  for (const err of readableFirst(ajvErrors)) {
     // Suppress general oneOf / anyOf noise
     if (err.keyword === "oneOf" || err.keyword === "anyOf") {
       continue;
@@ -369,9 +418,14 @@ export function extractFieldErrors(
       }
     }
 
-    // Use schema-provided message directly
-    if (err.message && !result[fieldPath]) {
-      result[fieldPath] = err.message;
+    const shownField = shownFields.get(fieldPath);
+    if (!belongsToShownOption(err, shownField)) {
+      continue;
+    }
+
+    const message = errorMessage(err, shownField);
+    if (message && !result[fieldPath]) {
+      result[fieldPath] = message;
     }
   }
 
