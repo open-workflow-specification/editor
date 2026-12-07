@@ -39,7 +39,7 @@ This project provides an interactive, visual diagram editor designed to be:
 To build and run the editor locally, you will need:
 
 - **Node.js**: `^22.22.2 || ^24.15.0 || >=26.0.0` (see [nodejs.org](https://nodejs.org/))
-- **pnpm**: `10.31.0` (exact version, enforced by `packageManager` field)
+- **pnpm**: `10.32.0` (exact version, enforced by `packageManager` field)
 
 ## Getting Started with the Diagram Editor
 
@@ -203,7 +203,7 @@ The `commit-msg` hook will automatically verify DCO compliance.
 ## Continuous Integration
 
 - **Automated Testing**: All PRs run linting, type checking, unit tests, and E2E tests
-- **Netlify Previews**: Storybook is automatically deployed for PRs modifying the diagram editor package
+- **Netlify Previews**: Netlify publishes package previews for all pull requests
 - **GitHub Pages**: Each released version is published to [open-workflow-specification.github.io/editor/latest/](https://open-workflow-specification.github.io/editor/latest/), built from its git tag. Unlike the Netlify previews, this only ever shows what has been released to npm
 - **Dependency Updates**: Automated via Dependabot
 - **License Header Checks**: Apache 2.0 headers verified on all source files

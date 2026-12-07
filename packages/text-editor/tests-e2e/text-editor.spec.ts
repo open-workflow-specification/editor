@@ -160,7 +160,8 @@ test.describe("TextEditor", () => {
       await page.keyboard.press("Escape");
       await pasteText(page, "document:\n  dsl: '1.0.3'\n  namespace: examples\n  ");
       await page.keyboard.press("Control+Space");
-      await expect(getCompletion(page, "name")).toBeVisible();
+      // `name` is a required field `document` lacks.
+      await expect(getCompletion(page, "name (required)")).toBeVisible();
       await expect(getCompletion(page, HELLO_WORLD_COMPLETION)).not.toBeVisible();
       await expect(monacoContainer).toContainText("namespace: examples");
     });

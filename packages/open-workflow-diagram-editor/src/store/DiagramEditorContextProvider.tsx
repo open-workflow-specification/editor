@@ -25,10 +25,11 @@ import {
   validateWorkflow,
 } from "../core";
 import type { Specification } from "@openworkflowspec/sdk";
-import {
+import type {
   DiagramEditorProps,
   DiagramEditorRef,
   HistoryAvailability,
+  ParseErrorDisplay,
 } from "../diagram-editor/DiagramEditor";
 import { invokeSafely } from "../lib/invokeSafely";
 import { DiagramEditorContext, DiagramEditorContextType } from "./DiagramEditorContext";
@@ -47,6 +48,25 @@ function resolveSelectedId(model: Specification.Workflow, currentId: string | nu
   return graph.nodes.some((n) => n.id === currentId) || graph.edges.some((e) => e.id === currentId)
     ? currentId
     : null;
+}
+
+/**
+ * `parseErrorDisplay="last-valid"`: whether content that cannot be parsed or drawn leaves the
+ * current model on the canvas. Blank content never does: it is deliberate (the user cleared
+ * it), not a half-typed edit, so it shows the empty state like the standalone editor.
+ */
+function keepsLastValidModel(
+  parsedModel: Specification.Workflow | null,
+  content: string,
+  parseErrorDisplay: ParseErrorDisplay,
+  currentModel: Specification.Workflow | null,
+): boolean {
+  return (
+    parseErrorDisplay === "last-valid" &&
+    parsedModel === null &&
+    currentModel !== null &&
+    content.trim() !== ""
+  );
 }
 
 export const DiagramEditorContextProvider = React.forwardRef<
@@ -94,16 +114,18 @@ export const DiagramEditorContextProvider = React.forwardRef<
     resetHistory,
     undo: historyUndo,
     redo: historyRedo,
-    canUndo,
-    canRedo,
+    canUndo: historyCanUndo,
+    canRedo: historyCanRedo,
     pendingViewportRestore,
     clearPendingViewportRestore,
   } = useWorkflowHistory(isReadOnly);
 
+  // One parse per content string, shared by the content effect and isContentStale.
+  const parsedContent = React.useMemo(() => parseWorkflow(props.content), [props.content]);
+  const parseErrorDisplay = props.parseErrorDisplay ?? "page";
+
   // Parse errors are only used while there is no model (unparseable content).
-  const [parseErrors, setParseErrors] = React.useState<SdkError[]>(
-    () => parseWorkflow(props.content).errors,
-  );
+  const [parseErrors, setParseErrors] = React.useState<SdkError[]>(() => parsedContent.errors);
 
   // Derived from the model, so the errors always describe the model currently shown.
   const validationErrors = React.useMemo<SdkError[] | null>(
@@ -124,15 +146,36 @@ export const DiagramEditorContextProvider = React.forwardRef<
     selectedNodeIdRef.current = selectedNodeId;
   }, [selectedNodeId]);
 
+  // Latest-refs read by the content effect below, which must not re-run (and re-seed
+  // history) when only these change. Declared before it so they are current when it runs.
+  const modelRef = React.useRef(model);
+  const parseErrorDisplayRef = React.useRef(parseErrorDisplay);
+  React.useEffect(() => {
+    modelRef.current = model;
+    parseErrorDisplayRef.current = parseErrorDisplay;
+  });
+
   // Seed history from the external content prop using seedModel.
   // The real viewport is set by Diagram.tsx once layout completes in edit mode.
   // In read-only mode the placeholder viewport is acceptable since fitView always runs.
   React.useEffect(() => {
-    const { model: parsedModel, errors: parsedErrors } = parseWorkflow(props.content);
-    // oxlint-disable-next-line react/set-state-in-effect
-    setParseErrors(parsedErrors);
+    const { model: parsedModel, errors: parsedErrors } = parsedContent;
     // oxlint-disable-next-line react/set-state-in-effect
     setProcessedContent(props.content);
+    if (
+      keepsLastValidModel(
+        parsedModel,
+        props.content,
+        parseErrorDisplayRef.current,
+        modelRef.current,
+      )
+    ) {
+      // Keep the last valid model, its history and selection (its errors are derived from it):
+      // the host shows the error itself (e.g. in a text editor beside the diagram).
+      return;
+    }
+    // oxlint-disable-next-line react/set-state-in-effect
+    setParseErrors(parsedErrors);
     if (parsedModel === null) {
       // Content is unparseable — reset history to null so downstream consumers
       // see model === null and render the error page instead of displaying
@@ -149,7 +192,23 @@ export const DiagramEditorContextProvider = React.forwardRef<
     setSelectedNodeId(resolvedId);
     seedModel(parsedModel, { x: 0, y: 0, zoom: 1 }, resolvedId);
     // selectedNodeIdRef is a ref (stable, mutated inline — not a dep by convention).
-  }, [props.content, resetHistory, seedModel]);
+  }, [parsedContent, props.content, resetHistory, seedModel]);
+
+  // Whether setContent has loaded a model since the content prop last changed: that model
+  // came from the host, not from the prop, so it is not stale. Reset during render (never in
+  // the content effect, which runs after the first commit)
+  const [loadedOverContent, setLoadedOverContent] = React.useState(false);
+  const [lastContent, setLastContent] = React.useState(props.content);
+  if (props.content !== lastContent) {
+    setLastContent(props.content);
+    setLoadedOverContent(false);
+  }
+
+  // Derived, not state: `true` while the canvas shows a model the current content cannot
+  // produce (it cannot be parsed or drawn). Deliberately independent of parseErrorDisplay,
+  // which only decides whether the content effect keeps the model: switching to "page" while
+  // stale leaves the old model on screen until the content changes, and it must stay locked
+  const isContentStale = !loadedOverContent && parsedContent.model === null && model !== null;
 
   const taskReferences = React.useMemo(
     () => (model ? getTaskReferences(buildFlatGraph(model)) : new Set<string>()),
@@ -166,6 +225,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
       if (newModel === null) return;
 
       setProcessedContent(content);
+      setLoadedOverContent(true);
 
       const newFormat: ContentFormat = content.trimStart().startsWith("{") ? "json" : "yaml";
       setDetectedContentFormat(newFormat);
@@ -188,13 +248,20 @@ export const DiagramEditorContextProvider = React.forwardRef<
 
   // Bind setSelectedNodeId into undo/redo wrappers via direct callback.
   // This keeps selection restore atomic with the history dispatch.
+  // Disabled while stale: undoing would report the old model through onContentChange,
+  // and the host would write it over the content the user is still typing.
   const undo = React.useCallback(() => {
+    if (isContentStale) return;
     historyUndo(setSelectedNodeId);
-  }, [historyUndo]);
+  }, [historyUndo, isContentStale]);
 
   const redo = React.useCallback(() => {
+    if (isContentStale) return;
     historyRedo(setSelectedNodeId);
-  }, [historyRedo]);
+  }, [historyRedo, isContentStale]);
+
+  const canUndo = historyCanUndo && !isContentStale;
+  const canRedo = historyCanRedo && !isContentStale;
 
   const getContent = React.useCallback(() => {
     if (!model) return "";
@@ -256,6 +323,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
       locale,
       contentFormat,
       processedContent,
+      isContentStale,
       model,
       errors,
       nodes,
@@ -283,6 +351,7 @@ export const DiagramEditorContextProvider = React.forwardRef<
       locale,
       contentFormat,
       processedContent,
+      isContentStale,
       model,
       errors,
       nodes,

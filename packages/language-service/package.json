@@ -1,7 +1,7 @@
 {
   "name": "@openworkflowspec/language-service",
-  "version": "1.1.0",
-  "private": true,
+  "version": "1.2.0",
+  "private": false,
   "description": "Open Workflow language service foundation",
   "keywords": [],
   "homepage": "https://github.com/open-workflow-specification/editor",
@@ -15,7 +15,9 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -42,7 +44,9 @@
     "@volar/language-service": "catalog:",
     "volar-service-json": "catalog:",
     "volar-service-yaml": "catalog:",
-    "vscode-uri": "catalog:"
+    "vscode-languageserver-textdocument": "catalog:",
+    "vscode-uri": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -51,7 +55,6 @@
     "rimraf": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "vscode-languageserver-textdocument": "catalog:"
+    "vitest": "catalog:"
   }
 }

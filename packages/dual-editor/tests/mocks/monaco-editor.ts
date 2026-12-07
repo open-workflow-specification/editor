@@ -55,10 +55,14 @@ export const editorApi = {
   createWebWorker: () => ({ dispose: () => undefined }),
   registerCommand: () => ({ dispose: () => undefined }),
   setTheme: () => undefined,
+  defineTheme: () => undefined,
   setModelLanguage: () => undefined,
 };
 export const editor = editorApi;
-export const languages = {};
+export const languages = {
+  onLanguageEncountered: () => ({ dispose: () => undefined }),
+  setLanguageConfiguration: () => undefined,
+};
 
 export const simulateMonacoEdit = (value: string) => {
   monacoState.value = value;

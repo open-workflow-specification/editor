@@ -20,5 +20,5 @@
     // Tests often work with dynamic/loosely typed objects
     "exactOptionalPropertyTypes": false
   },
-  "include": ["tests/**/*", "tests-e2e/**/*"]
+  "include": ["tests/**/*", "tests-e2e/**/*", "src/**/*.d.ts"]
 }

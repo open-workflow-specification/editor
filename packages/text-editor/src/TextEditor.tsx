@@ -21,7 +21,10 @@ import { jsonDefaults } from "monaco-editor/languages/features/json/register";
 import "monaco-editor/languages/definitions/yaml/register";
 import { useResolvedColorMode } from "@openworkflowspec/core";
 import { createTextEditorLanguageService } from "./language-service";
+import { defineMonacoThemes, MONACO_THEME_NAMES } from "./monacoThemes";
+import { registerYamlEnterRules } from "./yamlEnterRules";
 import type { ColorMode } from "@openworkflowspec/core";
+import "./TextEditor.css";
 
 jsonDefaults.setModeConfiguration({
   tokens: true,
@@ -35,6 +38,8 @@ jsonDefaults.setModeConfiguration({
   foldingRanges: false,
   selectionRanges: false,
 });
+
+registerYamlEnterRules(monaco.languages);
 
 export type TextEditorLanguage = "json" | "yaml";
 
@@ -75,6 +80,8 @@ export const TextEditor = ({
       monaco.Uri.parse(`inmemory://openworkflow/workflow.${language}`),
     );
 
+    defineMonacoThemes();
+
     const editor = monaco.editor.create(containerRef.current, {
       model,
       readOnly: isReadOnly,
@@ -82,9 +89,7 @@ export const TextEditor = ({
       codeLens: !isReadOnly,
       automaticLayout: true,
       renderLineHighlight: "none",
-      ...(resolvedColorMode && {
-        theme: resolvedColorMode === "dark" ? "vs-dark" : "vs",
-      }),
+      theme: MONACO_THEME_NAMES[resolvedColorMode],
     });
 
     const languageService = createTextEditorLanguageService(
@@ -126,7 +131,8 @@ export const TextEditor = ({
     return () => disposable.dispose();
   }, [onContentChange, language]);
 
-  React.useEffect(() => {
+  // A layout effect runs in the same task as the render, so no keystroke lands in between.
+  React.useLayoutEffect(() => {
     const editor = editorRef.current;
 
     if (!editor || editor.getValue() === content) {
@@ -152,12 +158,13 @@ export const TextEditor = ({
       return;
     }
 
-    monaco.editor.setTheme(resolvedColorMode === "dark" ? "vs-dark" : "vs");
+    monaco.editor.setTheme(MONACO_THEME_NAMES[resolvedColorMode]);
   }, [resolvedColorMode]);
 
   return (
     <div
       data-testid="text-editor-container"
+      className="ows-text-editor"
       ref={containerRef}
       style={{ width: "100%", height: "100%" }}
     />
