@@ -77,6 +77,7 @@ export const createMockContextValue = (
   canRedo: false,
   pendingViewportRestore: null,
   clearPendingViewportRestore: noop,
+  registerViewGetter: noop,
 
   ...overrides,
 });

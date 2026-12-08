@@ -493,3 +493,127 @@ describe("Diagram navigate away guard", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 });
+
+describe("Diagram undo/redo view restore", () => {
+  const NODE_ID = EDITABLE_TASK_NODE_ID;
+  const ZOOM_1: RF.Viewport = { x: -10, y: 5, zoom: 1.2 };
+  const ZOOM_2: RF.Viewport = { x: -20, y: 10, zoom: 1.44 };
+  const ZOOM_3: RF.Viewport = { x: -30, y: 15, zoom: 1.728 };
+
+  let applyAutoLayoutSpy: ReturnType<typeof vi.spyOn>;
+  let mockInstance: ReturnType<typeof makeMockReactFlowInstance>;
+
+  function HistoryProbe() {
+    const { model, selectedNodeId, commitWorkflow, undo, redo } = useDiagramEditorContext();
+    return (
+      <>
+        <span data-testid="selected-node">{String(selectedNodeId)}</span>
+        <button
+          onClick={() =>
+            model &&
+            commitWorkflow({
+              ...model,
+              document: { ...model.document, title: `${model.document.title ?? ""}!` },
+            })
+          }
+        >
+          commit
+        </button>
+        <button onClick={undo}>undo</button>
+        <button onClick={redo}>redo</button>
+      </>
+    );
+  }
+
+  beforeEach(() => {
+    applyAutoLayoutSpy = vi.spyOn(autoLayoutModule, "applyAutoLayout").mockResolvedValue({
+      nodes: [{ id: NODE_ID, position: { x: 0, y: 0 }, data: {} }],
+      edges: [],
+    });
+    mockInstance = makeMockReactFlowInstance();
+    vi.spyOn(RF, "useReactFlow").mockReturnValue(mockInstance as unknown as RF.ReactFlowInstance);
+    vi.mocked(ReactFlow).mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const renderEditable = async () => {
+    renderWithEditorProviders(
+      <>
+        <Diagram />
+        <HistoryProbe />
+      </>,
+      { content: JSON.stringify(MANAGING_GITHUB_ISSUES_WORKFLOW), isReadOnly: false },
+    );
+    await waitFor(() => expect(mockInstance.fitView).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return userEvent.setup();
+  };
+
+  const zoomTo = (viewport: RF.Viewport) => mockInstance.getViewport.mockReturnValue(viewport);
+
+  const select = (id: string) => {
+    act(() => {
+      vi.mocked(ReactFlow)
+        .mock.calls.at(-1)![0]
+        .onSelectionChange?.({ nodes: [{ id } as RF.Node], edges: [] });
+    });
+  };
+
+  /** Clicks a button and waits for the resulting layout. */
+  const clickAndSettle = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    const layouts = applyAutoLayoutSpy.mock.calls.length;
+    await user.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(applyAutoLayoutSpy.mock.calls.length).toBeGreaterThan(layouts));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
+  /** Clicks undo or redo `times` times and returns the viewport restored by each click. */
+  const navigate = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: "undo" | "redo",
+    times: number,
+  ) => {
+    const restored: RF.Viewport[] = [];
+    for (let i = 0; i < times; i++) {
+      await clickAndSettle(user, name);
+      restored.push(mockInstance.setViewport.mock.lastCall![0]);
+    }
+    return restored;
+  };
+
+  it("restores the view and selection set before the first change when undoing to the initial state", async () => {
+    const user = await renderEditable();
+    zoomTo(ZOOM_1);
+    select(NODE_ID);
+
+    await clickAndSettle(user, "commit");
+    await clickAndSettle(user, "commit");
+    act(() => {
+      vi.mocked(ReactFlow).mock.calls.at(-1)![0].onSelectionChange?.({ nodes: [], edges: [] });
+    });
+    expect(await navigate(user, "undo", 2)).toEqual([ZOOM_1, ZOOM_1]);
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(NODE_ID);
+  });
+
+  it("restores the same view for each snapshot when navigating back and forth", async () => {
+    const user = await renderEditable();
+    select(NODE_ID);
+    for (const zoom of [ZOOM_1, ZOOM_2, ZOOM_3]) {
+      zoomTo(zoom);
+      await clickAndSettle(user, "commit");
+    }
+
+    expect(await navigate(user, "undo", 3)).toEqual([ZOOM_2, ZOOM_1, ZOOM_1]);
+    zoomTo({ x: 0, y: 0, zoom: 0.5 });
+    expect(await navigate(user, "redo", 3)).toEqual([ZOOM_1, ZOOM_2, ZOOM_3]);
+    expect(await navigate(user, "undo", 3)).toEqual([ZOOM_2, ZOOM_1, ZOOM_1]);
+  });
+});

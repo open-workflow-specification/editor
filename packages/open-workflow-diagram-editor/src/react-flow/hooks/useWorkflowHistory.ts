@@ -38,6 +38,9 @@ export type HistorySnapshot = {
   selectedNodeId: string | null;
 };
 
+/** What the user currently sees: the part of a snapshot that is not the model. */
+export type HistoryView = Pick<HistorySnapshot, "viewport" | "selectedNodeId">;
+
 /**
  * Who caused the transition that produced the current present: the host
  * (content prop, `setContent`) or the editor (edits, undo/redo).
@@ -70,6 +73,8 @@ export type UseWorkflowHistoryReturn = {
    * render the parsing-error page instead of keeping stale model content.
    */
   resetHistory: () => void;
+  /** Registers how to read the current view, recorded on the initial snapshot before it is left. */
+  registerViewGetter: (getter: (() => HistoryView) | null) => void;
   undo: (setSelectedNodeId: React.Dispatch<React.SetStateAction<string | null>>) => void;
   redo: (setSelectedNodeId: React.Dispatch<React.SetStateAction<string | null>>) => void;
   canUndo: boolean;
@@ -84,7 +89,13 @@ export type WorkflowHistoryState = {
 };
 
 export type WorkflowHistoryAction =
-  | { type: "SEED"; snapshot: HistorySnapshot; origin: ChangeOrigin; isReadOnly: boolean }
+  | {
+      type: "SEED";
+      snapshot: HistorySnapshot;
+      origin: ChangeOrigin;
+      isReadOnly: boolean;
+      currentView?: HistoryView | undefined;
+    }
   | { type: "SUBMIT"; snapshot: HistorySnapshot; isReadOnly: boolean }
   | { type: "UNDO" }
   | { type: "REDO" }
@@ -123,12 +134,25 @@ export function workflowHistoryReducer(
       }
       if (present === null) return withHistory({ type: "PUSH", payload: snapshot }, origin);
       if (structuralEqual(present.model, snapshot.model)) return state;
+      // The initial snapshot was recorded on load: before leaving it for the first time,
+      // record the view the user set up since, so undoing back to it restores that view.
+      const outgoing: HistorySnapshot =
+        action.currentView && state.history.history.length === 1
+          ? { ...present, ...action.currentView }
+          : present;
+      const history: HistoryState<HistorySnapshot> =
+        outgoing === present
+          ? state.history
+          : historyReducer(state.history, { type: "SET_PRESENT", payload: outgoing });
       // Keep the current viewport so undo restores where the user was looking; the
       // caller passes a placeholder and submitModel records the real one after layout.
-      return withHistory(
-        { type: "PUSH", payload: { ...snapshot, viewport: present.viewport } },
-        origin,
-      );
+      return {
+        history: historyReducer(history, {
+          type: "PUSH",
+          payload: { ...snapshot, viewport: outgoing.viewport },
+        }),
+        changeOrigin: origin,
+      };
     }
 
     case "SUBMIT": {
@@ -184,6 +208,8 @@ export function useWorkflowHistory(isReadOnly: boolean): UseWorkflowHistoryRetur
   // changes (e.g. Storybook controls toggling the isReadOnly arg).
   const isReadOnlyRef = React.useRef(isReadOnly);
 
+  const viewGetterRef = React.useRef<(() => HistoryView) | null>(null);
+
   // Assigned after commit rather than during render (a render must not have side effects)
   React.useLayoutEffect(() => {
     stateRef.current = state.history;
@@ -204,10 +230,15 @@ export function useWorkflowHistory(isReadOnly: boolean): UseWorkflowHistoryRetur
         snapshot: { model: newModel, viewport, selectedNodeId },
         origin,
         isReadOnly: isReadOnlyRef.current,
+        currentView: viewGetterRef.current?.(),
       });
     },
     [],
   );
+
+  const registerViewGetter = React.useCallback((getter: (() => HistoryView) | null) => {
+    viewGetterRef.current = getter;
+  }, []);
 
   const submitModel = React.useCallback(
     (newModel: Specification.Workflow, viewport: RF.Viewport, selectedNodeId: string | null) => {
@@ -266,6 +297,7 @@ export function useWorkflowHistory(isReadOnly: boolean): UseWorkflowHistoryRetur
     seedModel,
     submitModel,
     resetHistory,
+    registerViewGetter,
     undo,
     redo,
     canUndo: state.history.presentIndex > 0,
