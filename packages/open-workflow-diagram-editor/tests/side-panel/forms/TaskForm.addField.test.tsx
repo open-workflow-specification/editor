@@ -209,6 +209,18 @@ describe("choosing an option", () => {
     expect(screen.queryByLabelText("Scopes")).toBeNull();
   });
 
+  // The switch pads an object's fields with "" (`subject: { token: "", type: "" }`): still empty.
+  it.each(["Client", "Request", "Subject", "Actor", "Endpoints"])(
+    "offers the new option's optional object %s as a chip",
+    async (label) => {
+      const { user } = await renderTaskPanel(withBearer(), CREATE_PET);
+      await panel.drillInto(user, "Endpoint", "Authentication");
+      await user.click(screen.getByRole("button", { name: "O Auth2 Authentication Policy" }));
+
+      expect(panel.chip(label)).toBeInTheDocument();
+    },
+  );
+
   it("keeps an added field of the new option on screen when it is emptied", async () => {
     const { user } = await renderTaskPanel(withBearer(), CREATE_PET);
     await panel.drillInto(user, "Endpoint", "Authentication");
@@ -289,5 +301,37 @@ describe("an added field emptied again", () => {
     expect(panel.status()).toBe("");
     await user.click(panel.apply());
     expect(commitWorkflow).not.toHaveBeenCalled();
+  });
+});
+
+describe("an added JSON value", () => {
+  // A JSON value is the user's data: an empty string or list inside it is content, not padding.
+  it.each([{ note: "" }, { items: [] }])("%j is kept on Apply", async (body) => {
+    const { user, committedTask } = await renderCreatePet();
+    await panel.add(user, "Body");
+    // user-event reads `{` and `[` as key descriptors unless doubled
+    await user.type(
+      screen.getByLabelText("Body"),
+      JSON.stringify(body).replace(/[{[]/g, (c) => c + c),
+    );
+    await user.click(panel.apply());
+
+    expect(committedTask()).toMatchObject({ with: { body } });
+  });
+
+  // Nested: output (object) › as (string or object option), both added in this draft.
+  it.each([{ note: "" }, { items: [] }])("%j as output.as is kept on Apply", async (as) => {
+    const { user, committedTask } = await renderCreatePet();
+    await openCommonFields(user);
+    await panel.add(user, "output");
+    await panel.add(user, "As");
+    await panel.chooseIn(user, "As", "object");
+    await user.type(
+      screen.getByRole("textbox", { name: "As" }),
+      JSON.stringify(as).replace(/[{[]/g, (c) => c + c),
+    );
+    await user.click(panel.apply());
+
+    expect(committedTask()).toMatchObject({ output: { as } });
   });
 });

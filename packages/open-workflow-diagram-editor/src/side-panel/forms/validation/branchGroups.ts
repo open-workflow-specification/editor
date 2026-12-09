@@ -109,6 +109,12 @@ function collapseGroup(
   if (hasPassingSchemas(group)) {
     return [...rest, { ...group, keyword: GROUP_KEYWORD }];
   }
+  // The form names the option the user chose: its errors are the ones to fix, whatever other
+  // branches the value happens to fit (a Function with no name, or named `http`).
+  const chosen = presence?.activeBranch;
+  if (chosen !== undefined && candidates.has(`b${chosen}`)) {
+    return [...rest, ...members.filter((e) => branchOf(e) === chosen)];
+  }
 
   // Every branch with errors belongs to another variant, so the variant the user is editing has
   // none of its own here: whatever fails in it is reported at its own paths, in `rest`.
@@ -129,9 +135,24 @@ function collapseGroup(
     return [...rest, ...members.filter((e) => `b${branchOf(e)}` === only)];
   }
   const typeOnly: boolean = typeMismatched.size === candidates.size;
+  // Every branch left checks a string format (a URI template or a URI): the first one's says what
+  // is expected, where the group's would only say no branch matched.
+  const formatErrors = members.filter(
+    (e) => e.keyword === "format" && remaining.includes(`b${branchOf(e)}`),
+  );
+  const formatMessage =
+    remaining.length > 0 &&
+    remaining.every((id) => formatErrors.some((e) => `b${branchOf(e)}` === id))
+      ? formatErrors[0]?.message
+      : undefined;
   return [
     ...rest,
-    { ...group, keyword: GROUP_KEYWORD, params: { ...group.params, typeMismatch: typeOnly } },
+    {
+      ...group,
+      keyword: GROUP_KEYWORD,
+      ...(formatMessage !== undefined ? { message: formatMessage } : {}),
+      params: { ...group.params, typeMismatch: typeOnly },
+    },
   ];
 }
 

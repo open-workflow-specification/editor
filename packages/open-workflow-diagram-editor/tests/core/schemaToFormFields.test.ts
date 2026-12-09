@@ -21,6 +21,7 @@ import {
   CUSTOM_FIELDS_KEY,
   ROOT_ONE_OF_PATH,
   RUNTIME_EXPRESSION_PATTERN,
+  forEachField,
   schemaToFormFields,
 } from "../../src/core/schemaToFormFields";
 import { getFormFieldsForNodeType } from "../../src/core/schemaWalker";
@@ -2002,5 +2003,30 @@ describe("schemaToFormFields for.in", () => {
     ["${ .items }", 0],
   ])("opens %j on option %i", (value, expected) => {
     expect(forIn().variants.findIndex((v) => v.matchesData(value))).toBe(expected);
+  });
+});
+
+describe("schemaToFormFields OneOfVariant.schemaBranch", () => {
+  const branchedOneOfs = (nodeType: string): string[] => {
+    const paths: string[] = [];
+    forEachField(getFormFieldsForNodeType(nodeType), (field) => {
+      if (field.kind === "one-of" && field.variants.some((v) => v.schemaBranch !== undefined)) {
+        paths.push(field.path);
+      }
+    });
+    return paths;
+  };
+
+  it("numbers call's options by their branch in the task's own oneOf", () => {
+    const root = getFormFieldsForNodeType("call").find((f) => f.path === "__root__") as OneOfField;
+    expect(root.variants.map((v) => [v.label, v.schemaBranch])).toEqual(
+      root.variants.map((v, index) => [v.label, index]),
+    );
+  });
+
+  // Authentication's policies come from a nested schema's top-level oneOf, which shares its path
+  // with the outer Reference | Policy one: its indexes would name the wrong branches there.
+  it.each(["call", "run", "set"])("%s: only the task's own one-of", (nodeType) => {
+    expect(branchedOneOfs(nodeType).filter((path) => path !== "__root__")).toEqual([]);
   });
 });

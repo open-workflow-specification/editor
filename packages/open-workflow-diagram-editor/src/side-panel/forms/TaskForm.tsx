@@ -231,6 +231,7 @@ export function TaskForm({ nodeType, task, nodeId, taskReference, topLevelFooter
           <form
             ref={navigation.formRef}
             className="dec-task-form"
+            autoComplete="off"
             onSubmit={(e) => e.preventDefault()}
             aria-label={t("aria.form.taskProperties")}
           >

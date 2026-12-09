@@ -19,12 +19,13 @@ import { useFormContext, useWatch, type UseFormReturn } from "react-hook-form";
 import {
   ROOT_ONE_OF_PATH,
   forEachField,
+  oneOfValuePath,
   type EnumField,
   type FormFieldDescriptor,
   type OneOfField,
   type OneOfVariant,
 } from "../../core/schemaToFormFields";
-import { isAtOrBelow } from "../../core/paths";
+import { isAtOrBelow, joinPath } from "../../core/paths";
 import { flattenTask, getNestedValue, setNestedPath } from "../../core/taskDraft";
 import { isObjectNotArray } from "../../core/utils";
 import { mapEntriesOf, customFieldsOwner, type CustomFieldsMap } from "./mapEntries";
@@ -105,8 +106,9 @@ export function selectedVariantIndexFromSentinels(
 }
 
 /** The data a one-of's variants match against: the whole task for the root one-of, else the value at its path. */
-function oneOfData(field: OneOfField, taskData: Record<string, unknown>): unknown {
-  return field.path === ROOT_ONE_OF_PATH ? taskData : getNestedValue(taskData, field.path);
+export function oneOfData(field: OneOfField, taskData: Record<string, unknown>): unknown {
+  const path = oneOfValuePath(field.path);
+  return path === "" ? taskData : getNestedValue(taskData, path);
 }
 
 /**
@@ -155,6 +157,29 @@ export function useVariantSnapshots(): VariantSnapshots {
     throw new Error("useVariantSnapshots must be used within a TaskForm");
   }
   return snapshots;
+}
+
+/**
+ * Whether switching between two variants changes what their constant discriminators say.
+ * Different discriminators mean different things—no data carries over even if field names match..
+ */
+export function changesDiscriminator(
+  from: OneOfVariant | undefined,
+  to: OneOfVariant | undefined,
+): boolean {
+  if (from === undefined || to === undefined) return false;
+  return JSON.stringify(from.constWrites) !== JSON.stringify(to.constWrites);
+}
+
+/** A variant's constant writes keyed by their form path (`constWrites` keys are relative to the one-of). */
+export function constWritesByPath(
+  field: OneOfField,
+  variant: OneOfVariant | undefined,
+): Map<string, unknown> {
+  const base = oneOfValuePath(field.path);
+  return new Map(
+    Object.entries(variant?.constWrites ?? {}).map(([key, value]) => [joinPath(base, key), value]),
+  );
 }
 
 /**
@@ -207,6 +232,18 @@ export function switchVariant({
     ? collectLeafKinds(newVariant.fields)
     : new Map<string, string>();
 
+  // A different discriminator: the old option's values never carry over
+  // A path the new option writes as a constant is set below.
+  const newConstWrites = constWritesByPath(field, newVariant);
+  const discriminatorChanged = changesDiscriminator(currentVariant, newVariant);
+  if (discriminatorChanged) {
+    for (const path of currentKindByPath.keys()) {
+      if (!newConstWrites.has(path)) {
+        setValue(path, undefined, { shouldDirty: false });
+      }
+    }
+  }
+
   if (restored) {
     // Restore deepest paths first to handle overlapping paths correctly.
     const deepestFirst = Object.entries(restored).sort(
@@ -217,7 +254,7 @@ export function switchVariant({
     }
   } else if (newVariant) {
     for (const [path, newKind] of newKindByPath) {
-      if (currentKindByPath.get(path) !== newKind) {
+      if (discriminatorChanged || currentKindByPath.get(path) !== newKind) {
         setValue(path, "", { shouldDirty: true });
       }
     }
@@ -231,9 +268,14 @@ export function switchVariant({
     const overlapsNewVariant =
       newKindByPath.has(path) ||
       newPaths.some((p) => p.startsWith(`${path}.`) || path.startsWith(`${p}.`));
-    if (!overlapsNewVariant) {
+    if (!overlapsNewVariant && !newConstWrites.has(path)) {
       setValue(path, undefined, { shouldDirty: false });
     }
+  }
+  // Every constant of the new option (`call: "http"`), whichever option the switch leaves: an
+  // earlier switch may have written another option's (Function → gRPC writes `call: grpc`).
+  for (const [path, value] of newConstWrites) {
+    setValue(path, value, { shouldDirty: true });
   }
   if (pathsToClear.length > 0) {
     clearErrors(pathsToClear);
@@ -402,6 +444,8 @@ export function valueMapModelValue(
 export function collectWholeValuePaths(
   fields: FormFieldDescriptor[],
   taskData: Record<string, unknown>,
+  /** The options the form shows, by one-of path; else each one-of's option is matched by data. */
+  shown?: ReadonlyMap<string, { variant: OneOfVariant }>,
 ): Set<string> {
   const paths = new Set<string>();
 
@@ -416,7 +460,8 @@ export function collectWholeValuePaths(
       else if (field.kind === "object" || field.kind === "section") walk(field.children);
       else if (field.kind === "one-of") {
         const data = oneOfData(field, taskData);
-        const selected = field.variants.find((v) => v.matchesData(data));
+        const selected =
+          shown?.get(field.path)?.variant ?? field.variants.find((v) => v.matchesData(data));
         for (const v of selected ? [selected] : field.variants) walk(v.fields);
       }
     }

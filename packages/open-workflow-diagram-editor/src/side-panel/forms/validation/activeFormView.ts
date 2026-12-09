@@ -14,11 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  ROOT_ONE_OF_PATH,
-  forEachField,
-  type FormFieldDescriptor,
-} from "@/core/schemaToFormFields";
+import { forEachField, oneOfValuePath, type FormFieldDescriptor } from "@/core/schemaToFormFields";
 import { isCustomFieldsMap } from "../mapEntries";
 import { collectLeafKinds, selectedVariantIndexFromSentinels } from "../taskFormContext";
 
@@ -29,6 +25,8 @@ import { collectLeafKinds, selectedVariantIndexFromSentinels } from "../taskForm
 export interface PresenceKeys {
   active: Set<string>;
   other: Set<string>;
+  /** The chosen option's schema branch, where the walker knows it (`OneOfVariant.schemaBranch`). */
+  activeBranch?: number;
 }
 
 export interface OrderedMapView {
@@ -90,7 +88,7 @@ export function buildActiveFormView(
         view.containers.add(field.path);
         walk(field.children, field.path);
       } else if (field.kind === "one-of") {
-        const key = field.path === ROOT_ONE_OF_PATH ? "" : field.path;
+        const key = oneOfValuePath(field.path);
         view.containers.add(key);
         const selected = selectedVariantIndexFromSentinels(field, sentinels, formValues);
         const entry = view.presence.get(key) ?? { active: new Set(), other: new Set() };
@@ -102,8 +100,9 @@ export function buildActiveFormView(
             (index === selected ? entry.active : entry.other).add(identifier);
           }
         });
-        view.presence.set(key, entry);
         const variant = field.variants[selected];
+        if (variant?.schemaBranch !== undefined) entry.activeBranch = variant.schemaBranch;
+        view.presence.set(key, entry);
         if (variant) walk(variant.fields, key);
       } else if (field.kind === "child-task-list") {
         view.taskLists.add(field.path);

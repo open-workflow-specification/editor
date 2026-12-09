@@ -239,10 +239,13 @@ function DraftChangesProvider({
   const changes = draftChangesOf(form, { dirtyFields, defaultValues }, baseline, added);
   // Stable while nothing changes, so the drill rows reading it don't re-render on every keystroke.
   const key = changes.paths.join("\n");
-  const hasChanges = changes.hasChanges;
+  const { hasChanges, losesTaskType } = changes;
   const value = React.useMemo<DraftChanges>(
-    () => (hasChanges ? { hasChanges, paths: key.split("\n") } : NO_DRAFT_CHANGES),
-    [hasChanges, key],
+    () =>
+      hasChanges
+        ? { hasChanges, paths: key.split("\n"), ...(losesTaskType ? { losesTaskType } : {}) }
+        : NO_DRAFT_CHANGES,
+    [hasChanges, key, losesTaskType],
   );
 
   return <DraftChangesContext.Provider value={value}>{children}</DraftChangesContext.Provider>;

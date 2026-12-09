@@ -26,7 +26,14 @@ import {
 import type { FormFieldDescriptor } from "@/core/schemaToFormFields";
 import type { ActiveFormView } from "./activeFormView";
 import { GROUP_KEYWORD, collapseBranchGroups } from "./branchGroups";
-import { ajvErrorToFieldPath, buildOptionalSectionSet, isSectionEmpty } from "./fieldErrorMapper";
+import {
+  ajvErrorToFieldPath,
+  belongsToShownOption,
+  buildOptionalSectionSet,
+  errorMessage,
+  isSectionEmpty,
+  readableFirst,
+} from "./fieldErrorMapper";
 
 /** Task errors that have a place in the form, by form path. */
 export interface ClassifiedTaskErrors {
@@ -263,7 +270,12 @@ export function classifyTaskErrors(
   const inTaskList = (path: string): boolean =>
     [...view.taskLists].some((listPath) => isAtOrBelow(path, listPath));
 
-  const kept: ErrorObject[] = collapseBranchGroups(ajvErrors, view.presence).filter((error) => {
+  // Before collapsing: the branches of the options not chosen must not stand in a group's place.
+  const shownOption = ajvErrors.filter((error) =>
+    belongsToShownOption(error, view.leaves.get(ajvErrorToFieldPath(error) ?? "")),
+  );
+  const collapsed = collapseBranchGroups(shownOption, view.presence);
+  const kept: ErrorObject[] = readableFirst(collapsed).filter((error) => {
     if (NOISE_KEYWORDS.has(error.keyword) || !error.message) return false;
     const path: string = ajvErrorToFieldPath(error) ?? "";
     if (inTaskList(path)) return false;
@@ -279,7 +291,7 @@ export function classifyTaskErrors(
     recordClassification(
       result,
       classifyErrorPath(path, error.keyword, error.params, view),
-      error.message,
+      errorMessage(error, view.leaves.get(path)) ?? error.message,
     );
   }
 

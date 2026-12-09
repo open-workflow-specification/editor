@@ -77,6 +77,8 @@ export interface StringField extends FieldBase {
   placeholder?: string | undefined;
   /** Schema default = what the runtime assumes when the key is absent */
   defaultValue?: string;
+  /** Values the schema forbids (`not: { enum }`): Call Function's name can't be a call type. */
+  notOneOf?: string[];
 }
 
 export interface NumberField extends FieldBase {
@@ -179,6 +181,11 @@ export interface SectionField extends FieldBase {
 /* The path of a task whose root is itself a one-of (e.g call). Its variant stands for the whole task so it addresses the task root rather tahn the key its in */
 export const ROOT_ONE_OF_PATH = "__root__";
 
+/** Where a one-of's values sit: `""` (the task root) for the root one-of, else its own path. */
+export function oneOfValuePath(oneOfPath: string): string {
+  return oneOfPath === ROOT_ONE_OF_PATH ? "" : oneOfPath;
+}
+
 /* The path of a section that has the tasks 'taskBase' fields */
 export const COMMON_FIELDS_PATH = "__common__";
 
@@ -277,6 +284,11 @@ export interface OneOfVariant {
   constWrites: Record<string, unknown>;
   /** Key whose presence selects this variant (e.g., run.container). */
   presenceKey?: string;
+  /**
+   * The index of the variant's branch in the schema's `oneOf`, as Ajv's `schemaPath` names it.
+   * Recorded for a task's root one-of only, whose options are that `oneOf`'s items one for one.
+   */
+  schemaBranch?: number;
   /** Required keys that tell this variant's branch apart from the others; read by validation. */
   identifyingKeys?: string[];
   /**
@@ -698,6 +710,27 @@ function descriptionOf(schema: Record<string, unknown>): string | undefined {
   return typeof schema.description === "string" ? schema.description : undefined;
 }
 
+/**
+ * The option's position in the task's root `oneOf` schema. Only numbered for the task's 
+ * top-level options (e.g. Call HTTP vs Call gRPC), not nested schemas.
+ */
+function withSchemaBranch(
+  parentPath: string,
+  candidates: readonly unknown[],
+  candidate: unknown,
+): { schemaBranch?: number } {
+  const index = parentPath === "" ? candidates.indexOf(candidate) : -1;
+  return index === -1 ? {} : { schemaBranch: index };
+}
+
+/** The strings a schema forbids with `not: { enum: [...] }`, when it does. */
+function withNotOneOf(schema: Record<string, unknown>): { notOneOf?: string[] } {
+  const not = schema.not;
+  if (!isObjectNotArray(not) || !Array.isArray(not.enum)) return {};
+  const values = not.enum.filter((value): value is string => typeof value === "string");
+  return values.length > 0 ? { notOneOf: values } : {};
+}
+
 /** Only include the `description` key when it has a value (exactOptionalPropertyTypes). */
 function withDesc(description: string | undefined): { description?: string } {
   return description !== undefined ? { description } : {};
@@ -1070,6 +1103,9 @@ export function schemaToFormFields(
               matchesData: (data: unknown): boolean =>
                 isObjectNotArray(data) && (data as Record<string, unknown>)[dk] !== undefined,
               constWrites: {},
+              // The key is the choice (MCP's `transport.stdio`): kept as `{}` when its fields
+              // are emptied, so Apply doesn't lose which transport was chosen.
+              presenceKey: dk,
             };
           });
 
@@ -1357,6 +1393,7 @@ export function schemaToFormFields(
         multiline,
         isRuntimeExpression: isRe,
         ...withDefault(resolved, "string", isRequired),
+        ...withNotOneOf(resolved),
       });
       continue;
     }
@@ -1896,6 +1933,7 @@ function buildOneOfVariants(
         fields: item.fields,
         matchesData: item.matchesData,
         constWrites: buildConstWrites(item.resolved),
+        ...withSchemaBranch(parentPath, candidates, item.c),
         ...withPresenceKey(item.resolved, defs),
         ...withRequiredKey(item.resolved),
         ...atLeastOneOf(item.resolved),

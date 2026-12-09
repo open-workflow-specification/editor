@@ -96,8 +96,20 @@ describe("deriveFooterValidationState", () => {
         isBypassable: false,
       },
     },
-  ])("$name", ({ state, count, expected }) => {
-    expect(deriveFooterValidationState(state, count)).toEqual(expected);
+    {
+      name: "keeps Apply non-bypassable when the draft would lose the task's type",
+      state: stateWith({ attempted: true }),
+      count: 1,
+      losesTaskType: true,
+      expected: {
+        showErrorUI: true,
+        applyLabelKey: "sidebar.form.apply",
+        applyVariant: "default",
+        isBypassable: false,
+      },
+    },
+  ])("$name", ({ state, count, losesTaskType, expected }) => {
+    expect(deriveFooterValidationState(state, count, losesTaskType)).toEqual(expected);
   });
 });
 

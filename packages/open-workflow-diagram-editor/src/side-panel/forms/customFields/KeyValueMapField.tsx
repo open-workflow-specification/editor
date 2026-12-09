@@ -219,6 +219,9 @@ export function KeyValueMapField({ field, showLabel = true }: KeyValueMapFieldPr
       if (isObjectNotArray(rhfValue)) {
         return extractEntries(rhfValue);
       }
+      // A variant switch empties the map's path with "": the draft has no entries, whatever the
+      // committed task held
+      if (getValues(field.path) === "") return [];
       return extractEntries(mapEntriesOf(field, taskData));
     },
     fromDefaults: (defaults) => extractEntries(mapEntriesOf(field, defaults)),
