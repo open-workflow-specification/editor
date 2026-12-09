@@ -64,6 +64,8 @@ export const MAP_ROWS_KEY = "__maprows__";
 export interface MapRowDraft {
   key: string;
   value: unknown;
+  /** The value as typed (`1.0`, `{"a": 1}`), shown while it still reads as `value`. */
+  text?: string;
 }
 
 /** Every map's stored rows, keyed by map path. */

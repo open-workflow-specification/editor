@@ -58,8 +58,12 @@ describe("unflattenValues", () => {
     expect(unflattenValues({ call: "http", "with.method": "" })).toEqual({ call: "http" });
   });
 
-  it("omits null values", () => {
-    expect(unflattenValues({ call: "http", "with.method": null })).toEqual({ call: "http" });
+  it("keeps null values: a map entry can hold one, callers drop the nulls that clear a field", () => {
+    expect(unflattenValues({ "set.a": 1, "set.b": null })).toEqual({ set: { a: 1, b: null } });
+  });
+
+  it("replaces a null that a deeper path runs through", () => {
+    expect(unflattenValues({ "set.a": null, "set.a.b": 1 })).toEqual({ set: { a: { b: 1 } } });
   });
 
   it("omits undefined values", () => {

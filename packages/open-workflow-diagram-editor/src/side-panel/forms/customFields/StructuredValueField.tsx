@@ -18,11 +18,34 @@ import * as React from "react";
 import { Controller, useFormContext, useFormState } from "react-hook-form";
 import { useI18n } from "@openworkflowspec/i18n";
 import { Textarea } from "../ui/textarea";
-import { RUNTIME_EXPRESSION_PATTERN, type JsonField } from "../../../core/schemaToFormFields";
+import {
+  RUNTIME_EXPRESSION_PATTERN,
+  type ContentFormat,
+  type JsonField,
+} from "../../../core/schemaToFormFields";
 import { parseText, valueToText } from "./innerObjectText";
 import { useTaskFormContext } from "../taskFormContext";
 import { useFieldError, FieldWithError } from "./fieldHelpers";
 import { getNestedValue } from "../../../core/taskDraft";
+import { innerTextPath } from "../sentinels";
+
+/** What the field stores for `raw`: the parsed value, `""` when blank, else the trimmed text. */
+function textToValue(raw: string, format: ContentFormat): unknown {
+  const trimmed = raw.trim();
+  if (trimmed === "") return "";
+  try {
+    return parseText(trimmed, format);
+  } catch {
+    // Not valid yet: the raw text, so RHF reflects the in-progress edit
+    return trimmed;
+  }
+}
+
+/** The typed text, while it still describes `value` (a switch, ✕ or setValue may have replaced it). */
+function liveTypedText(typed: unknown, value: unknown, format: ContentFormat): string | undefined {
+  if (typeof typed !== "string") return undefined;
+  return JSON.stringify(textToValue(typed, format)) === JSON.stringify(value) ? typed : undefined;
+}
 
 // ---------------------------------------------------------------------------
 // StructuredValueField — textarea that stores an arbitrary parsed value
@@ -34,7 +57,7 @@ export type StructuredValueFieldProps = {
 };
 
 export function StructuredValueField({ field, id }: StructuredValueFieldProps) {
-  const { control, getValues, getFieldState } = useFormContext<Record<string, unknown>>();
+  const { control, getValues, getFieldState, setValue } = useFormContext<Record<string, unknown>>();
   const { validateField } = useTaskFormContext();
   const { t } = useI18n();
   const errorMessage = useFieldError(field.path);
@@ -48,8 +71,13 @@ export function StructuredValueField({ field, id }: StructuredValueFieldProps) {
   // Watch defaultValues identity: it changes on every form.reset()
   const { defaultValues } = useFormState({ control });
 
+  // The text as typed, kept in RHF so leaving the level and coming back doesn't re-print it.
+  const textPath = innerTextPath(field.path);
+
   const [text, setText] = React.useState(() => {
     const live = getValues(field.path as never) as unknown;
+    const typed = liveTypedText(getValues(textPath as never), live, field.format);
+    if (typed !== undefined) return typed;
     const wasDirtied = getFieldState(field.path as never).isDirty;
 
     // Stale expression string after Expression→Data kind-boundary switch
@@ -113,18 +141,8 @@ export function StructuredValueField({ field, id }: StructuredValueFieldProps) {
         const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
           const raw = e.target.value;
           setText(raw);
-          const trimmed = raw.trim();
-          if (trimmed === "") {
-            rhfField.onChange("");
-            return;
-          }
-          try {
-            rhfField.onChange(parseText(trimmed, field.format));
-          } catch {
-            // Not valid yet — keep the raw string so RHF reflects the
-            // in-progress edit without losing it.
-            rhfField.onChange(trimmed);
-          }
+          setValue(textPath, raw);
+          rhfField.onChange(textToValue(raw, field.format));
         };
 
         return (

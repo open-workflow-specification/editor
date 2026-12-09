@@ -16,9 +16,11 @@
 
 import {
   collectCustomFieldsMaps,
+  collectMapEntryPaths,
   customFieldsOwner,
   hasMapEntries,
   isCustomFieldsMap,
+  isOwnPathMap,
 } from "./mapEntries";
 import { getParentPath, isAtOrBelow } from "@/core/paths";
 import {
@@ -134,12 +136,20 @@ export function buildTaskFromDraft({
   /** The optional fields added in this draft (`AddedFields`). */
   added?: readonly string[];
 }): { task: Task; unparsed: string[] } {
-  // JSON/YAML fields are written whole to ensure deleted keys don't survive
+  // JSON/YAML fields and each map entry are written whole, so deleted keys inside don't survive
   const jsonPaths = collectJsonPaths(fields);
-  const flatValues = flattenTask(values, "", jsonPaths);
+  // The options on screen, read from the sentinels (nothing below changes them)
+  const selectedVariants = collectSelectedVariants(fields, flattenTask(values, "", jsonPaths));
+  const entryPaths = collectMapEntryPaths(
+    fields,
+    values,
+    (field) => selectedVariants.get(field.path)?.variant,
+  );
+  const wholePaths = new Set([...jsonPaths, ...entryPaths]);
+  const flatValues = flattenTask(values, "", wholePaths);
   let flatDirty = new Set<string>();
   const sentinelPaths = new Set<string>();
-  for (const path of Object.keys(flattenTask(dirtyFields as Task, "", jsonPaths))) {
+  for (const path of Object.keys(flattenTask(dirtyFields as Task, "", wholePaths))) {
     if (path.startsWith(SENTINEL_PREFIX)) {
       sentinelPaths.add(path.slice(SENTINEL_PREFIX.length, -SENTINEL_SUFFIX.length));
     } else if (!isReservedPath(path)) {
@@ -170,7 +180,6 @@ export function buildTaskFromDraft({
   }
 
   // Handle switched one-ofs: write discriminators, remove old variant paths
-  const selectedVariants = collectSelectedVariants(fields, flatValues);
   const liveSentinelPaths = new Set([...sentinelPaths].filter((p) => selectedVariants.has(p)));
   const sentinelConstWrites = new Map<string, Record<string, unknown>>();
   const sentinelStalePaths = new Map<string, string[]>();
@@ -219,10 +228,33 @@ export function buildTaskFromDraft({
     formListPaths: collectFormListPaths(fields),
     eventFilterLists: collectEventFilterLists(fields),
     sentinelPresenceKeys,
+    nullablePaths: entryPaths,
   });
+  keepSwitchedEmptyMaps(built, values, selectedVariants, liveSentinelPaths);
   keepRequiredContainers(built, task, selectedVariants, liveSentinelPaths);
   settleAddedFields(built, task, fields, selectedVariants, added);
   return { task: built, unparsed };
+}
+
+/**
+ * A required one-of switched to a map option with no entries yet (`set`: string → key-value) is
+ * committed as `{}`, so validation reports the empty map instead of the task losing its key.
+ */
+function keepSwitchedEmptyMaps(
+  built: Task,
+  values: Record<string, unknown>,
+  selectedVariants: ReturnType<typeof collectSelectedVariants>,
+  switched: ReadonlySet<string>,
+): void {
+  for (const path of switched) {
+    const selected = selectedVariants.get(path);
+    if (selected === undefined || !selected.field.required) continue;
+    if (!isOwnPathMap(selected.field, selected.variant)) continue;
+    if (getNestedValue(values, path) === undefined || getNestedValue(built, path) !== undefined) {
+      continue;
+    }
+    setNestedPath(built, path, {});
+  }
 }
 
 /**

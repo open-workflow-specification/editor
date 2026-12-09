@@ -32,6 +32,7 @@ import {
   unflattenValues,
 } from "@/core/taskDraft";
 import { isReservedPath } from "../sentinels";
+import { collectMapEntryPaths, isOwnPathMap } from "../mapEntries";
 import {
   collectFormListPaths,
   collectLeafKinds,
@@ -56,7 +57,13 @@ export function prepareValuesForValidation(
   fields: FormFieldDescriptor[] = [],
   sentinels: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  const flat = flattenTask(formValues);
+  // A map entry is one value, as Apply writes it, and `null` there is a value
+  const entryPaths = collectMapEntryPaths(
+    fields,
+    formValues,
+    (field) => field.variants[selectedVariantIndexFromSentinels(field, sentinels, formValues)],
+  );
+  const flat = flattenTask(formValues, "", entryPaths);
 
   // Remove internal sentinel keys
   const cleanedFlat: Record<string, unknown> = {};
@@ -65,7 +72,7 @@ export function prepareValuesForValidation(
       continue;
     }
     // Prune empty strings, null, undefined
-    if (val !== "" && val !== null && val !== undefined) {
+    if (val !== "" && val !== undefined && (val !== null || entryPaths.has(key))) {
       cleanedFlat[key] = val;
     }
   }
@@ -135,11 +142,20 @@ function keepEmptiedRequiredContainers(
       if (field.kind !== "object" && field.kind !== "one-of") continue;
 
       const isRoot: boolean = field.path === ROOT_ONE_OF_PATH;
+      const value = getNestedValue(formValues, field.path);
+      // A switch to a map option leaves "" until an entry is typed; Apply commits it as `{}`
+      const emptiedMap =
+        value === "" &&
+        field.kind === "one-of" &&
+        isOwnPathMap(
+          field,
+          field.variants[selectedVariantIndexFromSentinels(field, sentinels, formValues)],
+        );
       if (
         !isRoot &&
         parentPresent &&
         field.required &&
-        isObjectNotArray(getNestedValue(formValues, field.path)) &&
+        (isObjectNotArray(value) || emptiedMap) &&
         getNestedValue(prepared, field.path) === undefined
       ) {
         setNestedPath(prepared, field.path, {});
