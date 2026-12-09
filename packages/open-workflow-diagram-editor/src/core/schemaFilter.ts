@@ -16,6 +16,7 @@
 
 import { merge } from "allof-merge";
 import { workflowSchema } from "@openworkflowspec/sdk";
+import { isObjectNotArray } from "./utils";
 
 /* A fully dereferenced, self-contained JSON schema object.
  * All $ref pointers have been replaced and allOf compositions merged. */
@@ -34,9 +35,46 @@ let _taskBaseKeys: Set<string> | null = null;
 
 function getMergedSchema(): Record<string, unknown> {
   if (_merged === null) {
-    _merged = merge(workflowSchema, { source: workflowSchema }) as Record<string, unknown>;
+    const source = withForbiddingRefsKept(workflowSchema) as Record<string, unknown>;
+    _merged = merge(source, { source }) as Record<string, unknown>;
   }
   return _merged;
+}
+
+/** The property names a `properties` map forbids (`key: false`), when it does nothing else. */
+export function forbiddenKeys(properties: unknown): string[] | undefined {
+  if (!isObjectNotArray(properties)) return undefined;
+  const entries = Object.entries(properties);
+  return entries.length > 0 && entries.every(([, schema]) => schema === false)
+    ? entries.map(([key]) => key)
+    : undefined;
+}
+
+/**
+ * Prevents circular references in self-referencing schemas (like listen's `until`).
+ * Converts `allOf: [{ $ref }, { properties: { key: false } }]` to a $ref with forbidden
+ * properties as siblings, which avoids merge cycles that would lose fields.
+ */
+function withForbiddingRefsKept(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withForbiddingRefsKept);
+  if (!isObjectNotArray(node)) return node;
+  const copy: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) copy[key] = withForbiddingRefsKept(value);
+
+  const allOf = copy["allOf"];
+  if (!Array.isArray(allOf) || allOf.length !== 2) return copy;
+  const [ref, forbidding] = allOf as unknown[];
+  if (
+    !isObjectNotArray(ref) ||
+    typeof ref.$ref !== "string" ||
+    !isObjectNotArray(forbidding) ||
+    Object.keys(forbidding).length !== 1 ||
+    forbiddenKeys(forbidding.properties) === undefined
+  ) {
+    return copy;
+  }
+  delete copy["allOf"];
+  return { ...ref, ...copy, properties: forbidding.properties };
 }
 
 /**

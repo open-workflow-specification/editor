@@ -282,11 +282,15 @@ describe("schemaToFormFields custom fields (properties beside additionalProperti
     expect(paths).toEqual([`emit.event.with.${CUSTOM_FIELDS_KEY}`]);
   });
 
+  // `until` (under Any) is a strategy of its own: all, any and one again.
   it("gives every listen strategy's event attributes one", () => {
     const paths = collectCustomFieldsMaps(getFormFieldsForNodeType("listen")).map((f) => f.path);
     expect(paths).toEqual([
       `with.${CUSTOM_FIELDS_KEY}`,
       `with.${CUSTOM_FIELDS_KEY}`,
+      `with.${CUSTOM_FIELDS_KEY}`,
+      `with.${CUSTOM_FIELDS_KEY}`,
+      `listen.to.until.one.with.${CUSTOM_FIELDS_KEY}`,
       `listen.to.one.with.${CUSTOM_FIELDS_KEY}`,
     ]);
   });
@@ -1587,8 +1591,8 @@ describe("schemaToFormFields presence keys", () => {
       "listen",
       "listen.to",
       [
-        "All Event Consumption Strategy→-",
-        "Any Event Consumption Strategy→-",
+        "All Event Consumption Strategy→all",
+        "Any Event Consumption Strategy→any",
         "One Event Consumption Strategy→one",
       ],
     ],
@@ -1816,6 +1820,64 @@ describe("schemaToFormFields same-path one-ofs", () => {
     ]);
     expect(variants.find((variant) => variant.label === label)?.presenceKey).toBe(presenceKey);
   });
+
+  // `until` is a condition or a strategy of its own (one without an `until`), so its picker
+  // offers the condition beside every strategy.
+  describe("listen's until", () => {
+    function untilOneOf(): OneOfField {
+      const found = allOneOfs(getFormFieldsForNodeType("listen")).find(
+        (field) => field.path === "listen.to.until",
+      );
+      if (found === undefined) throw new Error("no listen.to.until one-of");
+      return found;
+    }
+    const variantOf = (label: string) => untilOneOf().variants.find((v) => v.label === label)!;
+
+    it("offers the condition and each strategy", () => {
+      expect(untilOneOf().variants.map((variant) => variant.label)).toEqual([
+        "Any Event Until Condition",
+        "All Event Consumption Strategy",
+        "Any Event Consumption Strategy",
+        "One Event Consumption Strategy",
+      ]);
+    });
+
+    it.each([
+      ["Any Event Until Condition", "${ .done }"],
+      ["All Event Consumption Strategy", { all: [] }],
+      ["Any Event Consumption Strategy", { any: [{ with: { type: "stop" } }] }],
+      ["One Event Consumption Strategy", { one: { with: { type: "stop" } } }],
+    ])("recognises %s", (label, data) => {
+      const { variants } = untilOneOf();
+      expect(variants.filter((variant) => variant.matchesData(data)).map((v) => v.label)).toEqual([
+        label,
+      ]);
+    });
+
+    it("edits each strategy's events under until", () => {
+      expect(
+        variantOf("All Event Consumption Strategy").fields.map((f) => [f.kind, f.path]),
+      ).toEqual([["event-filter-list", "listen.to.until.all"]]);
+      expect(
+        variantOf("One Event Consumption Strategy").fields.map((f) => [f.kind, f.path]),
+      ).toEqual([["object", "listen.to.until.one"]]);
+    });
+
+    it("gives a strategy under until no until of its own", () => {
+      expect(variantOf("Any Event Consumption Strategy").fields.map((field) => field.path)).toEqual(
+        ["listen.to.until.any"],
+      );
+    });
+
+    it.each([
+      ["All Event Consumption Strategy", "all", true],
+      ["Any Event Consumption Strategy", "any", true],
+      ["One Event Consumption Strategy", "one", undefined],
+    ])("writes %s's key when chosen empty", (label, presenceKey, holdsList) => {
+      expect(variantOf(label).presenceKey).toBe(presenceKey);
+      expect(variantOf(label).presenceKeyHoldsList).toBe(holdsList);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1933,11 +1995,16 @@ describe("event-filter lists", () => {
     },
   );
 
-  it("survey: listen.s two lists are the only event-filter lists", () => {
+  it("survey: listen.s two lists, and until's, are the only event-filter lists", () => {
     const found = [...TASK_TYPE_KEYS].flatMap((t) =>
       collectKindPaths(getFormFieldsForNodeType(t), "event-filter-list").map((p) => `${t}:${p}`),
     );
-    expect(found).toEqual(["listen:listen.to.all", "listen:listen.to.any"]);
+    expect(found).toEqual([
+      "listen:listen.to.all",
+      "listen:listen.to.any",
+      "listen:listen.to.until.all",
+      "listen:listen.to.until.any",
+    ]);
   });
 
   // Apply writes a list whole, so there is no per-entry stale-path logic: a one-of inside an
@@ -1963,7 +2030,14 @@ describe("keyed objects (correlate)", () => {
 
   it("correlate is keyed-objects with From required and Expect optional, in list items and under one", () => {
     const keyed = collectKindPaths(listenFields(), "keyed-objects");
-    expect(keyed).toEqual(["correlate", "correlate", "listen.to.one.correlate"]);
+    expect(keyed).toEqual([
+      "correlate",
+      "correlate",
+      "correlate",
+      "correlate",
+      "listen.to.until.one.correlate",
+      "listen.to.one.correlate",
+    ]);
     const one = getListenToOneOf()
       .variants.find((v) => v.label === "One Event Consumption Strategy")!
       .fields.flatMap((f) => (f.kind === "object" ? f.children : [f]))
@@ -1981,6 +2055,9 @@ describe("keyed objects (correlate)", () => {
     expect(found).toEqual([
       "listen:correlate",
       "listen:correlate",
+      "listen:correlate",
+      "listen:correlate",
+      "listen:listen.to.until.one.correlate",
       "listen:listen.to.one.correlate",
     ]);
   });

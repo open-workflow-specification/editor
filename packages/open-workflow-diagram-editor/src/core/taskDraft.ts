@@ -202,6 +202,8 @@ export type ApplyDirtyOptions = {
   eventFilterLists?: ReadonlyMap<string, readonly string[]>;
   /** Presence key of each selected variant on screen (e.g. run -> container). */
   sentinelPresenceKeys?: Map<string, string>;
+  /** One-of paths whose presence key holds a list (listen's `any`): written as `[]`, not `{}`. */
+  presenceKeyLists?: ReadonlySet<string>;
   /**
    * Paths whose value is user data (map entries): `null` there is written as a value, not read
    * as a cleared field.
@@ -234,9 +236,11 @@ export function applyDirtyValues(
     formListPaths = new Set(),
     eventFilterLists = new Map(),
     sentinelPresenceKeys = new Map(),
+    presenceKeyLists = new Set(),
     nullablePaths = new Set(),
   }: ApplyDirtyOptions = {},
 ): Record<string, unknown> {
+  const emptyPresenceValue = (oneOfPath: string) => (presenceKeyLists.has(oneOfPath) ? [] : {});
   // Deep clone the original so we never mutate the store value.
   const result = deepClone(original);
   const taskTypeKey = getTaskTypeKey(original);
@@ -303,11 +307,13 @@ export function applyDirtyValues(
     const suppliedByEdit = [...dirtyPaths].some(
       (p) => p === sentinelPath || p.startsWith(prefix) || sentinelPath.startsWith(p + "."),
     );
-    // Presence-keyed variants sit beside siblings; write key as {} to preserve selection
+    // Presence-keyed variants sit beside siblings; write the key empty to preserve selection
     const presenceKey = sentinelPresenceKeys.get(sentinelPath);
     if (presenceKey !== undefined) {
       const keyParts = [...baseParts, presenceKey];
-      if (getPath(result, keyParts) === undefined) setPath(result, keyParts, {});
+      if (getPath(result, keyParts) === undefined) {
+        setPath(result, keyParts, emptyPresenceValue(sentinelPath));
+      }
     } else if (!suppliedByEdit) {
       deletePath(result, sentinelPath.split("."), { prune: false });
     } else if (
@@ -326,7 +332,7 @@ export function applyDirtyValues(
     if (sentinelPaths.has(oneOfPath) || isRemovedPath(oneOfPath, allValues, dirtyPaths)) continue;
     const keyParts = [...oneOfPathParts(oneOfPath), presenceKey];
     if (getPath(original, keyParts) !== undefined && getPath(result, keyParts) === undefined) {
-      setPath(result, keyParts, {});
+      setPath(result, keyParts, emptyPresenceValue(oneOfPath));
     }
   }
 

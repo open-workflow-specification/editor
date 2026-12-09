@@ -15,7 +15,7 @@
  */
 
 import { joinPath } from "./paths";
-import type { DereferencedSchema } from "./schemaFilter";
+import { forbiddenKeys, type DereferencedSchema } from "./schemaFilter";
 import { isObjectNotArray } from "./utils";
 import type { ContentFormat } from "./workflowSdk";
 export type { ContentFormat } from "./workflowSdk";
@@ -284,6 +284,11 @@ export interface OneOfVariant {
   constWrites: Record<string, unknown>;
   /** Key whose presence selects this variant (e.g., run.container). */
   presenceKey?: string;
+  /**
+   * The presence key holds a list (listen's `all` / `any`), so an empty selection is written as
+   * `[]`, not `{}`.
+   */
+  presenceKeyHoldsList?: true;
   /**
    * The index of the variant's branch in the schema's `oneOf`, as Ajv's `schemaPath` names it.
    * Recorded for a task's root one-of only, whose options are that `oneOf`'s items one for one.
@@ -711,7 +716,7 @@ function descriptionOf(schema: Record<string, unknown>): string | undefined {
 }
 
 /**
- * The option's position in the task's root `oneOf` schema. Only numbered for the task's 
+ * The option's position in the task's root `oneOf` schema. Only numbered for the task's
  * top-level options (e.g. Call HTTP vs Call gRPC), not nested schemas.
  */
 function withSchemaBranch(
@@ -1495,12 +1500,13 @@ function withRequiredKey(resolved: Record<string, unknown>): { identifyingKeys?:
 }
 
 /**
- * Returns presence key for variants identified by a single required object property
+ * Returns presence key for variants identified by a single required object or list property
+ * (listen's `one` vs `all` / `any`).
  */
 function withPresenceKey(
   resolved: Record<string, unknown>,
   defs: Record<string, unknown> | undefined,
-): { presenceKey?: string } {
+): { presenceKey?: string; presenceKeyHoldsList?: true } {
   if (Object.keys(buildConstWrites(resolved)).length > 0) return {};
   const key = singleRequiredKey(resolved);
   if (key === undefined) return {};
@@ -1508,6 +1514,7 @@ function withPresenceKey(
   const prop = (resolved.properties as Record<string, unknown>)[key];
   if (!isObjectNotArray(prop)) return {};
   const target = typeof prop.$ref === "string" ? { ...resolveRef(prop.$ref, defs), ...prop } : prop;
+  if (target.type === "array") return { presenceKey: key, presenceKeyHoldsList: true };
   return target.type === "object" ? { presenceKey: key } : {};
 }
 
@@ -1973,9 +1980,24 @@ function flattenNestedUnions(
     const c = candidate as Record<string, unknown>;
     const ref = typeof c.$ref === "string" ? resolveRef(c.$ref, defs) : undefined;
     const resolved = ref ? mergeRef(ref, c) : c;
-    if (!Array.isArray(resolved.oneOf) || resolved.properties) return [candidate];
-    return flattenNestedUnions(resolved.oneOf as unknown[], defs);
+    if (!Array.isArray(resolved.oneOf)) return [candidate];
+    if (!resolved.properties) return flattenNestedUnions(resolved.oneOf as unknown[], defs);
+    // A union that only forbids some of its options' properties (listen's `until`: a strategy
+    // without an `until` of its own) offers those options without them.
+    const forbidden = forbiddenKeys(resolved.properties);
+    if (forbidden === undefined) return [candidate];
+    return flattenNestedUnions(resolved.oneOf as unknown[], defs).map((option) =>
+      withoutProperties(option, forbidden),
+    );
   });
+}
+
+/** The option with the given properties removed. */
+function withoutProperties(option: unknown, keys: string[]): unknown {
+  if (!isObjectNotArray(option) || !isObjectNotArray(option.properties)) return option;
+  const properties = { ...option.properties };
+  for (const key of keys) delete properties[key];
+  return { ...option, properties };
 }
 
 /**

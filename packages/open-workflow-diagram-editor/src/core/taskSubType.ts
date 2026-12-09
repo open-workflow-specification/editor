@@ -40,8 +40,25 @@ export function getRunSharedKeys(): ReadonlySet<string> {
   return runSharedKeys;
 }
 
-function getFirstKey(obj: unknown): string | undefined {
-  return obj && typeof obj === "object" && !Array.isArray(obj) ? Object.keys(obj)[0] : undefined;
+// Keys a listen strategy may hold beside the one naming it (until)
+let listenModifierKeys: ReadonlySet<string> | undefined;
+
+/** Each consumption strategy's optional properties, read from the raw schema. */
+function getListenModifierKeys(): ReadonlySet<string> {
+  if (listenModifierKeys === undefined) {
+    const defs = (workflowSchema as Record<string, unknown>).$defs;
+    const strategy = isObjectNotArray(defs) ? defs.eventConsumptionStrategy : undefined;
+    const options =
+      isObjectNotArray(strategy) && Array.isArray(strategy.oneOf) ? strategy.oneOf : [];
+    listenModifierKeys = new Set(
+      options.flatMap((option: unknown) => {
+        if (!isObjectNotArray(option) || !isObjectNotArray(option.properties)) return [];
+        const required = Array.isArray(option.required) ? option.required : [];
+        return Object.keys(option.properties).filter((key) => !required.includes(key));
+      }),
+    );
+  }
+  return listenModifierKeys;
 }
 
 /* Not the first key, the shared keys (i.e await, return) may be written first */
@@ -54,8 +71,12 @@ export function getRunSubType(task: Specification.RunTask): string | undefined {
   return Object.keys(run).find((key) => !shared.has(key));
 }
 
+/* Not the first key: `until` may be written before the strategy (any) */
 export function getListenSubType(task: Specification.ListenTask): string | undefined {
-  return getFirstKey(task.listen?.to);
+  const to: unknown = task.listen?.to;
+  if (!isObjectNotArray(to)) return undefined;
+  const modifiers = getListenModifierKeys();
+  return Object.keys(to).find((key) => !modifiers.has(key));
 }
 
 export function getCallSubType(task: Specification.CallTask): string | undefined {

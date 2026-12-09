@@ -29,7 +29,7 @@ import { isAtOrBelow, joinPath } from "../../core/paths";
 import { flattenTask, getNestedValue, setNestedPath } from "../../core/taskDraft";
 import { isObjectNotArray } from "../../core/utils";
 import { mapEntriesOf, customFieldsOwner, type CustomFieldsMap } from "./mapEntries";
-import { SENTINEL_SELF_KEY, isReservedPath, sentinelPath } from "./sentinels";
+import { SENTINEL_SELF_KEY, flattenSentinels, isReservedPath, sentinelPath } from "./sentinels";
 
 // ---------------------------------------------------------------------------
 // TaskFormContext
@@ -253,7 +253,7 @@ export function switchVariant({
       setValue(path, value, { shouldDirty: true });
     }
   } else if (newVariant) {
-    for (const [path, newKind] of newKindByPath) {
+    for (const [path, newKind] of collectShownLeafKinds(newVariant.fields, getValues())) {
       if (discriminatorChanged || currentKindByPath.get(path) !== newKind) {
         setValue(path, "", { shouldDirty: true });
       }
@@ -363,17 +363,46 @@ export function collectJsonPaths(fields: FormFieldDescriptor[]): Set<string> {
  */
 export function collectLeafKinds(fields: FormFieldDescriptor[]): Map<string, string> {
   const result = new Map<string, string>();
-  forEachField(fields, (f) => {
-    if (f.kind === "object" || f.kind === "section" || f.kind === "one-of") return;
-    if (f.kind === "string") {
-      result.set(f.path, f.isRuntimeExpression ? "string:re" : "string:plain");
-    } else if (f.kind === "enum") {
-      result.set(f.path, `enum:${[...f.options].sort().join(",")}`);
-    } else {
-      result.set(f.path, f.kind);
-    }
-  });
+  forEachField(fields, (f) => addLeafKind(result, f));
   return result;
+}
+
+/**
+ * Collects leaf field types only for currently selected variants to avoid padding conflicts.
+ * Skips custom fields maps (virtual paths) and prevents writing empty strings at nested
+ * one-of paths that would corrupt the data structure.
+ */
+export function collectShownLeafKinds(
+  fields: readonly FormFieldDescriptor[],
+  values: Record<string, unknown>,
+): Map<string, string> {
+  const sentinels = flattenSentinels(values);
+  const result = new Map<string, string>();
+  const walk = (list: readonly FormFieldDescriptor[]): void => {
+    for (const field of list) {
+      if (field.kind === "object" || field.kind === "section") {
+        walk(field.children);
+      } else if (field.kind === "one-of") {
+        const chosen = field.variants[selectedVariantIndexFromSentinels(field, sentinels, values)];
+        if (chosen) walk(chosen.fields);
+      } else if (!(field.kind === "map" && field.customFieldsOf !== undefined)) {
+        addLeafKind(result, field);
+      }
+    }
+  };
+  walk(fields);
+  return result;
+}
+
+function addLeafKind(result: Map<string, string>, f: FormFieldDescriptor): void {
+  if (f.kind === "object" || f.kind === "section" || f.kind === "one-of") return;
+  if (f.kind === "string") {
+    result.set(f.path, f.isRuntimeExpression ? "string:re" : "string:plain");
+  } else if (f.kind === "enum") {
+    result.set(f.path, `enum:${[...f.options].sort().join(",")}`);
+  } else {
+    result.set(f.path, f.kind);
+  }
 }
 
 export type SelectedVariant = { field: OneOfField; variant: OneOfVariant };

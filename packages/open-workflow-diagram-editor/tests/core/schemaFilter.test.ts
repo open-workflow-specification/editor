@@ -250,6 +250,20 @@ describe("getSchemaForDefinition", () => {
     });
   });
 
+  describe("a definition that refers to itself", () => {
+    it("keeps listen's `until` strategy as a reference to the strategy, minus `until`", () => {
+      type Schema = { type?: string; oneOf?: Schema[]; properties?: Record<string, Schema> };
+      const defs = getSchemaForDefinition("listenTask").$defs as Record<string, Schema>;
+      const any = defs.eventConsumptionStrategy?.oneOf?.find((o) => o.properties?.any);
+      const consumed = any?.properties?.until?.oneOf?.find((o) => o.type !== "string");
+
+      expect(consumed).toMatchObject({
+        $ref: "#/$defs/eventConsumptionStrategy",
+        properties: { until: false },
+      });
+    });
+  });
+
   describe("error handling", () => {
     it("throws for an unknown definition", () => {
       expect(() => getSchemaForDefinition("nonExistentDef")).toThrow(

@@ -22,7 +22,7 @@ import {
   isCustomFieldsMap,
   isOwnPathMap,
 } from "./mapEntries";
-import { getParentPath, isAtOrBelow } from "@/core/paths";
+import { getParentPath, isAtOrBelow, joinPath } from "@/core/paths";
 import {
   applyDirtyValues,
   deletePath,
@@ -30,7 +30,11 @@ import {
   getNestedValue,
   setNestedPath,
 } from "@/core/taskDraft";
-import { ROOT_ONE_OF_PATH, type FormFieldDescriptor } from "@/core/schemaToFormFields";
+import {
+  ROOT_ONE_OF_PATH,
+  oneOfValuePath,
+  type FormFieldDescriptor,
+} from "@/core/schemaToFormFields";
 import { structuralEqual } from "@/core/structuralEqual";
 import { getTaskTypeKey } from "@/core/taskTypes";
 import { isEmptyObject, isObjectNotArray } from "@/core/utils";
@@ -184,12 +188,14 @@ export function buildTaskFromDraft({
   const sentinelConstWrites = new Map<string, Record<string, unknown>>();
   const sentinelStalePaths = new Map<string, string[]>();
   const sentinelPresenceKeys = new Map<string, string>();
+  const presenceKeyLists = new Set<string>();
   // The committed option's own keys, where the switch changed its discriminator (call type):
   // the new option starts from none of them, as the form does (`switchVariant`).
   const replacedPaths: string[] = [];
   for (const [oneOfPath, { variant }] of selectedVariants) {
     if (variant.presenceKey !== undefined) {
       sentinelPresenceKeys.set(oneOfPath, variant.presenceKey);
+      if (variant.presenceKeyHoldsList) presenceKeyLists.add(oneOfPath);
     }
   }
   for (const sentinelPath of liveSentinelPaths) {
@@ -228,6 +234,7 @@ export function buildTaskFromDraft({
     formListPaths: collectFormListPaths(fields),
     eventFilterLists: collectEventFilterLists(fields),
     sentinelPresenceKeys,
+    presenceKeyLists,
     nullablePaths: entryPaths,
   });
   keepSwitchedEmptyMaps(built, values, selectedVariants, liveSentinelPaths);
@@ -388,6 +395,19 @@ const isUnder = (path: string, ancestor: string) =>
 const isEmptyContainer = (value: unknown, path: string, wholeValuePaths: ReadonlySet<string>) =>
   isObjectNotArray(value) && !wholeValuePaths.has(path);
 
+/** A switched option's presence key path, while Apply writes it empty (`[]` or `{}`). */
+function emptyPresenceKeyPath(
+  oneOfPath: string,
+  presenceKey: string | undefined,
+  built: Task,
+): string[] {
+  if (presenceKey === undefined) return [];
+  const path = joinPath(oneOfValuePath(oneOfPath), presenceKey);
+  const value = getNestedValue(built, path);
+  const empty = Array.isArray(value) ? value.length === 0 : isEmptyObject(value);
+  return empty ? [path] : [];
+}
+
 /**
  * Compares the built task with the original to detect real changes.
  * More accurate than RHF's `isDirty` which doesn't reset and flags stale paths.
@@ -431,10 +451,12 @@ export function computeDraftChanges({
     return committed !== undefined && committed !== variant.label;
   });
   const switched = switchedVariants.map(([path]) => path);
-  // The constants a switched option writes (`call: http`) are the switch, not an edit of their own.
+  // The constants a switched option writes (`call: http`), and its key written empty to keep the
+  // choice (`any: []`), are the switch, not an edit of their own.
   const switchConstants = new Set(
     switchedVariants.flatMap(([, { field, variant }]) => [
       ...constWritesByPath(field, variant).keys(),
+      ...emptyPresenceKeyPath(field.path, variant.presenceKey, built),
     ]),
   );
 

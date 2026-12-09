@@ -23,6 +23,7 @@ import {
   collectFormListPaths,
   collectJsonPaths,
   collectLeafKinds,
+  collectShownLeafKinds,
   collectEventFilterLists,
   collectSelectedVariants,
   collectValueMapFields,
@@ -53,6 +54,7 @@ type Walker = (fields: FormFieldDescriptor[], values: Record<string, unknown>) =
  */
 const WALKERS: [string, Walker][] = [
   ["collectLeafKinds", (fields) => [...collectLeafKinds(fields)]],
+  ["collectShownLeafKinds", (fields, values) => [...collectShownLeafKinds(fields, values)]],
   ["computeSentinelDefaults", (fields) => computeSentinelDefaults(fields, {})],
   // No taskBase field is a form list or a valueMap enum today; these rows guard the future.
   ["collectFormListPaths", (fields) => [...collectFormListPaths(fields)]],

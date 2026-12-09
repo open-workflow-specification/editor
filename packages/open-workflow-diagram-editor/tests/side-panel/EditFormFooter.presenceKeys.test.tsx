@@ -80,6 +80,22 @@ describe("switching a presence-keyed selector and applying with nothing filled i
       { one: {} },
     ],
     [
+      "an event-consumption strategy held in a list (`any`)",
+      "/do/listenOne",
+      ["To"],
+      "Any Event Consumption Strategy",
+      "listen.to",
+      { any: [] },
+    ],
+    [
+      "an event-consumption strategy held in a list (`all`)",
+      "/do/listenOne",
+      ["To"],
+      "All Event Consumption Strategy",
+      "listen.to",
+      { all: [] },
+    ],
+    [
       "an input schema",
       "/do/validateInput",
       ["Common fields", "input", "Schema"],
