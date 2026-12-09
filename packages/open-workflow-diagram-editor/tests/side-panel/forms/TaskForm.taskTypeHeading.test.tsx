@@ -61,7 +61,7 @@ describe("TaskForm task type key", () => {
   it("keeps the heading of an object nested inside the task type object", async () => {
     await renderTask(parseFixture(EMIT_CUSTOM_FIELDS_WORKFLOW), "/do/notifyPlain");
 
-    expect(headings()).toEqual(["With", "Flow"]);
+    expect(headings()).toEqual(["With*", "Flow"]);
   });
 
   it("labels the task type's own picker Type", async () => {

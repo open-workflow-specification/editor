@@ -345,3 +345,12 @@ describe("emit: Custom fields help", () => {
     expect(help()).not.toBeNull();
   });
 });
+
+// The form hides the required `event`, so removing `with` would commit `emit: {}`
+describe("emit: With", () => {
+  it("can't be removed", async () => {
+    await renderTaskPanel(model, WITHOUT_EXTRAS);
+    expect(screen.getByText("With")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove With" })).toBeNull();
+  });
+});
