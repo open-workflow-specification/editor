@@ -54,6 +54,8 @@ export interface MapEntry {
   id: string;
   key: string;
   value: unknown;
+  /** The value as typed, shown while it still reads as `value` (see `rowValueText`). */
+  text?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -62,10 +64,12 @@ export interface MapEntry {
 
 /**
  * Serializes a value for editing in the text input or display in read-only mode.
- * Objects and arrays are formatted as JSON strings; null/undefined as ""; others as String(v).
+ * Objects and arrays are formatted as JSON strings; undefined as ""; others as String(v), so
+ * `null` reads "null": a value an entry can hold, typed back the same way.
  */
 function serializeValue(value: unknown): string {
-  if (value == null) return "";
+  if (value === undefined) return "";
+  if (value === null) return "null";
   if (typeof value === "object") {
     try {
       return JSON.stringify(value);
@@ -98,6 +102,28 @@ function parseValue(valueStr: string): unknown {
     }
   }
   return valueStr;
+}
+
+/**
+ * The value text typed under `key` stands for. A fixed key's row keeps the text as typed: its
+ * field decides how to read it when the row moves there.
+ */
+function readRowValue(field: MapField, key: string, text: string): unknown {
+  return field.stringValues || isFixedKey(field, key) ? text : parseValue(text);
+}
+
+/**
+ * The text a row's value input shows: the text as typed while it still reads as the row's value,
+ * A reset or a value written elsewhere shows the value itself.
+ */
+function rowValueText(field: MapField, row: MapRowDraft): string {
+  if (
+    row.text !== undefined &&
+    structuralEqual(readRowValue(field, row.key, row.text), row.value)
+  ) {
+    return row.text;
+  }
+  return serializeValue(row.value);
 }
 
 /**
@@ -167,7 +193,11 @@ function liveMapRows(values: Record<string, unknown>, field: MapField): MapRowDr
   return structuralEqual(mapFromRows(written), current) ? rows : undefined;
 }
 
-const toDraft = ({ key, value }: MapEntry): MapRowDraft => ({ key, value });
+const toDraft = ({ key, value, text }: MapEntry): MapRowDraft => ({
+  key,
+  value,
+  ...(text !== undefined ? { text } : {}),
+});
 
 // ---------------------------------------------------------------------------
 // KeyValueMapField
@@ -276,12 +306,12 @@ export function KeyValueMapField({ field, showLabel = true }: KeyValueMapFieldPr
     (id: string, newKey: string, rawValueStr: string) => {
       const current = rowsRef.current.find((r) => r.id === id);
       if (!current) return;
-      // A fixed key's row keeps the text as typed: its field decides how to read it on the move
-      const parsed =
-        field.stringValues || isFixedKey(field, newKey) ? rawValueStr : parseValue(rawValueStr);
+      const value = readRowValue(field, newKey, rawValueStr);
       keepShown();
       commitRows(
-        rowsRef.current.map((r) => (r.id === id ? { ...r, key: newKey, value: parsed } : r)),
+        rowsRef.current.map((r) =>
+          r.id === id ? { ...r, key: newKey, value, text: rawValueStr } : r,
+        ),
         [current.key, newKey],
       );
     },
@@ -426,6 +456,7 @@ export function KeyValueMapField({ field, showLabel = true }: KeyValueMapFieldPr
               <MapRow
                 key={row.id}
                 row={row}
+                valueText={rowValueText(field, row)}
                 changed={isEntryChanged(row)}
                 onUpdate={(newKey, newValue) => updateRow(row.id, newKey, newValue)}
                 onDelete={() => deleteRow(row.id)}
@@ -461,8 +492,11 @@ export function MapRow({
   hasError,
   valueClassName,
   changed = false,
+  valueText = serializeValue(row.value),
 }: {
   row: MapEntry;
+  /** What the value input shows; the value serialized when not given. */
+  valueText?: string;
   changed?: boolean;
   onUpdate: (key: string, value: string) => void;
   onDelete: () => void;
@@ -476,8 +510,6 @@ export function MapRow({
   valueClassName?: string;
 }) {
   const { t } = useI18n();
-  const serializedValue = serializeValue(row.value);
-
   return (
     <div
       className="dec-map-row"
@@ -494,14 +526,14 @@ export function MapRow({
         className="dec-map-key-input"
         value={row.key}
         placeholder={t("sidebar.map.keyPlaceholder")}
-        onChange={(e) => onUpdate(e.target.value, serializedValue)}
+        onChange={(e) => onUpdate(e.target.value, valueText)}
         onBlur={onBlur}
         aria-label={t("sidebar.map.keyLabel")}
         aria-invalid={hasError || undefined}
       />
       <Input
         className={`dec-map-value-input${valueClassName ? ` ${valueClassName}` : ""}`}
-        value={serializedValue}
+        value={valueText}
         placeholder={t("sidebar.map.valuePlaceholder")}
         onChange={(e) => onUpdate(row.key, e.target.value)}
         onBlur={onBlur}

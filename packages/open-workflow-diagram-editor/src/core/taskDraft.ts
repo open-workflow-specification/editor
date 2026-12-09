@@ -107,26 +107,22 @@ export function isListIndexInto(value: unknown, segment: string): value is unkno
  * Reconstructs a nested task object from the flat dot-notation form values
  * produced by `flattenTask` above. Arrays (child-task-list values) are
  * kept as-is.
- * Empty strings, null, and undefined values are omitted so the resulting
- * object only carries properties that were actually set.
+ * Empty strings and undefined values are omitted so the resulting object only carries
+ * properties that were actually set. `null` is kept (a map entry can hold it): callers drop
+ * the nulls that mean a cleared field.
  */
 export function unflattenValues(flat: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [dotPath, value] of Object.entries(flat)) {
-    if (value === undefined || value === null || value === "") continue;
+    if (value === undefined || value === "") continue;
     const parts = dotPath.split(".");
     if (parts.some((part) => !isSafeKey(part))) continue;
     let current = result;
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i]!;
-      if (
-        current[part] === undefined ||
-        typeof current[part] !== "object" ||
-        Array.isArray(current[part])
-      ) {
-        current[part] = {};
-      }
-      current = current[part] as Record<string, unknown>;
+      // Anything but an object (a kept `null` included) can't hold the deeper path: replace it
+      const next = current[part];
+      current = isObjectNotArray(next) ? next : (current[part] = {});
     }
     current[parts[parts.length - 1]!] = value;
   }
@@ -206,6 +202,11 @@ export type ApplyDirtyOptions = {
   eventFilterLists?: ReadonlyMap<string, readonly string[]>;
   /** Presence key of each selected variant on screen (e.g. run -> container). */
   sentinelPresenceKeys?: Map<string, string>;
+  /**
+   * Paths whose value is user data (map entries): `null` there is written as a value, not read
+   * as a cleared field.
+   */
+  nullablePaths?: ReadonlySet<string>;
 };
 
 /**
@@ -233,6 +234,7 @@ export function applyDirtyValues(
     formListPaths = new Set(),
     eventFilterLists = new Map(),
     sentinelPresenceKeys = new Map(),
+    nullablePaths = new Set(),
   }: ApplyDirtyOptions = {},
 ): Record<string, unknown> {
   // Deep clone the original so we never mutate the store value.
@@ -244,7 +246,7 @@ export function applyDirtyValues(
 
     // A dirty path with an empty / null value means the user cleared the
     // field — delete it from the clone rather than writing an empty string.
-    if (value === undefined || value === null || value === "") {
+    if (value === undefined || value === "" || (value === null && !nullablePaths.has(dotPath))) {
       deletePath(result, dotPath.split("."), {
         prune: !sentinelPaths.has(dotPath),
         protectedKey: taskTypeKey,
@@ -413,11 +415,8 @@ function setPath(obj: Record<string, unknown>, parts: string[], value: unknown):
   let current = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i]!;
-    if (
-      !Object.prototype.hasOwnProperty.call(current, part) ||
-      typeof current[part] !== "object" ||
-      Array.isArray(current[part])
-    ) {
+    // Anything but an object (a map entry's `null` included) can't hold the deeper path
+    if (!Object.prototype.hasOwnProperty.call(current, part) || !isObjectNotArray(current[part])) {
       current[part] = Object.create(null) as Record<string, unknown>;
     }
     current = current[part] as Record<string, unknown>;

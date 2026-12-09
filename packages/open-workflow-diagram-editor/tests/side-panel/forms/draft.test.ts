@@ -323,6 +323,27 @@ describe("computeDraftChanges for removed and added fields", () => {
   });
 });
 
+describe("buildTaskFromDraft: a set entry changed to null", () => {
+  // A literal `a.b` key is also written below `a` (the known dotted-key limit, all maps); setting
+  // `a` to null must not make the draft throw while it does.
+  it("doesn't throw when another key's path runs through it", () => {
+    const setFields = getFormFieldsForNodeType("set");
+    const setTask: Task = { set: { a: 1, "a.b": 2 } };
+    const values = buildFormValues(setFields, setTask);
+    (values.set as Task).a = null;
+
+    expect(() =>
+      buildTaskFromDraft({
+        task: setTask,
+        fields: setFields,
+        values,
+        dirtyFields: { set: { a: true } },
+        liveValue: (path) => getNestedValue(values, path),
+      }),
+    ).not.toThrow();
+  });
+});
+
 describe("buildTaskFromDraft: added fields left empty", () => {
   const callFields = getFormFieldsForNodeType("call");
   const createPet = nodeAt(parseFixture(ADD_FIELDS_WORKFLOW), "/do/createPet").data.task as Task;

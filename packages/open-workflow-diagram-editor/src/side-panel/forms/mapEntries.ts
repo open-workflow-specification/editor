@@ -25,6 +25,8 @@ import {
   type CustomFieldsOf,
   type FormFieldDescriptor,
   type MapField,
+  type OneOfField,
+  type OneOfVariant,
 } from "../../core/schemaToFormFields";
 import { getNestedValue } from "../../core/taskDraft";
 import { isObjectNotArray, isSafeKey } from "../../core/utils";
@@ -102,6 +104,39 @@ export function hasMapEntries(
 ): boolean {
   const entries = mapEntriesOf(field, source);
   return entries !== undefined && Object.values(entries).some((entry) => entry !== undefined);
+}
+
+/** Whether `variant` is a map at its one-of's own path (`set`'s key-value option). */
+export const isOwnPathMap = (oneOf: OneOfField, variant: OneOfVariant | undefined): boolean =>
+  variant?.fields.some((field) => field.kind === "map" && field.path === oneOf.path) ?? false;
+
+/**
+ * The path of every entry of the maps the form shows  in `values`. 
+ * An entry is one value to Apply and validation: an object value is written whole, so a
+ * property deleted inside it goes, and `null` is a value, not a cleared field.
+ */
+export function collectMapEntryPaths(
+  fields: readonly FormFieldDescriptor[],
+  values: Record<string, unknown>,
+  chosen: (field: OneOfField) => OneOfVariant | undefined,
+): Set<string> {
+  const paths = new Set<string>();
+  const walk = (list: readonly FormFieldDescriptor[]): void => {
+    for (const field of list) {
+      if (field.kind === "map") {
+        for (const key of Object.keys(mapEntriesOf(field, values) ?? {})) {
+          paths.add(mapEntryPath(field, key));
+        }
+      } else if (field.kind === "object" || field.kind === "section") {
+        walk(field.children);
+      } else if (field.kind === "one-of") {
+        const variant = chosen(field);
+        if (variant !== undefined) walk(variant.fields);
+      }
+    }
+  };
+  walk(fields);
+  return paths;
 }
 
 /** Every "Custom fields" map in the tree, in every variant. */
