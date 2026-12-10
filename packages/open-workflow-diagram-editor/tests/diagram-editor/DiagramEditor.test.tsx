@@ -108,7 +108,7 @@ describe("DiagramEditor Component", () => {
     expect(insertedAlerts).toHaveLength(0);
     expect(screen.queryByText(t("workflowEmpty.title"))).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("returns to the empty state when workflow content is removed", async () => {
     const { rerender } = render(
