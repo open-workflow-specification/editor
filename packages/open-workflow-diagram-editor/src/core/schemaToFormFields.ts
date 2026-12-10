@@ -711,7 +711,7 @@ function descriptionOf(schema: Record<string, unknown>): string | undefined {
 }
 
 /**
- * The option's position in the task's root `oneOf` schema. Only numbered for the task's 
+ * The option's position in the task's root `oneOf` schema. Only numbered for the task's
  * top-level options (e.g. Call HTTP vs Call gRPC), not nested schemas.
  */
 function withSchemaBranch(
@@ -1289,9 +1289,11 @@ export function schemaToFormFields(
       // Transparent-wrapper elimination: if this object is a loose container
       // (additionalProperties: true) with exactly one child that is itself an object
       // group, skip the intermediate wrapper and push the sole child directly.
+      // A required wrapper hands its child the flag (emit's `event` → `with`): with the wrapper
+      // gone, removing the child would also drop the wrapper Apply has no field left to keep.
       const onlyChild = children.length === 1 ? children[0] : undefined;
       if (onlyChild?.kind === "object" && resolved.additionalProperties === true) {
-        fields.push(onlyChild);
+        fields.push(isRequired ? { ...onlyChild, required: true } : onlyChild);
         continue;
       }
       const customFields = customFieldsMap(resolved, fieldPath);

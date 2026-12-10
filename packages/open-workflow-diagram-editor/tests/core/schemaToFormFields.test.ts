@@ -234,6 +234,14 @@ describe("schemaToFormFields emitTask transparent-wrapper elimination", () => {
     expect(withChild).toBeDefined();
     expect(withChild?.kind).toBe("object");
   });
+
+  // With `event` gone, removing an optional `with` would drop the required `event` too
+  it("the hoisted `with` takes the required flag of the `event` it replaces", () => {
+    const emitField = getFormFieldsForNodeType("emit").find((f) => f.path === "emit") as
+      | ObjectField
+      | undefined;
+    expect(emitField?.children.find((f) => f.path === "emit.event.with")?.required).toBe(true);
+  });
 });
 
 /** Every "Custom fields" map among `fields`, at any depth (one-of variants and list items too). */
