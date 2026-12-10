@@ -42,10 +42,10 @@ export function EventFilterListField({ field }: { field: EventFilterListDescript
   const headingId = React.useId();
   return (
     <section className="dec-form-group" aria-labelledby={headingId}>
+      {/* No `*`: listen's `all` / `any` are required keys, but `[]` satisfies them (the schema sets no `minItems`) */}
       <GroupHeading
         id={headingId}
         label={field.label}
-        required={field.required}
         {...(field.description !== undefined ? { description: field.description } : {})}
       />
       <LevelErrors path={field.path} />

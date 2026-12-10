@@ -86,11 +86,14 @@ describe("listen event filters as an event-filter list", () => {
     expect(document.activeElement).toBe(row);
   });
 
+  // `until` is a condition or a strategy of its own, so it is a row, its summary the condition.
   it("shows Any's list in place beside until", async () => {
     const p = await renderTaskPanel(model, ANY);
     await panel.drillInto(p.user, TO);
     expect(rowAt("listen.to.any.0")).toHaveAccessibleName("Open com.acme.ping, 1 field");
-    expect(displayed("${ .done }")).not.toBeNull();
+    expect(rowAt("listen.to.until")).toHaveAccessibleName(
+      "Open until, Any Event Until Condition · ${ .done }",
+    );
   });
 });
 

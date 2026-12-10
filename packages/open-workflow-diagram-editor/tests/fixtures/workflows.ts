@@ -776,13 +776,14 @@ export const RUN_PROCESS_TYPES_WORKFLOW = {
 /**
  * One task per selector family whose options are told apart by which key is present
  * (beyond `run`, which has its own fixture): an event-consumption strategy, an input
- * schema and an authentication policy. Each starts on one option so a test can switch
+ * schema and an authentication policy (two listens: a list strategy and `one`). Each starts on one option so a test can switch
  * it to another and apply with nothing filled in.
  */
 export const PRESENCE_KEY_SELECTORS_WORKFLOW = {
   document: { dsl: "1.0.3", name: "presence-keys", version: "1.0.0", namespace: "default" },
   do: [
     { listenAny: { listen: { to: { any: [{ with: { type: "com.example.ping" } }] } } } },
+    { listenOne: { listen: { to: { one: { with: { type: "com.example.ping" } } } } } },
     {
       validateInput: {
         set: { checked: true },
@@ -1134,6 +1135,34 @@ export const LISTEN_FILTERS_WORKFLOW = {
             until: "${ .done }",
           },
         },
+      },
+    },
+  ],
+};
+
+/**
+ * Listen strategies: a single event, and `any` that stops listening on an event of its own
+ * (`until` as a strategy, not a condition).
+ */
+export const LISTEN_STRATEGIES_WORKFLOW = {
+  document: { dsl: "1.1.0", name: "listen-strategies", version: "1.0.0", namespace: "default" },
+  do: [
+    {
+      awaitOne: { listen: { to: { one: { with: { type: "com.acme.ready" } } }, read: "envelope" } },
+    },
+    {
+      awaitUntilStop: {
+        listen: {
+          to: {
+            any: [{ with: { type: "com.acme.ping" } }],
+            until: { one: { with: { type: "com.acme.stop" } } },
+          },
+        },
+      },
+    },
+    {
+      awaitUntilDone: {
+        listen: { to: { any: [{ with: { type: "com.acme.ping" } }], until: "${ .done }" } },
       },
     },
   ],

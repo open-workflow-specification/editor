@@ -82,6 +82,13 @@ describe("getListenSubType", () => {
     expect(getListenSubType(task)).toBe(expectedSubType);
   });
 
+  it("names the strategy when until is written first", () => {
+    const task = {
+      listen: { to: { until: "${ .done }", any: [] } },
+    } as unknown as Specification.ListenTask;
+    expect(getListenSubType(task)).toBe("any");
+  });
+
   it.each([
     ["listen is missing", {}],
     ["listen.to is missing", { listen: {} }],

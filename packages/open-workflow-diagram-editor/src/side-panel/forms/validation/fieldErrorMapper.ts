@@ -21,6 +21,7 @@ import {
   ROOT_ONE_OF_PATH,
   RUNTIME_EXPRESSION_PATTERN,
   forEachField,
+  oneOfValuePath,
   type FormFieldDescriptor,
 } from "@/core/schemaToFormFields";
 import { isObjectNotArray } from "@/core/utils";
@@ -167,6 +168,12 @@ function keepEmptiedRequiredContainers(
       } else {
         const selected: number = selectedVariantIndexFromSentinels(field, sentinels, formValues);
         const variant: (typeof field.variants)[number] | undefined = field.variants[selected];
+        // A switch to a list option (listen's `any`) leaves "" until an entry is added; Apply
+        // commits it as `[]` (`any: []` listens to any event).
+        if (variant?.presenceKeyHoldsList && variant.presenceKey !== undefined && present) {
+          const keyPath = joinPath(oneOfValuePath(field.path), variant.presenceKey);
+          if (getNestedValue(formValues, keyPath) === "") setNestedPath(prepared, keyPath, []);
+        }
         if (variant) walk(variant.fields, present);
       }
     }
