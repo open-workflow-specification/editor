@@ -24,6 +24,7 @@ import { prepareValuesForValidation, extractFieldErrors } from "./fieldErrorMapp
 import { buildActiveFormView } from "./activeFormView";
 import { classifyTaskErrors, type ClassifiedTaskErrors } from "./taskErrorClassifier";
 import { getNestedValue } from "../../../core/taskDraft";
+import { isObjectNotArray } from "@/core/utils";
 
 /** Translation function for localised messages. */
 export type Translate = (key: string) => string;
@@ -37,6 +38,11 @@ function validateFormValues(
   const sentinels = flattenSentinels(formValues);
   const preparedValues = prepareValuesForValidation(formValues, fields, sentinels);
   return { sentinels, ajvErrors: validateTaskData(nodeType, preparedValues) };
+}
+
+/** The message for a value that must be a YAML/JSON object. */
+function objectExpectedMessage(t?: Translate): string {
+  return t ? t("sidebar.form.innerObject.parseError") : "Must be a valid YAML/JSON object";
 }
 
 /**
@@ -56,10 +62,29 @@ export function collectValueMapParseErrors(
       field.innerObjectFormat !== undefined &&
       getValueMapInnerObject(field, live, formValues) === null
     ) {
-      errors[field.path] = t
-        ? t("sidebar.form.innerObject.parseError")
-        : "Must be a valid YAML/JSON object";
+      errors[field.path] = objectExpectedMessage(t);
     }
+  }
+  return errors;
+}
+
+/**
+ * Field errors for json fields that should contain an object (JsonField.isObject) but contain a different value type 
+ * indexed by field path. These errors override schema validation messages because the schema allows either string or 
+ * object, making non-object values technically valid as strings.
+ */
+export function collectJsonShapeErrors(
+  formValues: Record<string, unknown>,
+  fields: FormFieldDescriptor[],
+  t?: Translate,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const view = buildActiveFormView(fields, flattenSentinels(formValues), formValues);
+  for (const [path, field] of view.leaves) {
+    if (field.kind !== "json" || field.isObject !== true) continue;
+    const value = getNestedValue(formValues, path);
+    if (value === undefined || value === "" || isObjectNotArray(value)) continue;
+    errors[path] = objectExpectedMessage(t);
   }
   return errors;
 }
@@ -87,7 +112,10 @@ export function collectSchemaFieldErrors(
   const { sentinels, ajvErrors } = validateFormValues(nodeType, formValues, fields);
   const fieldErrors = extractFieldErrors(ajvErrors, formValues, fields, sentinels, scopedPath);
 
-  for (const [path, message] of Object.entries(collectValueMapParseErrors(formValues, fields, t))) {
+  for (const [path, message] of Object.entries({
+    ...collectJsonShapeErrors(formValues, fields, t),
+    ...collectValueMapParseErrors(formValues, fields, t),
+  })) {
     if (!scopedPath || path === scopedPath) fieldErrors[path] = message;
   }
 

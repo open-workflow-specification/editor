@@ -248,6 +248,8 @@ export interface JsonField extends FieldBase {
   hasExpressionSibling?: boolean;
   /** True when the value must be an array (`for.in`'s inline array); the panel shows its shape. */
   isArray?: boolean;
+  /** True when the value must be an object; the form checks it (`collectJsonShapeErrors`). */
+  isObject?: true;
 }
 
 export interface OneOfField extends FieldBase {
@@ -1691,12 +1693,15 @@ function buildOneOfVariants(
               path: leafPath,
               label: "object",
               required: false,
+              isObject: true,
             };
             return [
               {
                 kind: "json" as const,
                 label: "object",
-                matchesData: (d) => typeof d !== "string",
+                // Any present non-string value: an absent one (a field just added) opens on the
+                // string option.
+                matchesData: (d) => d !== undefined && typeof d !== "string",
                 fields: [jsonField],
                 resolved,
                 c,
