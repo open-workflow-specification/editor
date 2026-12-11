@@ -303,16 +303,22 @@ describe("KeyValueMapField — field-level validation", () => {
 });
 
 describe("KeyValueMapField — typed values", () => {
-  function ValueTester() {
+  function ValueTester({
+    field = mapField,
+    initial = "initial",
+  }: {
+    field?: MapField;
+    initial?: unknown;
+  }) {
     const form = useForm<Record<string, unknown>>({
-      defaultValues: { output: { as: { k: "initial" } } },
+      defaultValues: { output: { as: { k: initial } } },
     });
     const [dump, setDump] = React.useState<string>("");
     return (
       <I18nProvider locale="en" dictionaries={{ en }}>
         <TaskFormContext.Provider value={{ isReadOnly: false, siblingTaskNames: [], taskData: {} }}>
           <FormProvider {...form}>
-            <KeyValueMapField field={mapField} />
+            <KeyValueMapField field={field} />
             <button type="button" onClick={() => setDump(JSON.stringify(form.getValues()))}>
               Dump values
             </button>
@@ -339,15 +345,55 @@ describe("KeyValueMapField — typed values", () => {
     ["[a, b", "[a, b"],
     ["hello", "hello"],
     ["a: b", "a: b"],
+    // Quotes are YAML's, as they are inside a list: the value is what they enclose.
+    [String.raw`'^\d+\s'`, String.raw`^\d+\s`],
+    ['"5"', "5"],
+    ['"true"', "true"],
+    [String.raw`"a\nb"`, "a\nb"],
+    ["'it''s'", "it's"],
+    // Not one quoted string: the text as typed.
+    ['"a" b', '"a" b'],
+    ["'a", "'a"],
   ])("stores %s as %j", async (typed, expected) => {
     const user = userEvent.setup();
     render(<ValueTester />);
 
     fireEvent.change(screen.getByDisplayValue("initial"), { target: { value: typed } });
+    expect(await dumpedValue(user)).toEqual(expected);
+  });
+
+  // A string another value's text would read as (a number, `true`, quotes of its own) shows
+  // quoted, so typing over it or leaving it never changes its type.
+  it.each([
+    ["5", '"5"'],
+    ["true", '"true"'],
+    ["'x'", `"'x'"`],
+    ["[a]", '"[a]"'],
+    ["hello", "hello"],
+    [5, "5"],
+  ])("shows %j as %s", (value, shown) => {
+    render(<ValueTester initial={value} />);
+    expect(screen.getByLabelText("Entry value")).toHaveValue(shown);
+  });
+
+  it("keeps quotes as typed in a map of text values", async () => {
+    const user = userEvent.setup();
+    render(<ValueTester field={{ ...mapField, stringValues: true }} />);
+
+    fireEvent.change(screen.getByDisplayValue("initial"), { target: { value: "'x'" } });
+    expect(await dumpedValue(user)).toBe("'x'");
+  });
+
+  it("shows a text map's values as they are", () => {
+    render(<ValueTester field={{ ...mapField, stringValues: true }} initial="5" />);
+    expect(screen.getByLabelText("Entry value")).toHaveValue("5");
+  });
+
+  async function dumpedValue(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("button", { name: "Dump values" }));
     const values = JSON.parse(screen.getByTestId("dump").textContent || "{}") as {
       output?: { as?: Record<string, unknown> };
     };
-    expect(values.output?.as?.k).toEqual(expected);
-  });
+    return values.output?.as?.k;
+  }
 });

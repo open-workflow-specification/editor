@@ -334,16 +334,17 @@ const STRUCTURED_PAYLOAD_KEYS = new Set([
 /**
  * Structured payloads matched by full path. The schema cannot tell these apart from a
  * flat map: `run.workflow.input` is `{ type: object, additionalProperties: true }`, the
- * same shape as the `environment` maps beside it.
+ * same shape as the `environment` maps beside it. A task's `metadata` is the same shape too,
+ * and holds anything the author keeps, so it is edited as text.
  *
  * Safe to hardcode: moving or renaming the field would be a breaking change to
  * the DSL, so it is unlikely within 1.x, and if an SDK bump does move it the
- * "edits run.workflow.input as json" test in schemaToFormFields.test.ts fails.
+ * "edits run.workflow.input as json" / do task tests in schemaToFormFields.test.ts fail.
  *
  * TODO: re-evaluate once node editing is complete
  */
 
-const STRUCTURED_PAYLOAD_PATHS = new Set(["run.workflow.input"]);
+const STRUCTURED_PAYLOAD_PATHS = new Set(["run.workflow.input", "metadata"]);
 
 function isStructuredPayload(key: string, fieldPath: string): boolean {
   return STRUCTURED_PAYLOAD_KEYS.has(key) || STRUCTURED_PAYLOAD_PATHS.has(fieldPath);

@@ -92,6 +92,7 @@ function parseValue(valueStr: string): unknown {
   if (trimmed === "") return "";
   try {
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) return parseCollection(trimmed);
+    if (trimmed.startsWith("'") || trimmed.startsWith('"')) return parseQuoted(trimmed, valueStr);
     if (
       trimmed === "true" ||
       trimmed === "false" ||
@@ -104,6 +105,22 @@ function parseValue(valueStr: string): unknown {
     return valueStr;
   }
   return valueStr;
+}
+
+/**
+ * A quoted string's value: the quotes are YAML's.
+ */
+function parseQuoted(text: string, typed: string): unknown {
+  const value: unknown = load(text);
+  return typeof value === "string" ? value : typed;
+}
+
+/**
+ * The text that reads back as `value` in a map whose values are typed
+ */
+function typedValueText(value: unknown): string {
+  const text = serializeValue(value);
+  return typeof value === "string" && parseValue(text) !== value ? JSON.stringify(value) : text;
 }
 
 /**
@@ -140,7 +157,7 @@ function rowValueText(field: MapField, row: MapRowDraft): string {
   ) {
     return row.text;
   }
-  return serializeValue(row.value);
+  return field.stringValues ? serializeValue(row.value) : typedValueText(row.value);
 }
 
 /**

@@ -189,10 +189,13 @@ describe("TaskForm drill-in", () => {
     expect(screen.getByText("${ .orders }")).toBeInTheDocument();
   });
 
-  it("counts in read-only exactly what the opened level will show", () => {
-    // `metadata: {}` has no entries to show, so nothing is set and there is no level to open.
-    renderPanel(EMPTY_METADATA, true);
-    expect(row()).not.toBeInTheDocument();
+  it("counts in read-only exactly what the opened level will show", async () => {
+    // `metadata` is a YAML/JSON value: `{}` is a value it holds, shown like any other.
+    const { user } = renderPanel(EMPTY_METADATA, true);
+    expect(row()).toHaveAccessibleName("Open Common fields, 1 field");
+
+    await openCommonFields(user);
+    expect(screen.getByText("{}")).toBeInTheDocument();
   });
 
   it("renders no row in read-only when none of the common fields is set", () => {

@@ -79,7 +79,7 @@ const rowKeys = () =>
 const deleteRow = (user: User, index: number) =>
   user.click(screen.getAllByRole("button", { name: "Delete entry" })[index]!);
 
-/** The environment map's own add button — `metadata` renders a second one below it. */
+/** Adds an entry through the environment map's add button. */
 async function addRow(user: User, key: string, value: string) {
   await user.click(screen.getAllByRole("button", { name: "Add property" })[0]!);
   await user.type(screen.getAllByLabelText("Entry key").at(-1)!, key);
