@@ -1829,6 +1829,43 @@ describe("schemaToFormFields same-path one-ofs", () => {
     expect(variants.find((variant) => variant.label === label)?.presenceKey).toBe(presenceKey);
   });
 
+  // A policy's inline properties option requires two keys, so nothing of its own identifies it;
+  // it must still leave a secret (`use`) to the secret option, else a saved secret opens on the
+  // properties with `use` hidden (#602). Bearer's single `token` always identified it.
+  describe("a policy's properties vs its secret", () => {
+    function policyOneOf(key: string): OneOfField {
+      const path = `with.endpoint.authentication.${key}`;
+      const found = allOneOfs(getFormFieldsForNodeType("call")).find(
+        (field) => field.path === path,
+      );
+      if (found === undefined) throw new Error(`no ${path} one-of`);
+      return found;
+    }
+
+    it.each([
+      ["basic", { username: "u" }],
+      ["bearer", { token: "t" }],
+      ["digest", { username: "u" }],
+      ["oauth2", { authority: "a" }],
+      ["oidc", { authority: "a" }],
+    ])("%s recognises a secret, its properties and an empty value", (key, properties) => {
+      const [inline, secret] = policyOneOf(key).variants;
+      expect(policyOneOf(key).variants).toHaveLength(2);
+      expect([inline?.matchesData({ use: "s" }), secret?.matchesData({ use: "s" })]).toEqual([
+        false,
+        true,
+      ]);
+      expect([inline?.matchesData(properties), secret?.matchesData(properties)]).toEqual([
+        true,
+        false,
+      ]);
+      // An empty policy (an empty switch to it) opens on the properties, as before.
+      expect(policyOneOf(key).variants.findIndex((v) => v.matchesData({}))).toBe(
+        key === "bearer" ? -1 : 0,
+      );
+    });
+  });
+
   // `until` is a condition or a strategy of its own (one without an `until`), so its picker
   // offers the condition beside every strategy.
   describe("listen's until", () => {

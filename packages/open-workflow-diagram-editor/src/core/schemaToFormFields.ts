@@ -1587,6 +1587,25 @@ type ResolvedVariant = {
   c: Record<string, unknown>;
 };
 
+/**
+ * Generic object options (without identifying properties like `const` or required keys)
+ * match any object. To prevent them from incorrectly claiming data meant for more specific
+ * options, they are listed last in the schema
+ */
+function leaveIdentifiedDataToSiblings(items: ResolvedVariant[]): void {
+  const identifyingKeys = (item: ResolvedVariant): string[] =>
+    withRequiredKey(item.resolved).identifyingKeys ?? [];
+  for (const item of items) {
+    const hasConst = Object.keys(buildConstWrites(item.resolved)).length > 0;
+    if (item.kind !== "object" || hasConst || identifyingKeys(item).length > 0) continue;
+    const siblingKeys = items.filter((other) => other !== item).flatMap(identifyingKeys);
+    const matchAnyObject = item.matchesData;
+    item.matchesData = (data: unknown) =>
+      matchAnyObject(data) &&
+      !siblingKeys.some((key) => (data as Record<string, unknown>)[key] !== undefined);
+  }
+}
+
 /** The label and the description of the property that owns a `oneOf`/`anyOf`. */
 type OneOfOwner = { label: string; description: string | undefined };
 
@@ -1861,6 +1880,8 @@ function buildOneOfVariants(
         matchLiteral(data) && !RUNTIME_EXPRESSION_PATTERN.test(String(data));
     }
   }
+
+  leaveIdentifiedDataToSiblings(resolvedList);
 
   // Second pass: every string alternative (a literal and a runtime expression) is one text
   // input, so they merge into a single option, wherever they sit among the other options.
