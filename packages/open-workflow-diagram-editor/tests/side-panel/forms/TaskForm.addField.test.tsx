@@ -20,7 +20,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { ADD_FIELDS_WORKFLOW, RUN_PROCESS_TYPES_WORKFLOW } from "../../fixtures/workflows";
 import { parseFixture } from "../../test-utils";
 import { panel, renderTaskPanel } from "../../test-utils/panel-helpers";
@@ -113,12 +113,28 @@ describe("adding a nested field", () => {
   const currentLevel = () => screen.getByRole("navigation").textContent ?? "";
 
   it("adding a map opens it with focus on Add property", async () => {
-    const { user } = await renderCreatePet();
+    const { user } = await renderTaskPanel(
+      parseFixture(RUN_PROCESS_TYPES_WORKFLOW),
+      "/do/buildImage",
+    );
+    await panel.add(user, "Ports");
+
+    expect(currentLevel()).toMatch(/Ports$/);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add property" }));
+  });
+
+  // Metadata holds anything the author keeps, so it is a YAML/JSON value, not key/value rows.
+  it("adding metadata focuses its text box, which takes YAML", async () => {
+    const { user, committedTask } = await renderCreatePet();
     await openCommonFields(user);
     await panel.add(user, "metadata");
 
-    expect(currentLevel()).toMatch(/metadata$/);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add property" }));
+    const box = screen.getByRole("textbox", { name: "metadata" });
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "tags: [a, b]\nowner:\n  team: pets" } });
+    await user.click(panel.apply());
+
+    expect(committedTask().metadata).toEqual({ tags: ["a", "b"], owner: { team: "pets" } });
   });
 
   it("adding an object with nothing set opens it with focus on its first chip", async () => {
@@ -283,7 +299,7 @@ describe("adding a field with nothing to type into yet", () => {
     const { user } = await renderTaskPanel(parseFixture(RUN_PROCESS_TYPES_WORKFLOW), "/do/cleanUp");
     await panel.add(user, "Arguments");
 
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "+ Add item" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add item" }));
   });
 });
 
@@ -294,7 +310,7 @@ describe("an added field emptied again", () => {
       "/do/cleanUp",
     );
     await panel.add(user, "Arguments");
-    await user.click(screen.getByRole("button", { name: "+ Add item" }));
+    await user.click(screen.getByRole("button", { name: "Add item" }));
     await user.type(screen.getByRole("textbox", { name: "List item" }), "x");
     await user.click(screen.getByRole("button", { name: "Delete item" }));
 

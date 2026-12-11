@@ -99,7 +99,7 @@ export const en = {
   "sidebar.map.customFieldsHelp": "Keys of your own, beside the fields this object defines.",
   "sidebar.keyed.key": "Key",
   "sidebar.keyed.add": "Add key",
-  "sidebar.stringList.addItem": "+ Add item",
+  "sidebar.stringList.addItem": "Add item",
   "sidebar.stringList.itemPlaceholder": "value",
   "sidebar.stringList.itemLabel": "List item",
   "sidebar.stringList.deleteItem": "Delete item",

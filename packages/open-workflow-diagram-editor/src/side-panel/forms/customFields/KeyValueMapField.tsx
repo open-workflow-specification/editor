@@ -17,6 +17,7 @@
 import * as React from "react";
 import { useFormContext, type UseFormReturn } from "react-hook-form";
 import { X } from "lucide-react";
+import { load } from "js-yaml";
 import { useI18n } from "@openworkflowspec/i18n";
 import { RemoveFieldButton } from "../removeField";
 import { Input } from "../ui/input";
@@ -81,27 +82,60 @@ function serializeValue(value: unknown): string {
 }
 
 /**
- * Parses a user-entered string back to a preserved JSON type if it represents
- * a JSON object, array, number, boolean, or null; otherwise returns the raw string.
+ * Parses a user-entered string back to a typed value: a number, boolean or null as JSON reads it,
+ * an object or array as JSON reads it, else as YAML reads it (the workflow is YAML, so `[a, b]` is
+ * a list, like `["a", "b"]`); anything else, or a collection that doesn't parse, stays the raw
+ * string.
  */
 function parseValue(valueStr: string): unknown {
   const trimmed = valueStr.trim();
   if (trimmed === "") return "";
-  if (
-    trimmed === "true" ||
-    trimmed === "false" ||
-    trimmed === "null" ||
-    (!isNaN(Number(trimmed)) && trimmed !== "") ||
-    trimmed.startsWith("{") ||
-    trimmed.startsWith("[")
-  ) {
-    try {
+  try {
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) return parseCollection(trimmed);
+    if (trimmed.startsWith("'") || trimmed.startsWith('"')) return parseQuoted(trimmed, valueStr);
+    if (
+      trimmed === "true" ||
+      trimmed === "false" ||
+      trimmed === "null" ||
+      !isNaN(Number(trimmed))
+    ) {
       return JSON.parse(trimmed);
-    } catch {
-      return valueStr;
     }
+  } catch {
+    return valueStr;
   }
   return valueStr;
+}
+
+/**
+ * A quoted string's value: the quotes are YAML's.
+ */
+function parseQuoted(text: string, typed: string): unknown {
+  const value: unknown = load(text);
+  return typeof value === "string" ? value : typed;
+}
+
+/**
+ * The text that reads back as `value` in a map whose values are typed
+ */
+function typedValueText(value: unknown): string {
+  const text = serializeValue(value);
+  return typeof value === "string" && parseValue(text) !== value ? JSON.stringify(value) : text;
+}
+
+/**
+ * A flow collection's value. JSON first: YAML refuses a repeated key (`{"a":1,"a":2}`), which JSON
+ * reads as its last value. Throws for a value with no JSON form (a recursive alias, `[&a [*a]]`):
+ * the change count stringifies the draft, so a circular value must never reach the form.
+ */
+function parseCollection(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const value: unknown = load(text);
+    JSON.stringify(value);
+    return value;
+  }
 }
 
 /**
@@ -123,7 +157,7 @@ function rowValueText(field: MapField, row: MapRowDraft): string {
   ) {
     return row.text;
   }
-  return serializeValue(row.value);
+  return field.stringValues ? serializeValue(row.value) : typedValueText(row.value);
 }
 
 /**

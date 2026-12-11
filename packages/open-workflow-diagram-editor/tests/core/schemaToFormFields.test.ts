@@ -1633,7 +1633,7 @@ describe("schemaToFormFields do task", () => {
       ["output", "object", false],
       ["export", "object", false],
       ["timeout", "one-of", false],
-      ["metadata", "map", false],
+      ["metadata", "json", false],
     ]);
   });
 });
