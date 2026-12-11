@@ -841,6 +841,18 @@ export const ONE_OF_LEVELS_WORKFLOW = {
         },
       },
     },
+    {
+      callBasicSecret: {
+        call: "http",
+        with: {
+          method: "get",
+          endpoint: {
+            uri: "https://example.com/pets",
+            authentication: { basic: { use: "basicSecret" } },
+          },
+        },
+      },
+    },
   ],
 };
 

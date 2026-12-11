@@ -33,6 +33,7 @@ const model = parseFixture(ONE_OF_LEVELS_WORKFLOW);
 const CALL_URI = "/do/callUri";
 const CALL_BEARER = "/do/callBearer";
 const CALL_REFERENCE = "/do/callReference";
+const CALL_BASIC_SECRET = "/do/callBasicSecret";
 
 async function renderTask(id: string, isReadOnly = false) {
   const node = nodeAt(model, id);
@@ -161,6 +162,18 @@ describe("TaskForm one-of levels", () => {
     expect(row("Authentication")).toHaveAccessibleName(
       "Open Authentication, Basic Authentication Policy, 1 changed",
     );
+  });
+
+  // Basic's inline properties require two keys, so they used to claim `{ use }` too and, listed
+  // first, opened with empty username and password and the secret hidden (#602).
+  it("opens a saved policy secret on the secret option, with its value", async () => {
+    const user = await renderTask(CALL_BASIC_SECRET);
+    await openLevel(user, "Endpoint");
+    await openLevel(user, "Authentication");
+
+    expect(picker("basic option")).toHaveValue("Basic Authentication Policy Secret");
+    expect(screen.getByDisplayValue("basicSecret")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Username/ })).not.toBeInTheDocument();
   });
 
   // Authentication used to be two one-ofs at one path (Reference/Policy, then Basic/OAuth2/…)
