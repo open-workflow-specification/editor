@@ -3,20 +3,20 @@ packages:
   - examples/*
 catalog:
   "@base-ui/react": ^1.9.0
-  "@changesets/changelog-github": ^2.0.0
+  "@changesets/changelog-github": ^2.0.1
   "@changesets/cli": ^3.1.0
-  "@chromatic-com/storybook": ^5.6.0
-  "@openworkflowspec/sdk": "^1.1.0-alpha1"
-  "@playwright/test": ^1.65.1
-  "@storybook/addon-a11y": ^10.6.9
-  "@storybook/addon-docs": ^10.6.9
-  "@storybook/addon-vitest": ^10.6.9
-  "@storybook/react-vite": ^10.6.9
+  "@chromatic-com/storybook": ^5.6.1
+  "@openworkflowspec/sdk": "^1.1.0-alpha2"
+  "@playwright/test": ^1.65.2
+  "@storybook/addon-a11y": ^11.0.2
+  "@storybook/addon-docs": ^11.0.2
+  "@storybook/addon-vitest": ^11.0.2
+  "@storybook/react-vite": ^11.0.2
   "@tailwindcss/vite": ^4.3.5
   "@testing-library/dom": ^10.4.2
   "@testing-library/jest-dom": ^8.0.0
   "@testing-library/react": ^16.3.3
-  "@testing-library/user-event": ^14.6.13
+  "@testing-library/user-event": ^14.6.14
   "@types/js-yaml": ^4.0.9
   "@types/node": ^26.6.11
   "@types/react": ^19.3.3
@@ -25,41 +25,41 @@ catalog:
   "@vitest/browser-playwright": ^5.1.2
   "@vitest/coverage-v8": ^5.1.2
   "@vitest/ui": ^5.1.2
-  "@volar/language-service": ^2.4.31
-  "@volar/monaco": ^2.4.31
-  "@xyflow/react": ^12.12.1
+  "@volar/language-service": ^2.4.33
+  "@volar/monaco": ^2.4.33
+  "@xyflow/react": ^13.0.3
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   elkjs: ^0.12.2
-  fast-equals: ^6.4.2
+  fast-equals: ^6.4.3
   html-to-image: ^1.11.13
   husky: ^9.1.7
-  "js-yaml": ^5.5.0
+  "js-yaml": ^5.5.1
   jsdom: ^31.0.1
-  lint-staged: ^17.6.3
-  lucide-react: ^1.84.0
+  lint-staged: ^17.7.0
+  lucide-react: ^1.88.0
   monaco-editor: ^0.58.0
-  oxfmt: ^0.80.0
-  oxlint: ^1.95.0
+  oxfmt: ^0.81.0
+  oxlint: ^1.96.0
   path-browserify: ^1.0.1
-  radix-ui: ^1.8.1
+  radix-ui: ^1.8.3
   react: ^19.3.1
   react-dom: ^19.3.1
   rimraf: ^6.1.4
-  storybook: ^10.6.9
-  syncpack: ^15.3.5
+  storybook: ^11.0.2
+  syncpack: ^15.5.0
   tailwindcss: ^4.3.5
   typescript: ^6.0.0
   use-sync-external-store: ^1.7.0
-  vite: ^8.4.0
+  vite: ^8.4.1
   vitest: ^5.1.2
-  volar-service-json: 0.0.71
-  volar-service-yaml: 0.0.71
+  volar-service-json: 0.0.72
+  volar-service-yaml: 0.0.72
   vscode-languageserver-textdocument: ^1.0.16
   vscode-uri: ^3.2.0
   # Exact: the version yaml-language-server pins, so the language worker bundles one copy.
   # If they differ, everything still works; the worker just carries a second copy (~34 kB gzip).
-  yaml: 2.8.3
+  yaml: 2.9.1
 cleanupUnusedCatalogs: true
 onlyBuiltDependencies:
   - "@swc/core"
