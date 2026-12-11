@@ -283,7 +283,7 @@ describe("adding a field with nothing to type into yet", () => {
     const { user } = await renderTaskPanel(parseFixture(RUN_PROCESS_TYPES_WORKFLOW), "/do/cleanUp");
     await panel.add(user, "Arguments");
 
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "+ Add item" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add item" }));
   });
 });
 
@@ -294,7 +294,7 @@ describe("an added field emptied again", () => {
       "/do/cleanUp",
     );
     await panel.add(user, "Arguments");
-    await user.click(screen.getByRole("button", { name: "+ Add item" }));
+    await user.click(screen.getByRole("button", { name: "Add item" }));
     await user.type(screen.getByRole("textbox", { name: "List item" }), "x");
     await user.click(screen.getByRole("button", { name: "Delete item" }));
 

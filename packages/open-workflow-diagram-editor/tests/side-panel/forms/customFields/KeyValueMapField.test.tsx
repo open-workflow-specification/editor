@@ -332,6 +332,10 @@ describe("KeyValueMapField — typed values", () => {
     ["[a, b]", ["a", "b"]],
     ['{"a": 1}', { a: 1 }],
     ["{a: 1, b: [c]}", { a: 1, b: ["c"] }],
+    // JSON is read as JSON first: YAML refuses a repeated key, JSON keeps the last one.
+    ['{"a": 1, "a": 2}', { a: 2 }],
+    // A recursive alias reads as a value with no JSON form, so the text stays text.
+    ["[&a [*a]]", "[&a [*a]]"],
     ["[a, b", "[a, b"],
     ["hello", "hello"],
     ["a: b", "a: b"],

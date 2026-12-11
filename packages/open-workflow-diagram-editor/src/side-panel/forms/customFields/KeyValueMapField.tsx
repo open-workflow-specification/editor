@@ -83,14 +83,15 @@ function serializeValue(value: unknown): string {
 
 /**
  * Parses a user-entered string back to a typed value: a number, boolean or null as JSON reads it,
- * an object or array as YAML reads it (the workflow is YAML, so `[a, b]` is a list, like
- * `["a", "b"]`); anything else, or a collection that doesn't parse, stays the raw string.
+ * an object or array as JSON reads it, else as YAML reads it (the workflow is YAML, so `[a, b]` is
+ * a list, like `["a", "b"]`); anything else, or a collection that doesn't parse, stays the raw
+ * string.
  */
 function parseValue(valueStr: string): unknown {
   const trimmed = valueStr.trim();
   if (trimmed === "") return "";
   try {
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) return load(trimmed);
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) return parseCollection(trimmed);
     if (
       trimmed === "true" ||
       trimmed === "false" ||
@@ -103,6 +104,21 @@ function parseValue(valueStr: string): unknown {
     return valueStr;
   }
   return valueStr;
+}
+
+/**
+ * A flow collection's value. JSON first: YAML refuses a repeated key (`{"a":1,"a":2}`), which JSON
+ * reads as its last value. Throws for a value with no JSON form (a recursive alias, `[&a [*a]]`):
+ * the change count stringifies the draft, so a circular value must never reach the form.
+ */
+function parseCollection(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const value: unknown = load(text);
+    JSON.stringify(value);
+    return value;
+  }
 }
 
 /**
