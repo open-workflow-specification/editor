@@ -75,4 +75,20 @@ describe("DualEditor with the real editor components", () => {
     });
     expect(onContentChange).toHaveBeenCalledWith(editedWorkflow);
   }, 10_000);
+
+  // TEMPORARY: remove with the hardcoded read-only diagram, once two-way sync is done.
+  it("keeps the diagram read only when the editors are editable", async () => {
+    render(
+      <DualEditor
+        content={initialWorkflow}
+        createLanguageServiceWorker={createLanguageServiceWorker}
+        isReadOnly={false}
+        colorMode="light"
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("diagram-container")).toBeInTheDocument());
+    const diagramPane = screen.getByRole("region", { name: "Diagram editor" });
+    expect(diagramPane.querySelector(".read-only")).toBeInTheDocument();
+  });
 });
