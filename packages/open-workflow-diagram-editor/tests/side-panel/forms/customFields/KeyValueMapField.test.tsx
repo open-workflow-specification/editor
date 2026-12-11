@@ -301,3 +301,49 @@ describe("KeyValueMapField — field-level validation", () => {
     expect(validateField).toHaveBeenCalledWith("output.as");
   });
 });
+
+describe("KeyValueMapField — typed values", () => {
+  function ValueTester() {
+    const form = useForm<Record<string, unknown>>({
+      defaultValues: { output: { as: { k: "initial" } } },
+    });
+    const [dump, setDump] = React.useState<string>("");
+    return (
+      <I18nProvider locale="en" dictionaries={{ en }}>
+        <TaskFormContext.Provider value={{ isReadOnly: false, siblingTaskNames: [], taskData: {} }}>
+          <FormProvider {...form}>
+            <KeyValueMapField field={mapField} />
+            <button type="button" onClick={() => setDump(JSON.stringify(form.getValues()))}>
+              Dump values
+            </button>
+            <div data-testid="dump">{dump}</div>
+          </FormProvider>
+        </TaskFormContext.Provider>
+      </I18nProvider>
+    );
+  }
+
+  // The workflow is YAML, so a value is read as YAML would read it: flow collections included.
+  it.each([
+    ["5", 5],
+    ["true", true],
+    ["null", null],
+    ['["x", "y"]', ["x", "y"]],
+    ["[a, b]", ["a", "b"]],
+    ['{"a": 1}', { a: 1 }],
+    ["{a: 1, b: [c]}", { a: 1, b: ["c"] }],
+    ["[a, b", "[a, b"],
+    ["hello", "hello"],
+    ["a: b", "a: b"],
+  ])("stores %s as %j", async (typed, expected) => {
+    const user = userEvent.setup();
+    render(<ValueTester />);
+
+    fireEvent.change(screen.getByDisplayValue("initial"), { target: { value: typed } });
+    await user.click(screen.getByRole("button", { name: "Dump values" }));
+    const values = JSON.parse(screen.getByTestId("dump").textContent || "{}") as {
+      output?: { as?: Record<string, unknown> };
+    };
+    expect(values.output?.as?.k).toEqual(expected);
+  });
+});
