@@ -19,6 +19,7 @@
  * object (e.g. `emit.event.with.tenantid`), not at the map's own path.
  */
 
+import type { UseFormReturn } from "react-hook-form";
 import { getParentPath, isAtOrBelow, joinPath } from "../../core/paths";
 import {
   forEachField,
@@ -63,6 +64,16 @@ const PATH_SYNTAX = /[.[\]'"]/;
  */
 export function isUnwritableKeyName(key: string): boolean {
   return PATH_SYNTAX.test(key) || !isSafeKey(key);
+}
+
+/**
+ * Makes the value at `path` an object before an entry is written under it
+ */
+export function ensureObjectAt(
+  { getValues, setValue }: Pick<UseFormReturn<Record<string, unknown>>, "getValues" | "setValue">,
+  path: string,
+): void {
+  if (!isObjectNotArray(getValues(path))) setValue(path, {});
 }
 
 /**
@@ -111,7 +122,7 @@ export const isOwnPathMap = (oneOf: OneOfField, variant: OneOfVariant | undefine
   variant?.fields.some((field) => field.kind === "map" && field.path === oneOf.path) ?? false;
 
 /**
- * The path of every entry of the maps the form shows  in `values`. 
+ * The path of every entry of the maps the form shows  in `values`.
  * An entry is one value to Apply and validation: an object value is written whole, so a
  * property deleted inside it goes, and `null` is a value, not a cleared field.
  */

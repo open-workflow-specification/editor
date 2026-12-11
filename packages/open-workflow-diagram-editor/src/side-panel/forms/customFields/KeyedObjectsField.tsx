@@ -28,7 +28,7 @@ import { GroupHeading } from "../FormField";
 import { useAddedFields } from "../addedFields";
 import { LevelErrors, useClearFormErrors } from "../validation";
 import { InlineLevelsContext } from "../drill/DrillContext";
-import { isUnwritableKeyName } from "../mapEntries";
+import { ensureObjectAt, isUnwritableKeyName } from "../mapEntries";
 import { readAllMapRows, type MapRowDraft } from "../sentinels";
 import { filterReadOnlyFields, prefixFields, useTaskFormContext } from "../taskFormContext";
 import { AddRowButton } from "./AddRowButton";
@@ -162,7 +162,10 @@ function EditableKeys({ field }: { field: KeyedObjectsDescriptor }) {
       release(row.key);
     }
     const writable = canWrite(id, key);
-    if (writable) setValue(entryPath(key), moving, { shouldDirty: true });
+    if (writable) {
+      ensureObjectAt({ getValues, setValue }, field.path);
+      setValue(entryPath(key), moving, { shouldDirty: true });
+    }
     storeRows(
       rowsRef.current.map((r) =>
         r.id === id ? { id, key, ...(writable ? {} : { held: moving }) } : r,

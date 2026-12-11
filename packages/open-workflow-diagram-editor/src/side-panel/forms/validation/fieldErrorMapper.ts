@@ -29,6 +29,7 @@ import {
   flattenTask,
   getNestedValue,
   pruneEmptyLeaves,
+  dropUnaskedFields,
   setNestedPath,
   unflattenValues,
 } from "@/core/taskDraft";
@@ -120,6 +121,8 @@ export function prepareValuesForValidation(
 
   const prepared: Record<string, unknown> = unflattenValues(cleanedFlat);
   keepEmptiedRequiredContainers(prepared, formValues, fields, sentinels);
+  // Hidden by the form and left out by Apply (lifetime's `after` unless cleanup is eventually)
+  dropUnaskedFields(fields, prepared);
   return prepared;
 }
 
