@@ -649,6 +649,23 @@ function setNestedSentinel(
 }
 
 /**
+ * A live sentinel label survives a reset only while the task has no value there (an option
+ * chosen with nothing committed: Apply of an emptied field) or its option still fits the value.
+ * A task replaced under the open form (`setContent`, undo) otherwise opens on the option its
+ * data matches.
+ */
+function liveLabelFitting(
+  field: OneOfField,
+  label: string | undefined,
+  taskData: Record<string, unknown>,
+): string | undefined {
+  if (label === undefined) return undefined;
+  const data = oneOfData(field, taskData);
+  if (data === undefined) return label;
+  return field.variants.find((v) => v.label === label)?.matchesData(data) ? label : undefined;
+}
+
+/**
  * Every one-of gets a default, including those inside a variant the task has not committed:
  * an excursion mounts that variant's pickers, and a sentinel with no default would stay dirty
  * once they unmount. The committed shape writes with `overwrite`, so it wins a path that two
@@ -674,7 +691,8 @@ function collectSentinelDefaults(
         });
       }
     } else if (f.kind === "one-of") {
-      const selected = f.variants[selectedVariantIndex(f, currentSentinels[f.path], taskData)];
+      const live = liveLabelFitting(f, currentSentinels[f.path], taskData);
+      const selected = f.variants[selectedVariantIndex(f, live, taskData)];
       setNestedSentinel(result, f.path, selected?.label ?? "", overwrite);
       if (selected) {
         collectSentinelDefaults(selected.fields, taskData, currentSentinels, result, overwrite);
