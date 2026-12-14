@@ -1561,6 +1561,17 @@ describe("schemaToFormFields schema defaults", () => {
     },
   );
 
+  // containerLifetime: `if cleanup = eventually then required [after] else not required [after]`.
+  it("asks for lifetime's after only while cleanup is eventually", () => {
+    const fields = fieldsByPath(getFormFieldsForNodeType("run"));
+
+    expect(fields.get("run.container.lifetime.after")).toMatchObject({
+      required: true,
+      requiredWhen: { key: "cleanup", value: "eventually" },
+    });
+    expect(fields.get("run.container.lifetime.cleanup")).not.toHaveProperty("requiredWhen");
+  });
+
   it("carries no default for a field whose schema declares none", () => {
     const image = fieldsByPath(getFormFieldsForNodeType("run")).get("run.container.image");
 

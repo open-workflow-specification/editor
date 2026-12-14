@@ -15,7 +15,12 @@
  */
 
 import { getParentPath, isIndexSegment, joinPath } from "./paths";
-import { ROOT_ONE_OF_PATH, oneOfValuePath } from "./schemaToFormFields";
+import {
+  ROOT_ONE_OF_PATH,
+  forEachField,
+  oneOfValuePath,
+  type FormFieldDescriptor,
+} from "./schemaToFormFields";
 import { getTaskTypeKey } from "./taskTypes";
 import { isEmptyObject, isObjectNotArray, isSafeKey } from "./utils";
 
@@ -58,6 +63,32 @@ export function flattenTask(
     return result;
   }
   return prefix ? { [prefix]: value } : {};
+}
+
+/** Where a `requiredWhen` field's condition is read: its sibling `key`. */
+export function requiredWhenPath(field: FormFieldDescriptor): string | undefined {
+  return field.requiredWhen && joinPath(getParentPath(field.path), field.requiredWhen.key);
+}
+
+/** Whether `data` asks for `field`: true unless its `requiredWhen` sibling holds another value. */
+export function isFieldAsked(field: FormFieldDescriptor, data: Record<string, unknown>): boolean {
+  const conditionPath = requiredWhenPath(field);
+  return (
+    conditionPath === undefined || getNestedValue(data, conditionPath) === field.requiredWhen!.value
+  );
+}
+
+/**
+ * Deletes from `data` every field it does not ask for (`requiredWhen`): the form hides them, so
+ * neither Apply nor validation may see them.
+ */
+export function dropUnaskedFields(
+  fields: readonly FormFieldDescriptor[],
+  data: Record<string, unknown>,
+): void {
+  forEachField(fields, (field) => {
+    if (!isFieldAsked(field, data)) deletePath(data, field.path.split("."), { prune: false });
+  });
 }
 
 /**

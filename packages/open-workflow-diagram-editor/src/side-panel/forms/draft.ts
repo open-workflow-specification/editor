@@ -29,6 +29,7 @@ import {
   flattenTask,
   getNestedValue,
   setNestedPath,
+  dropUnaskedFields,
 } from "@/core/taskDraft";
 import {
   ROOT_ONE_OF_PATH,
@@ -240,6 +241,7 @@ export function buildTaskFromDraft({
   keepSwitchedEmptyMaps(built, values, selectedVariants, liveSentinelPaths);
   keepRequiredContainers(built, task, selectedVariants, liveSentinelPaths);
   settleAddedFields(built, task, fields, selectedVariants, added);
+  dropUnaskedFields(fields, built);
   return { task: built, unparsed };
 }
 

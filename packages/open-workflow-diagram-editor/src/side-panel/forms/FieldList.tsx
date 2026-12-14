@@ -16,9 +16,10 @@
 
 import * as React from "react";
 import { Plus } from "lucide-react";
-import { get, useFormContext, useFormState } from "react-hook-form";
+import { get, useFormContext, useFormState, useWatch } from "react-hook-form";
 import { useI18n } from "@openworkflowspec/i18n";
 import { forEachField, type FormFieldDescriptor } from "../../core/schemaToFormFields";
+import { isFieldAsked, requiredWhenPath } from "../../core/taskDraft";
 import { hasMapEntries, isCustomFieldsMap, mapEntriesOf, mapEntryPath } from "./mapEntries";
 import { useEditSession } from "../EditSession";
 import { FormField } from "./FormField";
@@ -110,6 +111,12 @@ function EditableFieldList({ fields, before, ownerPath, atLeastOne }: FieldListP
   );
   // Track dirty state (re-renders on touch, not per keystroke)
   const { dirtyFields, errors } = useFormState({ control, name: paths as never });
+  // Re-render when a value deciding whether a field is asked for changes
+  const conditionPaths = React.useMemo(
+    () => fields.flatMap((field) => requiredWhenPath(field) ?? []),
+    [fields],
+  );
+  useWatch({ control, name: conditionPaths as never, disabled: conditionPaths.length === 0 });
   const pendingFocus = React.useRef<PendingFocus | null>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const groupLabelId = React.useId();
@@ -133,8 +140,12 @@ function EditableFieldList({ fields, before, ownerPath, atLeastOne }: FieldListP
     added.has(field.path) ||
     get(errors, field.path) !== undefined ||
     isPresent(field);
-  const shown = fields.filter(isShown);
-  const addable = fields.filter((field) => !isShown(field));
+  // A field the draft doesn't ask for (lifetime's `after` unless cleanup is eventually) is
+  // neither shown nor offered; Apply and validation leave it out too.
+  const values = getValues();
+  const asked = fields.filter((field) => isFieldAsked(field, values));
+  const shown = asked.filter(isShown);
+  const addable = asked.filter((field) => !isShown(field));
 
   // Focus added field's control or removed field's chip after render
   React.useEffect(() => {

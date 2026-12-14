@@ -407,6 +407,23 @@ describe("Correlate: keys each holding From and Expect", () => {
     });
   });
 
+  // RHF builds a missing container as an array for a numeric segment: a just-added Correlate
+  // must still commit an object.
+  it("commits a number key of a just-added Correlate as an object key", async () => {
+    const p = await renderTaskPanel(model, ALL);
+    await panel.drillInto(p.user, TO, "com.acme.a");
+    await panel.add(p.user, "Correlate");
+    await p.user.click(screen.getByRole("button", { name: "Add key" }));
+    await p.user.type(keyInputs()[0]!, "123");
+    const from = document.getElementById("field-listen-to-all-0-correlate-123-from");
+    expect(from).not.toBeNull();
+    await p.user.type(from as HTMLInputElement, ".x");
+    await apply(p);
+    expect((allOf(p.committedTask())[0] as { correlate?: unknown }).correlate).toEqual({
+      123: { from: ".x" },
+    });
+  });
+
   it("shows keys and their values as text in read-only", async () => {
     await renderTaskPanel(model, ALL, { isReadOnly: true });
     const user = userEvent.setup();

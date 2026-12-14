@@ -57,6 +57,8 @@ interface FieldBase {
   description?: string | undefined;
   /** Whether the field must have a value (required in schema) */
   required: boolean;
+  /** The field is asked for (and required) only while its sibling `key` holds `value` */
+  requiredWhen?: { key: string; value: unknown };
 }
 
 export interface StringField extends FieldBase {
@@ -1446,7 +1448,34 @@ export function schemaToFormFields(
     });
   }
 
-  return fields;
+  return withRequiredWhen(schema, path, fields);
+}
+
+/**
+ * `if: { properties: { k: { const: v } } }, then: { required }, else: { not: { required } }`:
+ * the keys `then` requires are asked for only while `k` holds `v` (`requiredWhen`), and are
+ * required then. Any other `if` shape is left to validation.
+ */
+function withRequiredWhen(
+  schema: Record<string, unknown>,
+  path: string,
+  fields: FormFieldDescriptor[],
+): FormFieldDescriptor[] {
+  const { if: condition, then: whenTrue, else: whenFalse } = schema;
+  if (!isObjectNotArray(condition) || !isObjectNotArray(whenTrue)) return fields;
+  if (!isObjectNotArray(whenFalse) || !isObjectNotArray(whenFalse.not)) return fields;
+  const tested = isObjectNotArray(condition.properties) ? Object.entries(condition.properties) : [];
+  const [key, test] = tested.length === 1 ? tested[0]! : [];
+  if (key === undefined || !isObjectNotArray(test) || !("const" in test)) return fields;
+  const keys = requiredList(whenTrue);
+  const forbidden = requiredList(whenFalse.not);
+  if (keys.length === 0 || keys.some((k) => !forbidden.includes(k))) return fields;
+  const paths = keys.map((k) => joinPath(path, k));
+  return fields.map((field) =>
+    paths.includes(field.path)
+      ? { ...field, required: true, requiredWhen: { key, value: test.const } }
+      : field,
+  );
 }
 
 // ---------------------------------------------------------------------------

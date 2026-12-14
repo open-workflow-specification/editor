@@ -29,7 +29,14 @@ import type {
 } from "../../../core/schemaToFormFields";
 import { isObjectNotArray } from "../../../core/utils";
 import { structuralEqual } from "../../../core/structuralEqual";
-import { isFixedKey, isUnwritableKey, mapEntriesOf, mapEntryPath } from "../mapEntries";
+import {
+  ensureObjectAt,
+  isFixedKey,
+  isUnwritableKey,
+  mapEntriesOf,
+  mapEntryPath,
+  mapValuePath,
+} from "../mapEntries";
 import { AddedFieldsContext } from "../addedFields";
 import { useClearFormErrors } from "../validation/useClearFormErrors";
 import {
@@ -316,6 +323,14 @@ export function KeyValueMapField({ field, showLabel = true }: KeyValueMapFieldPr
     [field, setValue, isHeld],
   );
 
+  const writeKey = React.useCallback(
+    (key: string, value: unknown) => {
+      ensureObjectAt({ getValues, setValue }, mapValuePath(field));
+      setValue(mapEntryPath(field, key) as never, value as never, { shouldDirty: true });
+    },
+    [field, getValues, setValue],
+  );
+
   /**
    * Replaces the rows (stored in the form, so a remount gets them back) and rewrites the touched
    * keys from the row that now owns each.
@@ -327,13 +342,13 @@ export function KeyValueMapField({ field, showLabel = true }: KeyValueMapFieldPr
       for (const key of new Set(touchedKeys)) {
         if (key === "" || isHeld(key)) continue;
         if (Object.prototype.hasOwnProperty.call(map, key)) {
-          setValue(mapEntryPath(field, key) as never, map[key] as never, { shouldDirty: true });
+          writeKey(key, map[key]);
         } else {
           clearKey(key);
         }
       }
     },
-    [field, storeRows, setValue, clearKey, isHeld],
+    [storeRows, writeKey, clearKey, isHeld],
   );
 
   const updateRow = React.useCallback(
