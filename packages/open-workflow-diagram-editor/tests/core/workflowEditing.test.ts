@@ -19,6 +19,7 @@ import { Classes, type Specification } from "@openworkflowspec/sdk";
 import {
   addTask,
   deleteTask,
+  findTask,
   readTaskEntry,
   replaceTask,
   updateTask,
@@ -748,5 +749,38 @@ describe("readTaskEntry", () => {
     ["a malformed task value", { step1: "oops" }, { name: "step1", task: "oops" }],
   ])("returns the name and value of %s", (_label, entry, expected) => {
     expect(readTaskEntry(entry)).toEqual(expected);
+  });
+});
+
+describe("findTask", () => {
+  const workflow: Specification.Workflow = makeWorkflow({
+    document: { dsl: "1.0.3", namespace: "default", name: "find-task", version: "0.1.0" },
+    do: [
+      {
+        tryGetPet: {
+          try: [{ getPet: { call: "http", with: { method: "get", endpoint: "https://a.b" } } }],
+          catch: { do: [{ setError: { set: { failed: true } } }] },
+        },
+      },
+      { done: { set: { ok: true } } },
+    ],
+  });
+
+  it.each([
+    ["a root task", "/do/done", "set"],
+    ["a task of a try list", "/do/tryGetPet/try/getPet", "call"],
+    ["a task nested in a catch's do list", "/do/tryGetPet/catch/do/setError", "set"],
+  ])("finds %s", (_label, taskId, key) => {
+    expect(findTask(workflow, taskId)).toHaveProperty(key);
+  });
+
+  it.each([
+    ["a missing task", "/do/missing"],
+    ["an empty id", ""],
+    ["a single segment", "/do"],
+    ["a path through a missing container", "/do/tryGetPet/finally/x"],
+    ["a path through a non-object node", "/do/done/set/ok/x"],
+  ])("returns undefined for %s", (_label, taskId) => {
+    expect(findTask(workflow, taskId)).toBeUndefined();
   });
 });

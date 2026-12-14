@@ -23,6 +23,7 @@
  * only dirty paths, and the list is never dirty.
  */
 
+import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,6 +41,9 @@ const { TaskForm } = await import("../../src/side-panel/forms/TaskForm");
 const { MANAGING_GITHUB_ISSUES_WORKFLOW } = await import("../fixtures/workflows");
 const { renderWithProviders } = await import("../test-utils/render-helpers");
 const { nodeAt, parseFixture, applyButton } = await import("../test-utils");
+const { DiagramEditorContext, useDiagramEditorContext } =
+  await import("../../src/store/DiagramEditorContext");
+const { updateTask } = await import("../../src/core/workflowEditing");
 
 /** A top-level do task with three children and a `then` pointing at a sibling. */
 const DO_NODE_ID = "/do/awaitForDevWork";
@@ -51,10 +55,21 @@ function doTaskOf(workflow: Specification.Workflow): DoTask {
   return nodeAt(workflow, DO_NODE_ID).data.task as DoTask;
 }
 
+/** The editor's context with the workflow holding `task`: a task changes in the model first. */
+function WithTaskInModel({ task, children }: { task: DoTask; children: React.ReactNode }) {
+  const context = useDiagramEditorContext();
+  const withTask = React.useMemo(() => updateTask(model, DO_NODE_ID, task), [task]);
+  return (
+    <DiagramEditorContext.Provider value={{ ...context, model: withTask }}>
+      {children}
+    </DiagramEditorContext.Provider>
+  );
+}
+
 function renderPanel(task: DoTask, commitWorkflow = vi.fn()) {
   const node = nodeAt(model, DO_NODE_ID);
   const panel = (current: DoTask) => (
-    <>
+    <WithTaskInModel task={current}>
       <TaskForm
         nodeType={node.type!}
         task={current}
@@ -62,7 +77,7 @@ function renderPanel(task: DoTask, commitWorkflow = vi.fn()) {
         taskReference={node.data.taskReference}
       />
       <EditFormFooter node={{ ...node, data: { ...node.data, task: current } }} />
-    </>
+    </WithTaskInModel>
   );
 
   const result = renderWithProviders(panel(task), {

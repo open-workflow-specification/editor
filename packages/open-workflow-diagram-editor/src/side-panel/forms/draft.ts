@@ -39,7 +39,7 @@ import {
 } from "@/core/schemaToFormFields";
 import { structuralEqual } from "@/core/structuralEqual";
 import { getTaskTypeKey } from "@/core/taskTypes";
-import { isEmptyObject, isObjectNotArray } from "@/core/utils";
+import { holdsValue, isEmptyObject, isObjectNotArray } from "@/core/utils";
 import {
   deriveInnerObject,
   getValueMapInnerObject,
@@ -220,6 +220,11 @@ export function buildTaskFromDraft({
   // The committed option's own keys, where the switch changed its discriminator (call type):
   // the new option starts from none of them, as the form does (`switchVariant`).
   const replacedPaths: string[] = [];
+  const markDirty = (matches: (path: string) => boolean): void => {
+    for (const path of Object.keys(flatValues)) {
+      if (matches(path)) flatDirty.add(path);
+    }
+  };
   for (const [oneOfPath, { variant }] of selectedVariants) {
     if (variant.presenceKey !== undefined) {
       sentinelPresenceKeys.set(oneOfPath, variant.presenceKey);
@@ -237,8 +242,15 @@ export function buildTaskFromDraft({
       // The new option is written whole from the draft: a value typed back to what the old
       // option held (gRPC `method: get` after HTTP's `get`) is clean to RHF, yet must survive.
       const ownPaths = variant.fields.map((field) => field.path);
-      for (const path of Object.keys(flatValues)) {
-        if (ownPaths.some((own) => isAtOrBelow(path, own))) flatDirty.add(path);
+      markDirty((path) => ownPaths.some((own) => isAtOrBelow(path, own)));
+    } else if (committed !== undefined && committed !== variant) {
+      // Switched from a primitive (a reference: `retry: default`) to an option with fields below
+      // the one-of: RHF's dirty state there can't be trusted. A full re-sync compares the object
+      // with the primitive default and marks the whole path `true`; the next field edit replaces
+      // that with an object holding only its own leaf, so earlier edits would not be written.
+      const valuePath = oneOfValuePath(oneOfField.path);
+      if (valuePath !== "" && !isObjectNotArray(getNestedValue(task, valuePath))) {
+        markDirty((path) => path !== valuePath && isAtOrBelow(path, valuePath));
       }
     }
     const selectedPaths = new Set(collectVariantFieldPaths(variant.fields));
@@ -251,8 +263,8 @@ export function buildTaskFromDraft({
     }
   }
 
-  // JSON, like `applyDirtyValues`' own clone: the task may hold SDK class instances.
-  const base: Task = replacedPaths.length > 0 ? (JSON.parse(JSON.stringify(task)) as Task) : task;
+  // A plain copy: the task may hold SDK class instances.
+  const base: Task = replacedPaths.length > 0 ? structuredClone(task) : task;
   for (const path of replacedPaths) deletePath(base, path.split("."), { prune: false });
 
   const built = applyDirtyValues(base, flatValues, flatDirty, {
@@ -318,17 +330,6 @@ function keepRequiredContainers(
 }
 
 /**
- * Whether a draft value holds anything but padding: not `""`, nor an object or list of only that.
- * An emptied list (`[]`) and an option chosen with nothing typed (`{}`) hold nothing.
- */
-export const holdsValue = (value: unknown): boolean =>
-  value !== undefined &&
-  value !== "" &&
-  (Array.isArray(value)
-    ? value.some(holdsValue)
-    : !isObjectNotArray(value) || Object.values(value).some(holdsValue));
-
-/**
  * Whether `field`'s value in `values` holds anything, read through its descriptors. A whole value
  * (JSON, a map) is the user's data, so any content counts (`{ note: "" }`, `{ items: [] }`), also
  * nested in an object or option (`output.as`); only form-shaped values can be padding.
@@ -356,8 +357,14 @@ export function fieldHoldsValue(
         !isEmptyObject(value)
       );
     }
-    default:
-      return holdsValue(getNestedValue(values, field.path));
+    default: {
+      const value = getNestedValue(values, field.path);
+      // A value-map enum's chosen key is its value: `{ exponential: {} }` holds one
+      if (field.kind === "enum" && field.valueMap !== undefined && isObjectNotArray(value)) {
+        return Object.keys(value).length > 0;
+      }
+      return holdsValue(value);
+    }
   }
 }
 

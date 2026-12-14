@@ -509,6 +509,26 @@ export function getSiblingTaskNames(workflow: Specification.Workflow, taskId: st
     .filter((name): name is string => name !== undefined && name !== target.taskName);
 }
 
+/**
+ * The task a non-indexed editor task id names in the workflow, read from the workflow itself:
+ * unlike a diagram node's copy, it is current as soon as the workflow changes.
+ *
+ * @param workflow - Workflow containing the task.
+ * @param taskId - Non-indexed editor task id (a diagram node id, `/do/t/catch/do/x`).
+ * @returns The task, or `undefined` when the id cannot be resolved.
+ */
+export function findTask(
+  workflow: Specification.Workflow,
+  taskId: string,
+): Specification.Task | undefined {
+  try {
+    const { taskEntry, taskName } = resolveTaskMutationTarget(workflow, taskId);
+    return taskEntry[taskName];
+  } catch {
+    return undefined;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Exported editing operations
 // ---------------------------------------------------------------------------

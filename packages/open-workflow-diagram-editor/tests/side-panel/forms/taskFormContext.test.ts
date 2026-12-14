@@ -741,6 +741,47 @@ describe("computeSentinelDefaults", () => {
   });
 });
 
+describe("computeSentinelDefaults with a live selection made against older data", () => {
+  const tryFields = getFormFieldsForNodeType("try");
+  const REFERENCE = "Retry Policy Reference";
+  const DEFINITION = "Retry Policy Definition";
+  const retryLabel = (retry: unknown, live: Record<string, string>): string =>
+    (
+      computeSentinelDefaults(
+        tryFields,
+        { try: [], catch: retry === undefined ? {} : { retry } },
+        live,
+      ).catch as Record<string, Record<string, string>>
+    ).retry![SENTINEL_SELF_KEY]!;
+
+  // The node's task before the diagram caught up with an Apply had `retry: default` (Reference);
+  // the applied task has a definition: the data decides, not the stale selection.
+  it.each([
+    ["a definition under the reference option", { when: "${ .retryable }" }, REFERENCE, DEFINITION],
+    ["a reference under the definition option", "default", DEFINITION, REFERENCE],
+    // An empty value still has a type: a string fits the reference, an object the definition
+    ["an empty string under the definition option", "", DEFINITION, REFERENCE],
+    ["an empty object under the reference option", {}, REFERENCE, DEFINITION],
+  ])("takes the option the task's value matches for %s", (_label, retry, live, expected) => {
+    expect(retryLabel(retry, { "catch.retry": live })).toBe(expected);
+  });
+
+  // A field cleared on Apply has nothing to match: the chosen option stays.
+  it.each([
+    ["holds no value", undefined, DEFINITION],
+    ["is null", null, DEFINITION],
+    ["matches the live option", "default", REFERENCE],
+    ["matches no option", 42, DEFINITION],
+  ])("keeps the live option when the task's value %s", (_label, retry, live) => {
+    expect(retryLabel(retry, { "catch.retry": live })).toBe(live);
+  });
+
+  it("follows the data when there is no live selection", () => {
+    expect(retryLabel({ when: "${ .retryable }" }, {})).toBe(DEFINITION);
+    expect(retryLabel("default", { "catch.retry": "" })).toBe(REFERENCE);
+  });
+});
+
 describe("computeSentinelDefaults inside event-filter lists", () => {
   it("seeds no option for an entry's source, which is one text field", () => {
     const task = {

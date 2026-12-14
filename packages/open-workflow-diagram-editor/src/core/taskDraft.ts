@@ -201,7 +201,7 @@ export function pruneEmptiedObjects(
     for (const path of deepestFirst) {
       if (!isEmptyObject(getNestedValue(result, path))) continue;
       if (isEmptyObject(getNestedValue(committedEntry, path))) continue;
-      result = deepClone(result);
+      result = structuredClone(result);
       deletePath(result, path.split("."), { prune: false });
     }
     return result;
@@ -273,7 +273,7 @@ export function applyDirtyValues(
 ): Record<string, unknown> {
   const emptyPresenceValue = (oneOfPath: string) => (presenceKeyLists.has(oneOfPath) ? [] : {});
   // Deep clone the original so we never mutate the store value.
-  const result = deepClone(original);
+  const result = structuredClone(original);
   const taskTypeKey = getTaskTypeKey(original);
 
   for (const [dotPath, value] of Object.entries(allValues)) {
@@ -378,11 +378,6 @@ export function applyDirtyValues(
 function oneOfPathParts(oneOfPath: string): string[] {
   const path = oneOfValuePath(oneOfPath);
   return path === "" ? [] : path.split(".");
-}
-
-function deepClone<T>(value: T): T {
-  // JSON round-trip is sufficient: task data is always plain JSON-serialisable.
-  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 /**

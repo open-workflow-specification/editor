@@ -169,7 +169,10 @@ export function EnumControl({ field, id }: EnumControlProps) {
               if (selectedKey) {
                 stash.set(stashKey(field.path, selectedKey), innerText);
               }
-              setInnerText(stash.get(stashKey(field.path, val ?? "")) ?? "");
+              // Only a change: writing the text back to its default makes RHF re-sync every dirty
+              // field, which loses the edits under a one-of switched from a primitive (a reference).
+              const nextText = stash.get(stashKey(field.path, val ?? "")) ?? "";
+              if (nextText !== innerText) setInnerText(nextText);
             }
             setSelectedKey(val ?? "");
           }

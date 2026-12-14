@@ -21,6 +21,7 @@ import userEvent from "@testing-library/user-event";
 import { ReactFlowProvider } from "@xyflow/react";
 import { I18nProvider } from "@openworkflowspec/i18n";
 import type * as RF from "@xyflow/react";
+import type { Specification } from "@openworkflowspec/sdk";
 import { NodeDetailsView } from "../../src/side-panel/NodeDetailsView";
 import { useTaskValidation } from "../../src/side-panel/forms/validation";
 import type { BaseNodeData } from "../../src/react-flow/nodes/Nodes";
@@ -29,6 +30,8 @@ import { SidebarProvider } from "../../src/components/ui/sidebar";
 import { EditSessionProvider } from "../../src/side-panel/EditSession";
 import { DiagramEditorContext } from "../../src/store/DiagramEditorContext";
 import { createMockContextValue, renderWithProviders } from "../test-utils/render-helpers";
+import { nodeAt, parseFixture } from "../test-utils";
+import { MANAGING_GITHUB_ISSUES_WORKFLOW } from "../fixtures/workflows";
 
 const makeNode = (data: BaseNodeData, type = "call"): RF.Node<BaseNodeData> => ({
   id: "node-1",
@@ -69,6 +72,21 @@ describe("NodeDetailsView", () => {
     expect(container.querySelector(".dec-sidebar-yaml-pre")?.textContent).toBe(
       "call: http\nwith:\n  endpoint: https://api.example.com\n",
     );
+  });
+
+  // The node's copy of the task is refreshed only after the diagram's layout; the model is current.
+  it("shows the task held by the workflow model, not the node's stale copy", () => {
+    const model: Specification.Workflow = parseFixture(MANAGING_GITHUB_ISSUES_WORKFLOW);
+    const fresh = nodeAt(model, "/do/initialize");
+    const stale: RF.Node<BaseNodeData> = {
+      ...fresh,
+      data: { ...fresh.data, task: { set: { stale: "value" } } },
+    };
+
+    const { container } = renderWithProviders(<NodeDetailsView node={stale} />, { model });
+
+    expect(container.querySelector(".dec-sidebar-yaml-pre")?.textContent).toContain("issue");
+    expect(container.querySelector(".dec-sidebar-yaml-pre")?.textContent).not.toContain("stale");
   });
 
   it("renders the no-details hint when the node has no task", () => {

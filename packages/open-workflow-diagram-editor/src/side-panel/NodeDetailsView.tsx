@@ -25,6 +25,7 @@ import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
 import { getNodeErrors, type ValidationError } from "@/core";
 import { ErrorSection, type ErrorItem } from "./ErrorsSection";
 import { useTaskValidation } from "./forms/validation";
+import { useSelectedTask } from "./selectedTask";
 
 type NodeDetailsViewProps = {
   node: RF.Node<BaseNodeData>;
@@ -46,7 +47,7 @@ export function NodeDetailsView({ node }: NodeDetailsViewProps) {
   const { t } = useI18n();
   const { errors, taskReferences, isReadOnly, nodes } = useDiagramEditorContext();
   const { taskValidation } = useTaskValidation();
-  const task = node.data.task;
+  const task = useSelectedTask(node);
   const taskReference = resolveTaskReference(node, nodes);
 
   /* Layout-only nodes (entry/exit/start/end) have no taskReference. Only read-only mode lists them all */
