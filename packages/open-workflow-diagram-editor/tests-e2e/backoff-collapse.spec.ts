@@ -18,7 +18,7 @@ import { test, expect } from "@playwright/test";
 import { openLevel, waitForDiagram, waitForSidebar } from "./helpers";
 
 test("backoff inner text survives leaving and reopening the retry level", async ({ page }) => {
-  await page.goto("/iframe.html?id=nested-editing-workflows--try-catch-retry-inline");
+  await page.goto("/iframe.html?id=examples-workflows--try-catch-retry-inline");
   await waitForDiagram(page);
 
   // Click the try node header to open its form

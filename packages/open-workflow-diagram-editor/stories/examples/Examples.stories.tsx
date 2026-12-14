@@ -36,6 +36,7 @@ type Story = StoryObj<typeof meta>;
 // Constants for shared configuration
 // Story definitions using the factory function
 export const AccumulateRoomReadings: Story = createWorkflowStory(workflows.accumulateRoomReadings);
+export const AllTaskTypes: Story = createWorkflowStory(workflows.allTaskTypes);
 export const AuthenticationOAuth2: Story = createWorkflowStory(workflows.authenticationOAuth2);
 export const AuthenticationReusable: Story = createWorkflowStory(workflows.authenticationReusable);
 export const CallAsyncAPIPublish: Story = createWorkflowStory(workflows.callAsyncAPIPublish);
@@ -81,6 +82,7 @@ export const ScheduleEventDriven: Story = createWorkflowStory(workflows.schedule
 export const SetExample: Story = createWorkflowStory(workflows.set);
 export const StarWarsHomeworld: Story = createWorkflowStory(workflows.starWarsHomeworld);
 export const SwitchThenString: Story = createWorkflowStory(workflows.switchThenString);
+export const TryCatchRetryInline: Story = createWorkflowStory(workflows.tryCatchRetryInline);
 export const TryCatchRetryReusable: Story = createWorkflowStory(workflows.tryCatchRetryReusable);
 export const TryCatchThen: Story = createWorkflowStory(workflows.tryCatchThen);
 export const WaitDurationInline: Story = createWorkflowStory(workflows.waitDurationInline);

@@ -20,7 +20,7 @@ import type { DiagramEditor } from "./features/DiagramEditor";
 type Story = StoryObj<typeof DiagramEditor>;
 
 const DEFAULT_STORY_ARGS = {
-  isReadOnly: true,
+  isReadOnly: false,
   locale: "en" as const,
 } as const;
 

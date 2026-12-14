@@ -18,7 +18,7 @@ import { test, expect } from "@playwright/test";
 import { openLevel, waitForDiagram, waitForSidebar } from "./helpers";
 
 test("clearing backoff to '—' and applying removes it, not snapping back", async ({ page }) => {
-  await page.goto("/iframe.html?id=nested-editing-workflows--try-catch-retry-inline");
+  await page.goto("/iframe.html?id=examples-workflows--try-catch-retry-inline");
   await waitForDiagram(page);
 
   // Click the try container node header
@@ -75,7 +75,7 @@ test("clearing backoff to '—' and applying removes it, not snapping back", asy
 test("editing backoff inner object replaces old content completely after apply", async ({
   page,
 }) => {
-  await page.goto("/iframe.html?id=nested-editing-workflows--try-catch-retry-inline");
+  await page.goto("/iframe.html?id=examples-workflows--try-catch-retry-inline");
   await waitForDiagram(page);
 
   // Click the try container node header
