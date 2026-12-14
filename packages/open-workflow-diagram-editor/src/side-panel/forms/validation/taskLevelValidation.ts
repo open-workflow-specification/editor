@@ -18,6 +18,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { joinPath } from "@/core/paths";
 import type { FormFieldDescriptor } from "@/core/schemaToFormFields";
 import {
+  collectJsonShapeErrors,
   collectTaskErrors,
   collectValueMapParseErrors,
   type Translate,
@@ -88,7 +89,11 @@ export function validateTaskForm(
   const formValues = form.getValues();
   const classified = collectTaskErrors(nodeType, formValues, fields);
   const parseErrors = collectValueMapParseErrors(formValues, fields, options.t);
-  const fieldErrors = { ...classified.fieldErrors, ...parseErrors };
+  const fieldErrors = {
+    ...classified.fieldErrors,
+    ...collectJsonShapeErrors(formValues, fields, options.t),
+    ...parseErrors,
+  };
 
   // Write schema errors to RHF
   for (const [path, message] of Object.entries(fieldErrors)) {
