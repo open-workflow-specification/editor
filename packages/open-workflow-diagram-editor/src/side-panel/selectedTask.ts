@@ -20,6 +20,7 @@ import { GraphNodeType } from "@openworkflowspec/sdk";
 import type { BaseNodeData } from "@/react-flow/nodes/Nodes";
 import { CATCH_CONTAINER_NODE_TYPE } from "@/core/schemaWalker";
 import { findTask } from "@/core/workflowEditing";
+import { getTaskTypeKey } from "@/core/taskTypes";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
 
 /**
@@ -36,6 +37,19 @@ export function resolveTaskId(node: RF.Node<BaseNodeData>): string {
     return node.parentId;
   }
   return node.id;
+}
+
+/**
+ * Resolves the effective form node type for the given node and task.
+ * Derives the type directly from the workflow task so the form and its fields update
+ * synchronously when the task type changes in the model, without waiting for diagram layout.
+ * Falls back to `node.type` when the task type cannot be determined.
+ */
+export function resolveFormNodeType(
+  node: RF.Node<BaseNodeData>,
+  task: Record<string, unknown> | undefined,
+): string | undefined {
+  return (task ? getTaskTypeKey(task) : undefined) ?? node.type;
 }
 
 /**

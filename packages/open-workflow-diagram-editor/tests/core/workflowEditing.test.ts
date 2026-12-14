@@ -595,6 +595,32 @@ describe("addTask", () => {
     expect(awaitForDevWork.awaitForDevWork.do[2]).toHaveProperty("notify");
   });
 
+  it("throws when afterTaskId names an inherited Object member that is not a task", () => {
+    expect(() => addTask(workflow, { extra: { set: { a: 1 } } }, "/do", "/do/toString")).toThrow(
+      "Task not found: /do/toString",
+    );
+  });
+
+  it("inserts after a task named after an inherited Object member", () => {
+    const wf = makeWorkflow({
+      document: { dsl: "1.0.3", namespace: "default", name: "add-proto", version: "0.1.0" },
+      do: [
+        { first: { set: { a: 1 } } },
+        { toString: { set: { b: 2 } } },
+        { last: { set: { c: 3 } } },
+      ],
+    });
+
+    const result = addTask(wf, { extra: { set: { d: 4 } } }, "/do", "/do/toString");
+
+    expect(result.do?.map((entry) => Object.keys(entry)[0])).toEqual([
+      "first",
+      "toString",
+      "extra",
+      "last",
+    ]);
+  });
+
   it("appends a task to a deeply nested task list (evaluateReview.do.closeIssue.do)", () => {
     const result = addTask(
       workflow,
@@ -658,6 +684,10 @@ describe("addTask", () => {
     ["/do/missing/do", undefined, "Invalid parent: /do/missing/do"],
     // parentId is an empty string (no segments)
     ["", undefined, "Invalid parent: "],
+    // parentId's list name is an inherited Object member, not an own property
+    ["/do/initialize/toString", undefined, "Invalid parent: /do/initialize/toString"],
+    // parentId passes through an inherited Object member, not an own property
+    ["/do/initialize/toString/do", undefined, "Invalid parent: /do/initialize/toString/do"],
   ])(
     "throws '%s' when parentId cannot be resolved to a valid task list",
     (parentId, _afterTaskId, expectedMessage) => {
@@ -774,8 +804,21 @@ describe("findTask", () => {
     expect(findTask(workflow, taskId)).toHaveProperty(key);
   });
 
+  it.each(["toString", "constructor", "hasOwnProperty", "valueOf"])(
+    "finds a task named after the inherited Object member %s",
+    (name) => {
+      const protoWorkflow = makeWorkflow({
+        document: { dsl: "1.0.3", namespace: "default", name: "find-proto", version: "0.1.0" },
+        do: [{ first: { set: { a: 1 } } }, { [name]: { set: { b: 2 } } }],
+      });
+
+      expect(findTask(protoWorkflow, `/do/${name}`)).toEqual({ set: { b: 2 } });
+    },
+  );
+
   it.each([
     ["a missing task", "/do/missing"],
+    ["an inherited Object member that is not a task", "/do/toString"],
     ["an empty id", ""],
     ["a single segment", "/do"],
     ["a path through a missing container", "/do/tryGetPet/finally/x"],

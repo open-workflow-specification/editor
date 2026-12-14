@@ -89,6 +89,16 @@ describe("NodeDetailsView", () => {
     expect(container.querySelector(".dec-sidebar-yaml-pre")?.textContent).not.toContain("stale");
   });
 
+  // The node's type is refreshed only after the diagram's layout; the model's task type is current.
+  it("builds the form from the model's task type, not the node's stale type", () => {
+    const model: Specification.Workflow = parseFixture(MANAGING_GITHUB_ISSUES_WORKFLOW);
+    const stale: RF.Node<BaseNodeData> = { ...nodeAt(model, "/do/initialize"), type: "call" };
+
+    renderWithProviders(<NodeDetailsView node={stale} />, { model, isReadOnly: false });
+
+    expect(screen.getAllByRole("textbox", { name: "Entry key" }).length).toBeGreaterThan(0);
+  });
+
   it("renders the no-details hint when the node has no task", () => {
     const node = makeNode({ label: "start" }, "start");
 

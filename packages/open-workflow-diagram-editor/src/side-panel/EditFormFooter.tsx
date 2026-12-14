@@ -36,7 +36,7 @@ import type { Specification } from "@openworkflowspec/sdk";
 import { readSentinels } from "@/side-panel/forms/sentinels";
 import { buildTaskFromDraft } from "./forms/draft";
 import { useAddedFields } from "./forms/addedFields";
-import { resolveTaskId, useSelectedTask } from "./selectedTask";
+import { resolveFormNodeType, resolveTaskId, useSelectedTask } from "./selectedTask";
 
 /* How long the applied message stays in footer */
 const APPLIED_MESSAGE_MS = 2400;
@@ -95,13 +95,13 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
     [],
   );
 
-  const nodeType = node.type ?? "";
+  const task = useSelectedTask(node);
+  const taskId = resolveTaskId(node);
+  const nodeType = resolveFormNodeType(node, task) ?? "";
   const allFields = React.useMemo(
     () => (nodeType ? getFormFieldsForNodeType(nodeType, contentFormat) : []),
     [nodeType, contentFormat],
   );
-  const task = useSelectedTask(node);
-  const taskId = resolveTaskId(node);
   const showApplied = appliedNodeId === node.id;
 
   // Guard conditions that permanently prevent display

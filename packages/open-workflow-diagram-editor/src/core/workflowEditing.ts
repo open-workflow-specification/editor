@@ -80,7 +80,7 @@ function isTaskList(value: unknown): value is Specification.TaskList {
  * @returns The task entry containing that task name; otherwise `undefined`.
  */
 function findTaskEntry(taskList: Specification.TaskList, taskName: string): TaskEntry | undefined {
-  return taskList.find((entry) => taskName in entry) as TaskEntry | undefined;
+  return taskList.find((entry) => Object.hasOwn(entry, taskName)) as TaskEntry | undefined;
 }
 
 /**
@@ -349,7 +349,7 @@ function traversePathTo(
         reachedViaTaskList = true;
         continue;
       }
-    } else if (current && typeof current === "object" && segment in current) {
+    } else if (current && typeof current === "object" && Object.hasOwn(current, segment)) {
       current = (current as Record<string, unknown>)[segment];
       reachedViaTaskList = false;
       continue;
@@ -463,7 +463,7 @@ function resolveParentTaskList(
     throwInvalidParent(parentId);
   }
 
-  if (!node || typeof node !== "object" || !(listName in node)) {
+  if (!node || typeof node !== "object" || !Object.hasOwn(node, listName)) {
     throwInvalidParent(parentId);
   }
 
@@ -677,7 +677,7 @@ export function addTask(
       throw new Error(`afterTaskId "${afterTaskId}" does not belong to parent "${parentId}"`);
     }
 
-    const afterIndex = container.findIndex((entry) => afterTaskName in entry);
+    const afterIndex = container.findIndex((entry) => Object.hasOwn(entry, afterTaskName));
 
     if (afterIndex === -1) {
       throwTaskNotFound(afterTaskId);

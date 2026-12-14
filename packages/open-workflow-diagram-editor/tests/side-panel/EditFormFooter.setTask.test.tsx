@@ -14,9 +14,15 @@
  * limitations under the License.
  */
 
-import { fireEvent, screen } from "@testing-library/react";
+import * as React from "react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
-import { panel, parseFixture, renderTaskPanel } from "../test-utils";
+import type { Specification } from "@openworkflowspec/sdk";
+import { EditFormFooter } from "../../src/side-panel/EditFormFooter";
+import { TaskForm } from "../../src/side-panel/forms/TaskForm";
+import { nodeAt, panel, parseFixture, renderTaskPanel } from "../test-utils";
+import { renderWithProviders } from "../test-utils/render-helpers";
 
 vi.mock("../../src/side-panel/forms/ui/combobox", async () => {
   const { createComboboxStub } = await import("../test-utils/combobox-stub");
@@ -96,6 +102,34 @@ describe("set task", () => {
       await p.user.click(panel.apply());
       expect(p.committedTask()).toEqual({ set: { user: committed, keep: 1 } });
     });
+  });
+
+  // The node's type is refreshed only after the diagram's layout; the model's task type is current.
+  it("commits through the model's task type when the node's type is stale", async () => {
+    const model = setWorkflow({ a: 1 });
+    const node = nodeAt(model, TASK_ID);
+    const commitWorkflow = vi.fn();
+    renderWithProviders(
+      <>
+        <TaskForm
+          nodeType="set"
+          task={node.data.task!}
+          nodeId={TASK_ID}
+          taskReference={node.data.taskReference}
+        />
+        <EditFormFooter node={{ ...node, type: "call" }} />
+      </>,
+      { isReadOnly: false, contentFormat: "yaml", model, commitWorkflow },
+    );
+    const user = userEvent.setup();
+    await act(async () => {});
+
+    await user.clear(valueInputs()[0]!);
+    await user.type(valueInputs()[0]!, "2");
+    await user.click(panel.apply());
+
+    const committed = nodeAt(commitWorkflow.mock.lastCall![0] as Specification.Workflow, TASK_ID);
+    expect(committed.data.task).toEqual({ set: { a: 2 } });
   });
 
   it("commits an empty map when switched from a string, so the schema reports it", async () => {

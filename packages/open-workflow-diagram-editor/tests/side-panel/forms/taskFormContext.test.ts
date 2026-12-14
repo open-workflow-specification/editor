@@ -758,10 +758,18 @@ describe("computeSentinelDefaults with a live selection made against older data"
   // the applied task has a definition: the data decides, not the stale selection.
   it.each([
     ["a definition under the reference option", { when: "${ .retryable }" }, REFERENCE, DEFINITION],
+    [
+      "a definition holding only a backoff key under the reference option",
+      { backoff: { exponential: {} } },
+      REFERENCE,
+      DEFINITION,
+    ],
     ["a reference under the definition option", "default", DEFINITION, REFERENCE],
     // An empty value still has a type: a string fits the reference, an object the definition
     ["an empty string under the definition option", "", DEFINITION, REFERENCE],
     ["an empty object under the reference option", {}, REFERENCE, DEFINITION],
+    // A value no option matches opens on the first option, as when the task is loaded
+    ["a value no option matches under the reference option", 42, REFERENCE, DEFINITION],
   ])("takes the option the task's value matches for %s", (_label, retry, live, expected) => {
     expect(retryLabel(retry, { "catch.retry": live })).toBe(expected);
   });
@@ -771,7 +779,6 @@ describe("computeSentinelDefaults with a live selection made against older data"
     ["holds no value", undefined, DEFINITION],
     ["is null", null, DEFINITION],
     ["matches the live option", "default", REFERENCE],
-    ["matches no option", 42, DEFINITION],
   ])("keeps the live option when the task's value %s", (_label, retry, live) => {
     expect(retryLabel(retry, { "catch.retry": live })).toBe(live);
   });
@@ -779,6 +786,30 @@ describe("computeSentinelDefaults with a live selection made against older data"
   it("follows the data when there is no live selection", () => {
     expect(retryLabel({ when: "${ .retryable }" }, {})).toBe(DEFINITION);
     expect(retryLabel("default", { "catch.retry": "" })).toBe(REFERENCE);
+  });
+});
+
+describe("computeSentinelDefaults with an option chosen by its presence key alone", () => {
+  const runFields = getFormFieldsForNodeType("run");
+  const runLabel = (run: unknown, live: Record<string, string>): string =>
+    (computeSentinelDefaults(runFields, { run }, live).run as Record<string, string>)[
+      SENTINEL_SELF_KEY
+    ]!;
+
+  it.each([
+    ["Run Container", { container: {} }, "Run Shell", "Run Container"],
+    ["Run Shell", { shell: {} }, "Run Container", "Run Shell"],
+  ])(
+    "takes the %s option when the task holds only its empty key",
+    (_label, run, live, expected) => {
+      expect(runLabel(run, { run: live })).toBe(expected);
+    },
+  );
+
+  // `run: {}` holds no option's key (Apply writes the chosen one, `shell: {}`): like a task
+  // loaded with it, it opens on the first option.
+  it("opens an empty run on the first option", () => {
+    expect(runLabel({}, { run: "Run Shell" })).toBe("Run Container");
   });
 });
 

@@ -25,7 +25,7 @@ import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
 import { getNodeErrors, type ValidationError } from "@/core";
 import { ErrorSection, type ErrorItem } from "./ErrorsSection";
 import { useTaskValidation } from "./forms/validation";
-import { useSelectedTask } from "./selectedTask";
+import { resolveFormNodeType, useSelectedTask } from "./selectedTask";
 
 type NodeDetailsViewProps = {
   node: RF.Node<BaseNodeData>;
@@ -49,6 +49,7 @@ export function NodeDetailsView({ node }: NodeDetailsViewProps) {
   const { taskValidation } = useTaskValidation();
   const task = useSelectedTask(node);
   const taskReference = resolveTaskReference(node, nodes);
+  const formNodeType = resolveFormNodeType(node, task);
 
   /* Layout-only nodes (entry/exit/start/end) have no taskReference. Only read-only mode lists them all */
   const nodeErrors: ValidationError[] =
@@ -63,7 +64,7 @@ export function NodeDetailsView({ node }: NodeDetailsViewProps) {
   );
   const errorItems: ErrorItem[] = isReadOnly ? readOnlyErrorItems : unplacedErrorItems;
 
-  const hasTask = task !== undefined && node.type !== undefined;
+  const hasTask = task !== undefined && formNodeType !== undefined;
 
   if (errorItems.length === 0 && !hasTask) {
     return <p className="dec-sidebar-hint-text">{t("sidebar.noDetails")}</p>;
@@ -84,9 +85,9 @@ export function NodeDetailsView({ node }: NodeDetailsViewProps) {
     <div data-testid="node-details">
       <ErrorSection items={errorItems} />
 
-      {hasTask && node.type !== undefined ? (
+      {hasTask && formNodeType !== undefined ? (
         <TaskForm
-          nodeType={node.type}
+          nodeType={formNodeType}
           task={task}
           nodeId={node.id}
           taskReference={taskReference}

@@ -26,7 +26,11 @@ import { findTask } from "../../src/core/workflowEditing";
 import { buildDiagramElements } from "../../src/react-flow/diagram/diagramBuilder";
 import type { BaseNodeData } from "../../src/react-flow/nodes/Nodes";
 import { DiagramEditorContext } from "../../src/store/DiagramEditorContext";
-import { resolveTaskId, useSelectedTask } from "../../src/side-panel/selectedTask";
+import {
+  resolveFormNodeType,
+  resolveTaskId,
+  useSelectedTask,
+} from "../../src/side-panel/selectedTask";
 import { createMockContextValue } from "../test-utils/render-helpers";
 import { nodeAt, parseFixture } from "../test-utils";
 
@@ -113,5 +117,24 @@ describe("useSelectedTask", () => {
   it("returns undefined for a node without a task", () => {
     const target: RF.Node<BaseNodeData> = { ...node, data: { ...node.data, task: undefined } };
     expect(render(target, TRY_CATCH_WORKFLOW)).toBeUndefined();
+  });
+});
+
+describe("resolveFormNodeType", () => {
+  const createNode = (type: string | undefined): RF.Node<BaseNodeData> => ({
+    id: "/do/step1",
+    ...(type === undefined ? {} : { type }),
+    position: { x: 0, y: 0 },
+    data: { label: "step1" },
+  });
+
+  it.each([
+    ["derives the type from the task when present", "call", { set: { foo: "bar" } }, "set"],
+    ["resolves the try type on a catch container node", "catch-container", { try: {} }, "try"],
+    ["falls back to node.type when the task is undefined", "call", undefined, "call"],
+    ["falls back to node.type when the task has no type key", "call", { other: 1 }, "call"],
+    ["returns undefined when neither task nor node has a type", undefined, undefined, undefined],
+  ])("%s", (_label, nodeType, task, expected) => {
+    expect(resolveFormNodeType(createNode(nodeType), task)).toBe(expected);
   });
 });
