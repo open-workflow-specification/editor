@@ -19,7 +19,8 @@ import { expect, test } from "@playwright/test";
 const storyUrl = "/iframe.html?id=diagram-editor--component";
 
 test("workflow and node selections show the matching side-panel details", async ({ page }) => {
-  await page.goto(storyUrl);
+  // Read-only: the node's values are text there, not form inputs.
+  await page.goto("/iframe.html?id=diagram-editor--read-only");
 
   const sidebar = page.locator('[data-slot="sidebar"]');
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");

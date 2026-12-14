@@ -17,18 +17,16 @@
 import { test, expect } from "@playwright/test";
 import { waitForDiagram } from "./helpers";
 
-const STORY_URL = "/iframe.html?id=diagram-editor--component";
-
 /*
  * Nodes are never connected or dragged by hand, so their connection handles must not show in
  * either mode. They stay in the DOM because edges anchor to their positions: only hidden.
  */
-for (const { mode, args, readOnly } of [
-  { mode: "read-only", args: "", readOnly: true },
-  { mode: "edit", args: "&args=isReadOnly:false", readOnly: false },
+for (const { mode, story, readOnly } of [
+  { mode: "read-only", story: "diagram-editor--read-only", readOnly: true },
+  { mode: "edit", story: "diagram-editor--component", readOnly: false },
 ]) {
   test(`node handles are hidden in ${mode} mode`, async ({ page }) => {
-    await page.goto(`${STORY_URL}${args}`);
+    await page.goto(`/iframe.html?id=${story}`);
     await waitForDiagram(page);
 
     // The story runs in the intended mode (the diagram is marked only when read-only).

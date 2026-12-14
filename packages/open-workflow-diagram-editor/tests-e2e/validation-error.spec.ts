@@ -44,7 +44,9 @@ test("a workflow-level error is reachable through the side-panel trigger badge",
 });
 
 test("a nested task's error marks the child node, not its container", async ({ page }) => {
-  await page.goto("/iframe.html?id=features-validation-errors--nested-node-error");
+  await page.goto(
+    "/iframe.html?id=features-validation-errors--nested-node-error&args=isReadOnly:true",
+  );
 
   const childNode = page.getByTestId("call-node-/do/processItems/do/chargePayment");
   await expect(childNode).toBeVisible();

@@ -22,7 +22,7 @@ import { waitForDiagram, waitForSidebar } from "./helpers";
  * down. The error must not appear before the click is over, or the click misses its target.
  */
 test("a field added right after leaving an invalid field is added", async ({ page }) => {
-  await page.goto("/iframe.html?id=examples-workflows--emit&args=isReadOnly:false");
+  await page.goto("/iframe.html?id=examples-workflows--emit");
   await waitForDiagram(page);
   await page.getByTestId("rf__node-/do/emitEvent").click();
   await waitForSidebar(page);
