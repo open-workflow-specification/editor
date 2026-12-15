@@ -20,7 +20,7 @@ A lightweight internationalization (i18n) package for React applications, provid
 
 ## Overview
 
-This package provides a minimal i18n solution built on React Context, designed for use in the Open Workflow Diagram Editor and other React applications.
+This package provides a minimal i18n solution built on React Context, designed for use in the Open Workflow Diagram Editor and other React applications. Locale detection is an explicit helper; `I18nProvider` uses the locale passed to it and does not detect one automatically.
 
 ## Features
 
@@ -86,13 +86,7 @@ import { dictionaries } from "./i18n/locales";
 
 const supportedLocales = Object.keys(dictionaries) as Array<keyof typeof dictionaries>;
 
-// Auto-detect with fallback to "en"
-const locale = detectLocale(supportedLocales);
-
-// Or specify manually
-const locale = "fr";
-
-// Or combine both approaches
+// Use an explicit locale when provided; otherwise detect it.
 const locale = props.locale ?? detectLocale(supportedLocales, "en");
 ```
 

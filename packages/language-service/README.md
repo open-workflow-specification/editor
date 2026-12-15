@@ -37,7 +37,8 @@ src/
 
 Creates the default set of Volar `LanguageServicePlugin`s for Open Workflow JSON support.
 
-It combines the schema, completion, and CodeLens plugins provided by this package.
+It combines schema, Open Workflow-specific completion and CodeLens plugins, and
+SDK validation for JSON documents.
 
 ```ts
 import { createJsonLanguageServicePlugins } from "@openworkflowspec/language-service";
@@ -80,6 +81,22 @@ Creates the Open Workflow-specific YAML completion plugin.
 ### `createYamlCodeLensesPlugin()`
 
 Creates the Open Workflow YAML CodeLens plugin.
+
+### `createSdkValidationPlugin(language)`
+
+Creates the Open Workflow SDK validation plugin for `"json"` or `"yaml"`.
+The default JSON and YAML plugin arrays include it. Consumers assembling a
+custom plugin list should include this plugin if they want SDK validation.
+
+## Building a language service
+
+The package exports Volar's `createLanguageService` function and related types
+alongside the Open Workflow plugins. A host supplies its Volar environment,
+documents, and plugin list.
+
+See the [Volar language service API](https://volarjs.dev/) for the environment
+and document lifecycle required by a host. The Text Editor package includes
+the Monaco integration and worker setup for browser applications.
 
 ## Development
 
