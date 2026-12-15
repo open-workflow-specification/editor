@@ -29,6 +29,8 @@ This directory contains Storybook stories and documentation.
 
 ## Running Storybook
 
+From the repository root, start the diagram editor's Storybook with:
+
 ```bash
 pnpm start
 ```

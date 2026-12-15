@@ -22,7 +22,7 @@ import "./Welcome.css";
 
 # Welcome to the OWS Editor
 
-The **Open Workflow Specification Editor** brings text and diagram editing together in one embeddable React component. Edit a workflow as JSON or YAML and see the diagram update alongside it; diagram edits are synchronized back to the text editor.
+The **Open Workflow Specification Editor** brings text and diagram views together in one embeddable React component. Edit a workflow as JSON or YAML and see the diagram update alongside it; the diagram pane is currently read-only.
 
 ## Get started
 
@@ -123,7 +123,7 @@ function WorkflowEditor() {
   <PropCard
     name="onContentChange"
     type="(content: string) => void"
-    description="Called when either editor changes the workflow content."
+    description="Called when the text editor changes the workflow content."
   />
   <PropCard
     name="onSplitChange"

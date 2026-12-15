@@ -38,6 +38,20 @@ import {
 - `ColorMode` is `"light" | "dark" | "system"`.
 - `ResolvedColorMode` is `"light" | "dark"`.
 - `useResolvedColorMode(mode)` resolves `"system"` using the browser's
-  `prefers-color-scheme` setting and keeps the result in sync with changes.
+  `prefers-color-scheme` setting and keeps the result in sync with changes. In
+  server rendering or browsers without `matchMedia`, the system mode resolves
+  to light.
 - `EDITOR_PALETTE` contains the shared editor color tokens; `EditorPalette`
   describes its type.
+
+```tsx
+import { useResolvedColorMode, type ColorMode } from "@openworkflowspec/core";
+
+function Surface({ mode }: { mode: ColorMode }) {
+  const resolvedMode = useResolvedColorMode(mode);
+  return <div data-theme={resolvedMode}>Editor content</div>;
+}
+```
+
+`EDITOR_PALETTE.light` and `EDITOR_PALETTE.dark` provide the corresponding
+surface, border, text, line-number, and indentation-guide colors.

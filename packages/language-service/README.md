@@ -87,6 +87,10 @@ Creates the Open Workflow YAML CodeLens plugin.
 Creates the Open Workflow SDK validation plugin for `"json"` or `"yaml"`.
 The default JSON and YAML plugin arrays include it. Consumers assembling a
 custom plugin list should include this plugin if they want SDK validation.
+It reports SDK lifecycle-hook errors (such as duplicate task names and
+unsupported DSL versions) that are not covered by schema validation. The SDK
+validator stops at its first hook failure, so this plugin reports at most one
+such failure at a time and only after the document passes schema validation.
 
 ## Building a language service
 

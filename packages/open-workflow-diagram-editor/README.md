@@ -32,6 +32,8 @@ npm install react@^19 react-dom@^19
 
 The editor fills its parent, so the parent element must have a non-zero height.
 Import the package stylesheet once in the host application as shown below.
+The bundled UI currently has English translations; pass `locale="en"` for the
+supported UI locale.
 
 ## Non-React Usage
 
@@ -97,6 +99,11 @@ hosts that provide their own editing controls. The `canUndo` and `canRedo`
 values are plain values; read them again after an operation or content change
 to refresh host controls. `getContent()` returns the current content in the
 format of the most recently loaded valid workflow.
+
+`onContentChange` fires for edits, undo, and redo, but not for initial content
+or content supplied by updating the `content` prop. Invalid input behavior is
+controlled by `parseErrorDisplay`; choose `"last-valid"` when another part of
+the host UI already presents the input error.
 
 ## Development
 

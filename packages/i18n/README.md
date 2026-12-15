@@ -25,7 +25,7 @@ This package provides a minimal i18n solution built on React Context, designed f
 ## Features
 
 - **React Context-based**: Simple provider/hook pattern
-- **Automatic locale detection**: Uses browser language preferences
+- **Locale detection helper**: Matches browser language preferences against supported locales
 - **Type-safe**: Built with TypeScript
 - **Lightweight**: No heavy dependencies
 - **Fallback support**: Returns keys when translations are missing
@@ -78,13 +78,13 @@ export const dictionaries = {
 
 ### 2. Detect or specify locale
 
-Choose the user's locale either manually or through automatic detection:
+Choose the user's locale explicitly or detect a supported base language code:
 
 ```ts
 import { detectLocale } from "@openworkflowspec/i18n";
 import { dictionaries } from "./i18n/locales";
 
-const supportedLocales = Object.keys(dictionaries) as Array<keyof typeof dictionaries>;
+const supportedLocales = Object.keys(dictionaries);
 
 // Use an explicit locale when provided; otherwise detect it.
 const locale = props.locale ?? detectLocale(supportedLocales, "en");
@@ -93,7 +93,7 @@ const locale = props.locale ?? detectLocale(supportedLocales, "en");
 **`detectLocale()` behavior**:
 
 - Uses `navigator.languages` and `navigator.language` to detect user preferences
-- Normalizes locales to their base language code (e.g., `"en-US"` → `"en"`)
+- Matches each preference's base language code (e.g., `"en-US"` → `"en"`); use base codes such as `"en"` in `supportedLocales`
 - Returns the `fallback` parameter (default: `"en"`) if no match found
 - Returns `fallback` in non-browser environments (SSR-safe)
 
@@ -134,7 +134,9 @@ function MyComponent() {
 }
 ```
 
-**Translation fallback**: If a key is missing, `t()` returns the key itself:
+**Translation fallback**: `I18nProvider` uses the exact `locale` provided; it
+does not detect or normalize locales. If the locale or key has no matching
+dictionary entry, `t()` returns the key itself:
 
 ```ts
 t("unknown_key"); // Returns: "unknown_key"
