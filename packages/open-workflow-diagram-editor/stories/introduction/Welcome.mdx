@@ -36,15 +36,29 @@ The editor is built with flexibility in mind, designed to work seamlessly in dif
 
 ## Getting Started
 
-Explore the **Examples** section in the sidebar to see the editor in action with various workflow patterns. Each example demonstrates different capabilities of the Open Workflow Specification, from simple sequential flows to complex parallel execution and event-driven patterns.
+Start with **Features / Diagram-Editor** for a representative workflow.
+Browse **Examples / Workflows** for read-only specification examples,
+**Use Cases / Workflows** for larger scenarios, and **Nested Editing / Workflows**
+for focused examples of editing nested task data. In editable stories, select a
+task to inspect its details and try the side panel actions. Use the Storybook
+Color Mode toolbar to compare light, dark, and system themes.
 
 ## Key Features
 
 - **React Flow powered**: Built on top of React Flow for smooth, performant diagram interactions
 - **TypeScript SDK integration**: Leverages the official TypeScript SDK for accurate workflow parsing
-- **Internationalization**: Supports multiple languages (English only for now)
+- **Internationalization**: The interface currently ships with English strings
 - **Embeddable**: Strict separation between core logic and platform APIs makes it easy to integrate
-- **Accessible**: Built with accessibility standards in mind
+- **Accessible**: Keyboard navigation and accessible labels are included; the
+  Storybook Accessibility panel can surface issues in each example
+
+## Embedding the component
+
+Install `@openworkflowspec/diagram-editor` and React 19, import
+`@openworkflowspec/diagram-editor/styles.css`, and give the editor's parent a
+non-zero height. The editor takes a YAML or JSON string in its `content` prop.
+Set `isReadOnly` and `locale` explicitly. See the package README for the full
+prop reference, parse-error behavior, and the `DiagramEditorRef` API.
 
 ## Relevant Resources
 

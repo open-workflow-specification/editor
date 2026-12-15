@@ -31,22 +31,52 @@ It is powered by [Monaco Editor](https://github.com/microsoft/monaco-editor) and
 
 ## Get started
 
-Explore the stories in the **Features** section to see the editor in action.
+Explore **Features / Text-Editor** for JSON, YAML, read-only, empty, and
+schema-invalid examples. Use the Color Mode toolbar to compare themes. The
+invalid workflow example is valid JSON syntax but does not satisfy the Open
+Workflow definition, so it demonstrates language-service diagnostics rather
+than a parser error.
 
-The editor fills its parent container, which must have a non-zero height:
+The editor fills its parent container, which must have a non-zero height. With
+Vite, configure both Monaco's built-in editor worker and the separate Open
+Workflow language-service worker:
 
 ```tsx
+import { useState } from "react";
 import { TextEditor } from "@openworkflowspec/text-editor";
+import EditorWorker from "@openworkflowspec/text-editor/editor-worker?worker";
 import LanguageServiceWorker from "@openworkflowspec/text-editor/worker?worker";
+import "@openworkflowspec/text-editor/styles.css";
 
-<div style={{ height: "400px" }}>
-  <TextEditor
-    content={content}
-    language="yaml"
-    createLanguageServiceWorker={() => new LanguageServiceWorker()}
-    onContentChange={setContent}
-  />
-</div>
+Object.assign(self, {
+  MonacoEnvironment: {
+    getWorker(_workerId: string, label: string) {
+      if (label === "editorWorkerService") return new EditorWorker();
+      throw new Error(`Unexpected Monaco worker: ${label}`);
+    },
+  },
+});
+
+function App() {
+  const [content, setContent] = useState('{"document": {}, "do": []}');
+  return (
+    <div style={{ height: 400 }}>
+      <TextEditor
+        content={content}
+        language="json"
+        createLanguageServiceWorker={() => new LanguageServiceWorker()}
+        onContentChange={setContent}
+      />
+    </div>
+  );
+}
 ```
+
+The two workers serve different purposes: `editor-worker` is Monaco's built-in
+worker, while `worker` provides Open Workflow language features. Configure the
+equivalent worker loading for other bundlers. Each mounted editor owns and
+disposes its language-service worker. Changing `language` recreates the Monaco
+model and worker, so undo history, cursor, and scroll position reset. See the
+package README for the full setup and prop reference.
 
 For more information, visit the [GitHub repository](https://github.com/open-workflow-specification/editor).

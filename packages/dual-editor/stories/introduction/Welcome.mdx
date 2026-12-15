@@ -26,7 +26,12 @@ The **Open Workflow Specification Editor** brings text and diagram editing toget
 
 ## Get started
 
-Install `@openworkflowspec/dual-editor` and its workspace dependencies, then provide workflow content and a language service worker. The component fills its parent, so give the parent a definite height.
+Install `@openworkflowspec/dual-editor` in a React 19 application, then provide
+workflow content and a language-service worker. Import the package stylesheet
+and configure Monaco's built-in editor worker in the host application. The
+component fills its parent, so give the parent a definite height. The
+Text Editor's [Monaco worker setup](https://github.com/open-workflow-specification/editor/blob/main/packages/text-editor/README.md#monaco-editor-worker)
+documents the Vite configuration.
 
 ```tsx
 import { useState } from "react";
@@ -69,6 +74,11 @@ function WorkflowEditor() {
     type="string"
     required
     description="Workflow definition as JSON or YAML."
+  />
+  <PropCard
+    name="contentResetKey"
+    type="number"
+    description="Change this key when the host must force new content into both panes and discard pending text edits."
   />
   <PropCard
     name="createLanguageServiceWorker"
@@ -122,6 +132,22 @@ function WorkflowEditor() {
   />
 </div>
 
-Use the **Features** section to explore JSON, YAML, read-only, empty, and invalid workflow examples.
+## Synchronization and interaction
+
+Text changes update the diagram and call `onContentChange` after a 500 ms
+pause in typing. During incomplete or invalid text, the diagram keeps its last
+valid view while the text editor shows diagnostics. Diagram editing is
+currently read-only; edits originate in the text pane. Changing the external
+`content` prop to an already-reported value is treated as the normal controlled
+component echo. Increment `contentResetKey` when the host needs to explicitly
+replace both panes and cancel pending text edits.
+
+Drag the divider to resize the panes. Keyboard users can focus it and use the
+arrow keys, `Home`, and `End`; hold Shift for larger steps. On narrow screens
+the panes stack and the divider adjusts their heights.
+
+Use the **Features** section to explore JSON, YAML, read-only, empty, and
+schema-invalid workflow examples. The Storybook stories configure Monaco
+workers for the preview environment; applications must configure their own.
 
 For more information, visit the [GitHub repository](https://github.com/open-workflow-specification/editor).
