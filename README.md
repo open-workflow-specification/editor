@@ -66,7 +66,8 @@ pnpm run build:prod
 
 ### Running Storybook
 
-Storybook provides an interactive development environment for the diagram editor:
+Storybook provides interactive documentation and examples for the editors. Start
+the Storybook for a package from the repository root:
 
 ```bash
 cd packages/open-workflow-diagram-editor
@@ -123,7 +124,11 @@ editor/
 ├── .husky/                     # Git hooks (commit-msg for DCO, pre-commit for linting)
 ├── adr/                        # Architecture Decision Records
 ├── packages/                   # Monorepo workspace packages
-│   ├── open-workflow-diagram-editor/  # Main diagram editor component
+│   ├── open-workflow-diagram-editor/  # Visual diagram editor
+│   ├── dual-editor/            # Combined text and diagram editors
+│   ├── text-editor/            # Monaco-based workflow editor
+│   ├── language-service/       # Volar language features
+│   ├── core/                   # Shared editor types and utilities
 │   └── i18n/                   # Internationalization utilities
 ├── .changeset/                 # Changesets for version management
 ├── .oxfmtrc.json               # Formatter config (oxfmt)
@@ -139,7 +144,7 @@ editor/
 
 ### [@openworkflowspec/diagram-editor](./packages/open-workflow-diagram-editor)
 
-The main visual diagram editor component built with:
+The visual workflow editor component built with:
 
 - **TypeScript** (strict mode)
 - **React**
@@ -148,6 +153,25 @@ The main visual diagram editor component built with:
 - **[shadcn/ui](https://ui.shadcn.com/)** for UI primitives (with `dec:` Tailwind prefix)
 - **[Storybook](https://storybook.js.org/)** for component development
 - **[Vitest](https://vitest.dev/)** and **[Playwright](https://playwright.dev/)** for testing
+
+### [@openworkflowspec/text-editor](./packages/text-editor)
+
+Monaco-based JSON/YAML editor with Open Workflow completions, diagnostics, and
+CodeLens support. See its README for the required Monaco and language-service
+worker setup.
+
+### [@openworkflowspec/dual-editor](./packages/dual-editor)
+
+Combines the text and diagram editors in a resizable, synchronized view.
+
+### [@openworkflowspec/language-service](./packages/language-service)
+
+Volar plugins providing Open Workflow schema support, completions, CodeLenses,
+and SDK validation for JSON and YAML.
+
+### [@openworkflowspec/core](./packages/core)
+
+Shared color-mode utilities, color types, and editor palette.
 
 ### [@openworkflowspec/i18n](./packages/i18n)
 

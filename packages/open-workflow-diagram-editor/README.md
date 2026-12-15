@@ -30,6 +30,11 @@ This package requires React 19 in the consuming application:
 npm install react@^19 react-dom@^19
 ```
 
+The editor fills its parent, so the parent element must have a non-zero height.
+Import the package stylesheet once in the host application as shown below.
+The bundled UI currently has English translations; pass `locale="en"` for the
+supported UI locale.
+
 ## Non-React Usage
 
 If your application doesn't use React, you can embed the editor as a Web Component.
@@ -83,9 +88,23 @@ function App() {
 | `content`           | `string`                        | Yes      | -          | Open Workflow specification in YAML or JSON format                                                                                                                                                                                                                                                                                          |
 | `isReadOnly`        | `boolean`                       | Yes      | -          | Enable read-only mode to prevent editing                                                                                                                                                                                                                                                                                                    |
 | `locale`            | `string`                        | Yes      | -          | Language locale for the editor UI                                                                                                                                                                                                                                                                                                           |
+| `language`          | `'json' \| 'yaml'`              | No       | Detected   | Serialization format to use instead of detecting it from `content`.                                                                                                                                                                                                                                                                         |
 | `colorMode`         | `'light' \| 'dark' \| 'system'` | No       | `'system'` | Color theme for the editor                                                                                                                                                                                                                                                                                                                  |
 | `onContentChange`   | `(content: string) => void`     | No       | -          | Called when an in-editor edit, undo, or redo changes the workflow.                                                                                                                                                                                                                                                                          |
 | `parseErrorDisplay` | `'page' \| 'last-valid'`        | No       | `'page'`   | What to show when `content` cannot be parsed or drawn. `'page'` replaces the diagram with an error page. `'last-valid'` keeps the last valid diagram with a notice that it is out of date, and disables undo/redo until the content is valid again; use it when the host already shows the error, e.g. in a text editor beside the diagram. |
+
+`DiagramEditor` also accepts a `ref` typed as `DiagramEditorRef`. It exposes
+`undo()`, `redo()`, `canUndo`, `canRedo`, `getContent()`, and `setContent()` for
+hosts that provide their own editing controls. The `canUndo` and `canRedo`
+values are plain values; read them again after an operation or content change
+to refresh host controls. `getContent()` serializes the current workflow using
+`language` when supplied; otherwise it uses the initial `content` format,
+updated by successful `setContent()` calls but not by `content` prop changes.
+
+`onContentChange` fires for edits, undo, and redo, but not for initial content
+or content supplied by updating the `content` prop. Invalid input behavior is
+controlled by `parseErrorDisplay`; choose `"last-valid"` when another part of
+the host UI already presents the input error.
 
 ## Development
 

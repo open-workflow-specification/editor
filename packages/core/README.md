@@ -16,8 +16,42 @@
 
 # @openworkflowspec/core
 
-Shared package for the Open Workflow Editor monorepo.
+Shared React utilities and types used by the Open Workflow Editor packages.
 
 ## Overview
 
-This package contains the code shared by the Open Workflow Diagram Editor, Text Editor, and Dual Editor.
+The package currently exposes color mode types, a hook for resolving the active
+color mode, and the editor color palette. It is a support package for the other
+editor packages rather than a workflow parsing or rendering API.
+
+## Exports
+
+```ts
+import {
+  EDITOR_PALETTE,
+  useResolvedColorMode,
+  type ColorMode,
+  type ResolvedColorMode,
+} from "@openworkflowspec/core";
+```
+
+- `ColorMode` is `"light" | "dark" | "system"`.
+- `ResolvedColorMode` is `"light" | "dark"`.
+- `useResolvedColorMode(mode)` resolves `"system"` using the browser's
+  `prefers-color-scheme` setting and keeps the result in sync with changes. In
+  server rendering or browsers without `matchMedia`, the system mode resolves
+  to light.
+- `EDITOR_PALETTE` contains the shared editor color tokens; `EditorPalette`
+  describes its type.
+
+```tsx
+import { useResolvedColorMode, type ColorMode } from "@openworkflowspec/core";
+
+function Surface({ mode }: { mode: ColorMode }) {
+  const resolvedMode = useResolvedColorMode(mode);
+  return <div data-theme={resolvedMode}>Editor content</div>;
+}
+```
+
+`EDITOR_PALETTE.light` and `EDITOR_PALETTE.dark` provide the corresponding
+surface, border, text, line-number, and indentation-guide colors.

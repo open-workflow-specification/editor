@@ -242,7 +242,10 @@ export const DualEditor = ({
         <DiagramEditor
           content={diagramContent}
           language={language}
-          isReadOnly={isReadOnly}
+          // TEMPORARY: the diagram stays read-only, so changes only flow text → diagram.
+          // Remove when two-way sync between the text and the diagram is done; then
+          // pass `isReadOnly` again.
+          isReadOnly
           locale={locale}
           colorMode={colorMode}
           // The text editor beside it already marks syntax errors, so a half-typed
