@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import Ajv2020, { type ErrorObject, type ValidateFunction } from "ajv/dist/2020";
+import Ajv2020, { type AnySchema, type ErrorObject, type ValidateFunction } from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import {
   findNestedGroups,
@@ -59,6 +59,31 @@ function getAjvInstance(): Ajv2020 {
 }
 
 const _validatorCache = new Map<string, ValidateFunction>();
+const _subschemaValidatorCache = new WeakMap<object, ValidateFunction>();
+
+interface ValidatorCache<K> {
+  get(key: K): ValidateFunction | undefined;
+  set(key: K, validate: ValidateFunction): unknown;
+}
+
+/** Compiles `schema` into `cache` under `key`; logs and returns undefined if it can't compile. */
+function compileAndCache<K>(
+  cache: ValidatorCache<K>,
+  key: K,
+  schema: AnySchema,
+): ValidateFunction | undefined {
+  try {
+    const validate: ValidateFunction = getAjvInstance().compile(schema);
+    cache.set(key, validate);
+    return validate;
+  } catch (error: unknown) {
+    console.error(
+      "A schema validator could not be compiled:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return undefined;
+  }
+}
 
 /**
  * Returns a compiled, cached Ajv validator for the given task definition or node type.
@@ -67,19 +92,17 @@ const _validatorCache = new Map<string, ValidateFunction>();
  * @returns ValidateFunction or undefined if no schema exists
  */
 export function getTaskSchemaValidator(nodeType: string): ValidateFunction | undefined {
-  const defName = getDefinitionNameForNodeType(nodeType) ?? nodeType;
-  const cached = _validatorCache.get(defName);
+  const defName: string = getDefinitionNameForNodeType(nodeType) ?? nodeType;
+  const cached: ValidateFunction | undefined = _validatorCache.get(defName);
   if (cached !== undefined) return cached;
 
+  let schema: AnySchema;
   try {
-    const schema = getSchemaForDefinition(defName);
-    const ajv = getAjvInstance();
-    const validate = ajv.compile(schema);
-    _validatorCache.set(defName, validate);
-    return validate;
+    schema = getSchemaForDefinition(defName);
   } catch {
     return undefined;
   }
+  return compileAndCache(_validatorCache, defName, schema);
 }
 
 /**
@@ -96,6 +119,22 @@ export function validateTaskData(nodeType: string, data: unknown): ErrorObject[]
   const valid = validator(data);
   if (valid) return null;
   return validator.errors ?? null;
+}
+
+/**
+ * Validates `value` against `schema` alone (a one-of option's), not the task's.
+ *
+ * @returns Ajv errors, or null if valid or the schema can't be compiled
+ */
+export function validateAgainstSchema(
+  schema: Record<string, unknown>,
+  value: unknown,
+): ErrorObject[] | null {
+  const validate: ValidateFunction | undefined =
+    _subschemaValidatorCache.get(schema) ??
+    compileAndCache(_subschemaValidatorCache, schema, schema);
+  if (validate === undefined) return null;
+  return validate(value) ? null : (validate.errors ?? null);
 }
 
 // ---------------------------------------------------------------------------

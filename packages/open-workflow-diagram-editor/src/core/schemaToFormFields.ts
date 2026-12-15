@@ -232,6 +232,18 @@ export function forEachField(
   }
 }
 
+/** The field of `kind` that `variant` holds at its one-of's own path, if any. */
+export function findOwnPathField<K extends FormFieldDescriptor["kind"]>(
+  oneOf: OneOfField,
+  variant: OneOfVariant | undefined,
+  kind: K,
+): Extract<FormFieldDescriptor, { kind: K }> | undefined {
+  return variant?.fields.find(
+    (field): field is Extract<FormFieldDescriptor, { kind: K }> =>
+      field.kind === kind && field.path === oneOf.path,
+  );
+}
+
 /**
  * An ordered list of strings — `type: "array"` with `items: { type: "string" }`.
  * Used for fields like `McpStdioTransportArguments` that model `argv`-style lists.
@@ -252,6 +264,8 @@ export interface JsonField extends FieldBase {
   isArray?: boolean;
   /** True when the value must be an object; the form checks it (`collectJsonShapeErrors`). */
   isObject?: true;
+  /** Schema of the one-of option this field stands for; the form validates the value against it alone. */
+  variantSchema?: Record<string, unknown>;
 }
 
 export interface OneOfField extends FieldBase {
@@ -1826,6 +1840,7 @@ function buildOneOfVariants(
             label: rawLabel,
             required: false,
             isArray: true,
+            variantSchema: resolved,
           };
           return [
             {

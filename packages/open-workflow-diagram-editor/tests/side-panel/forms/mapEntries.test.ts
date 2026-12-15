@@ -15,8 +15,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { mapEntriesOf } from "../../../src/side-panel/forms/mapEntries";
-import type { MapField } from "../../../src/core/schemaToFormFields";
+import { isOwnPathMap, mapEntriesOf } from "../../../src/side-panel/forms/mapEntries";
+import type { MapField, OneOfField, OneOfVariant } from "../../../src/core/schemaToFormFields";
 
 const customFields: MapField = {
   kind: "map",
@@ -32,5 +32,20 @@ describe("mapEntriesOf", () => {
       to: { all: [{ with: { type: "a" } }, { with: { type: "b", tenantid: "acme" } }] },
     };
     expect(mapEntriesOf(customFields, task)).toEqual({ tenantid: "acme" });
+  });
+});
+
+describe("isOwnPathMap", () => {
+  const oneOf = { kind: "one-of", path: "set" } as OneOfField;
+  const variantOf = (kind: string, path: string): OneOfVariant =>
+    ({ fields: [{ kind, path }] }) as unknown as OneOfVariant;
+
+  it.each([
+    ["a map at the one-of's own path", variantOf("map", "set"), true],
+    ["a map at another path", variantOf("map", "set.other"), false],
+    ["another kind at the own path", variantOf("string", "set"), false],
+    ["no variant", undefined, false],
+  ])("is %s: %s", (_name, variant, expected) => {
+    expect(isOwnPathMap(oneOf, variant)).toBe(expected);
   });
 });

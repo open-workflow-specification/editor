@@ -21,6 +21,7 @@ import {
   CUSTOM_FIELDS_KEY,
   ROOT_ONE_OF_PATH,
   RUNTIME_EXPRESSION_PATTERN,
+  findOwnPathField,
   forEachField,
   schemaToFormFields,
 } from "../../src/core/schemaToFormFields";
@@ -2131,11 +2132,42 @@ describe("schemaToFormFields for.in", () => {
     expect(arrayOption().fields[0]).toMatchObject({ isArray: true });
   });
 
+  it("gives the inline array option its own schema to validate against", () => {
+    expect(arrayOption().fields[0]).toMatchObject({ variantSchema: { type: "array" } });
+  });
+
+  it("gives no other option a schema of its own", () => {
+    const [expression] = forIn().variants;
+    expect(expression!.fields[0]).not.toHaveProperty("variantSchema");
+  });
+
   it.each([
     [[1, 2, 3], 1],
     ["${ .items }", 0],
   ])("opens %j on option %i", (value, expected) => {
     expect(forIn().variants.findIndex((v) => v.matchesData(value))).toBe(expected);
+  });
+});
+
+describe("findOwnPathField", () => {
+  const forIn = () => fieldsByPath(getFormFieldsForNodeType("for")).get("for.in") as OneOfField;
+
+  it.each([
+    ["json", 1],
+    ["string", 0],
+  ] as const)("finds the %s field of option %i at the one-of's own path", (kind, index) => {
+    const found = findOwnPathField(forIn(), forIn().variants[index], kind);
+
+    expect(found).toMatchObject({ kind, path: "for.in" });
+  });
+
+  it.each([
+    ["another kind", "map", 1],
+    ["no variant", "json", undefined],
+  ] as const)("finds nothing for %s", (_name, kind, index) => {
+    const variant = index === undefined ? undefined : forIn().variants[index];
+
+    expect(findOwnPathField(forIn(), variant, kind)).toBeUndefined();
   });
 });
 

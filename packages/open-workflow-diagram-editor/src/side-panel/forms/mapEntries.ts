@@ -22,6 +22,7 @@
 import type { UseFormReturn } from "react-hook-form";
 import { getParentPath, isAtOrBelow, joinPath } from "../../core/paths";
 import {
+  findOwnPathField,
   forEachField,
   type CustomFieldsOf,
   type FormFieldDescriptor,
@@ -119,7 +120,7 @@ export function hasMapEntries(
 
 /** Whether `variant` is a map at its one-of's own path (`set`'s key-value option). */
 export const isOwnPathMap = (oneOf: OneOfField, variant: OneOfVariant | undefined): boolean =>
-  variant?.fields.some((field) => field.kind === "map" && field.path === oneOf.path) ?? false;
+  findOwnPathField(oneOf, variant, "map") !== undefined;
 
 /**
  * The path of every entry of the maps the form shows  in `values`.

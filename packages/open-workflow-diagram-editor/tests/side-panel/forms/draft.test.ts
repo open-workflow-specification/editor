@@ -401,3 +401,66 @@ describe("buildTaskFromDraft: added fields left empty", () => {
     expect(built).toEqual(transform);
   });
 });
+
+describe("buildTaskFromDraft: for.in's inline array holding something else", () => {
+  const forFields = getFormFieldsForNodeType("for");
+  const forTask: Task = { for: { each: "pet", in: ".pets" }, do: [] };
+  const build = (value: unknown, typed: unknown, option = "For In Inline Array") => {
+    const values = buildFormValues(forFields, forTask);
+    (values.__oneof__ as { for: { in: Task } }).for.in.__self__ = option;
+    (values.for as Task).in = value;
+    if (typed !== undefined) values.__innertext__ = { for: { in: typed } };
+    return buildTaskFromDraft({
+      task: forTask,
+      fields: forFields,
+      values,
+      dirtyFields: { __oneof__: { for: { in: { __self__: true } } }, for: { in: true } },
+      liveValue: (path) => getNestedValue(values, path),
+    });
+  };
+
+  // Applied anyway, a non-array is saved as the text typed: an expression.
+  it.each<[string, unknown, string]>([
+    ["an object", { a: 1 }, "a: 1"],
+    ["a scalar", "hello", "hello"],
+    ["unparseable text", "[1, 2", "[1, 2"],
+  ])("saves %s as the text typed", (_name, value, typed) => {
+    const { task, asExpression } = build(value, typed);
+    expect(task).toHaveProperty("for.in", typed);
+    expect(asExpression).toEqual(["for.in"]);
+  });
+
+  it("saves the text typed without the space around it", () => {
+    expect(build("hello", "  hello \n").task).toHaveProperty("for.in", "hello");
+  });
+
+  it.each<[string, unknown]>([
+    ["no text was typed", undefined],
+    ["the text typed is blank", "  "],
+  ])("writes the value out as text when %s", (_name, typed) => {
+    const { task, asExpression } = build({ a: 1 }, typed);
+    expect(task).toHaveProperty("for.in", "a: 1");
+    expect(asExpression).toEqual(["for.in"]);
+  });
+
+  it.each<[string, unknown]>([
+    ["an array", [1, 2]],
+    ["an empty value", ""],
+    ["no value", undefined],
+  ])("leaves %s as it is", (_name, value) => {
+    const { asExpression } = build(value, "typed");
+    expect(asExpression).toEqual([]);
+  });
+
+  it("saves an array as it is", () => {
+    const { task, asExpression } = build([1, 2], "[1, 2]");
+    expect(task).toHaveProperty("for.in", [1, 2]);
+    expect(asExpression).toEqual([]);
+  });
+
+  it("leaves the expression option alone", () => {
+    const { task, asExpression } = build("${ .pets }", "typed", "For In Expression");
+    expect(task).toHaveProperty("for.in", "${ .pets }");
+    expect(asExpression).toEqual([]);
+  });
+});

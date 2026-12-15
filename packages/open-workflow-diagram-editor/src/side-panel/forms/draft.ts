@@ -33,6 +33,7 @@ import {
 } from "@/core/taskDraft";
 import {
   ROOT_ONE_OF_PATH,
+  findOwnPathField,
   oneOfValuePath,
   type FormFieldDescriptor,
 } from "@/core/schemaToFormFields";
@@ -43,6 +44,7 @@ import {
   deriveInnerObject,
   getValueMapInnerObject,
   serializeInnerObject,
+  valueToText,
 } from "./customFields/innerObjectText";
 import {
   changesDiscriminator,
@@ -123,6 +125,8 @@ export function buildFormValues(
  * Builds the task to commit on Apply by merging dirty paths onto the original task.
  * A value-map enum whose inner text fails to parse is left as committed and named in
  * `unparsed`; Apply must not commit while `unparsed` is non-empty (no partial commits).
+ * A non-array in an inline array field is saved as the text typed; its one-of is listed in
+ * `asExpression`.
  * liveValue reads current form values without RHF's default fallback.
  */
 export function buildTaskFromDraft({
@@ -140,7 +144,7 @@ export function buildTaskFromDraft({
   liveValue: (path: string) => unknown;
   /** The optional fields added in this draft (`AddedFields`). */
   added?: readonly string[];
-}): { task: Task; unparsed: string[] } {
+}): { task: Task; unparsed: string[]; asExpression: string[] } {
   // JSON/YAML fields and each map entry are written whole, so deleted keys inside don't survive
   const jsonPaths = collectJsonPaths(fields);
   // The options on screen, read from the sentinels (nothing below changes them)
@@ -160,6 +164,25 @@ export function buildTaskFromDraft({
     } else if (!isReservedPath(path)) {
       flatDirty.add(path);
     }
+  }
+
+  // A non-array in an inline array field is saved as the text typed, an expression
+  const asExpression: string[] = [];
+  for (const { field: oneOfField, variant } of selectedVariants.values()) {
+    const arrayField = findOwnPathField(oneOfField, variant, "json");
+    if (arrayField?.isArray !== true) continue;
+    const hasStringOption: boolean = oneOfField.variants.some(
+      (other) => findOwnPathField(oneOfField, other, "string") !== undefined,
+    );
+    const value: unknown = flatValues[arrayField.path];
+    if (!hasStringOption || value === undefined || value === "" || Array.isArray(value)) continue;
+    const typed: unknown = getNestedValue(values, innerTextPath(arrayField.path));
+    flatValues[arrayField.path] =
+      typeof typed === "string" && typed.trim() !== ""
+        ? typed.trim()
+        : valueToText(value, arrayField.format);
+    flatDirty.add(arrayField.path);
+    asExpression.push(oneOfField.path);
   }
 
   // Convert value-map enum keys to their mapped values.
@@ -242,7 +265,7 @@ export function buildTaskFromDraft({
   keepRequiredContainers(built, task, selectedVariants, liveSentinelPaths);
   settleAddedFields(built, task, fields, selectedVariants, added);
   dropUnaskedFields(fields, built);
-  return { task: built, unparsed };
+  return { task: built, unparsed, asExpression };
 }
 
 /**

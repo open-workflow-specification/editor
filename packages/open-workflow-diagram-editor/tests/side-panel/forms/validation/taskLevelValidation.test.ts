@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
-import { describe, it, expect } from "vitest";
-import { collectSchemaErrorPaths } from "../../../../src/side-panel/forms/validation/taskLevelValidation";
+import { describe, it, expect, vi } from "vitest";
+import type { UseFormReturn } from "react-hook-form";
+import {
+  collectSchemaErrorPaths,
+  validateTaskForm,
+} from "../../../../src/side-panel/forms/validation/taskLevelValidation";
+import { buildTaskFormState } from "../../../test-utils/validation-helpers";
 
 describe("collectSchemaErrorPaths", () => {
   it("returns an empty array for undefined input", () => {
@@ -77,5 +82,46 @@ describe("collectSchemaErrorPaths", () => {
 
   it("returns an empty array for an object with no schema-typed leaves", () => {
     expect(collectSchemaErrorPaths({})).toEqual([]);
+  });
+});
+
+describe("validateTaskForm: for.in's inline array", () => {
+  const stubForm = (values: Record<string, unknown>) => {
+    const setError = vi.fn();
+    const form = {
+      getValues: () => values,
+      setError,
+      clearErrors: vi.fn(),
+      formState: { errors: {} },
+    } as unknown as UseFormReturn<Record<string, unknown>>;
+    return { form, setError };
+  };
+
+  it.each([
+    ["a scalar", "hello"],
+    ["an object", { a: 1 }],
+  ])("reports %s with the array option's message", (_name, value) => {
+    const { fields, values } = buildTaskFormState("for", {
+      for: { each: "u", in: value },
+      do: [{ a: { set: { a: 1 } } }],
+    });
+    (values as { __oneof__: { for: { in: Record<string, string> } } }).__oneof__.for.in.__self__ =
+      "For In Inline Array";
+    const { form, setError } = stubForm(values);
+
+    const result = validateTaskForm("for", form, fields);
+
+    expect(result.fieldErrors).toEqual({ "for.in": "must be array" });
+    expect(setError).toHaveBeenCalledWith("for.in", { type: "schema", message: "must be array" });
+  });
+
+  it("reports nothing for an array", () => {
+    const { fields, values } = buildTaskFormState("for", {
+      for: { each: "u", in: [1, 2] },
+      do: [{ a: { set: { a: 1 } } }],
+    });
+    const { form } = stubForm(values);
+
+    expect(validateTaskForm("for", form, fields).fieldErrors).toEqual({});
   });
 });

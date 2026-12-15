@@ -35,7 +35,7 @@ const { TaskForm } = await import("../../src/side-panel/forms/TaskForm");
 const { useDiagramEditorContext } = await import("../../src/store/DiagramEditorContext");
 const { COMMON_FIELDS_WORKFLOW, FOR_IN_ARRAY_WORKFLOW } = await import("../fixtures/workflows");
 const { renderWithEditorProviders } = await import("../test-utils/render-helpers");
-const { nodeAt, parseFixture, applyButton } = await import("../test-utils");
+const { nodeAt, parseFixture, applyButton, clickApply } = await import("../test-utils");
 const { openLevel, leaveLevel } = await import("../test-utils/drill-helpers");
 
 let committed: Specification.Workflow | null = null;
@@ -129,6 +129,27 @@ describe("an inline for.in array", () => {
 
     await user.click(applyButton());
     expect(valueAt(nodeAt(committed!, FOR_EACH).data.task, "for.in")).toEqual([1, 2, 3, 4]);
+  });
+
+  it("applied anyway holding a scalar, saves it as an expression and opens on that option", async () => {
+    renderWithEditorProviders(<Panel nodeId={FOR_EACH} />, {
+      content: JSON.stringify(FOR_IN_ARRAY_WORKFLOW),
+    });
+    await act(async () => {});
+    const user = userEvent.setup();
+    const picker = () => screen.getByRole("textbox", { name: "In option" });
+    expect(picker()).toHaveValue("For In Inline Array");
+
+    fireEvent.change(screen.getByDisplayValue(asText([1, 2, 3]), exact), {
+      target: { value: "hello" },
+    });
+    await user.click(applyButton());
+    expect(screen.getByText("must be array")).toBeInTheDocument();
+    await clickApply(user);
+
+    expect(valueAt(nodeAt(committed!, FOR_EACH).data.task, "for.in")).toBe("hello");
+    expect(picker()).toHaveValue("For In Expression");
+    expect(screen.getByDisplayValue("hello")).toBeInTheDocument();
   });
 });
 
