@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { ajvError, errorMessages, missingPropertyError } from "../test-utils/validation-helpers";
-import type { ErrorObject } from "ajv/dist/2020";
+import Ajv2020, { type ErrorObject } from "ajv/dist/2020";
 import {
   getTaskSchemaValidator,
+  validateAgainstSchema,
   validateTaskData,
   getDefinitionNameForNodeType,
   stripDiscriminatedCascade,
@@ -405,5 +406,51 @@ describe("cleanTaskAjvErrors", () => {
     { name: "run", type: "run", data: { run: { shell: {} } } },
   ])("$name keeps every error it had (ambiguous alternatives)", ({ type, data }) => {
     expect(clean(type, data)).toEqual(stripped(type, data));
+  });
+});
+
+describe("validateAgainstSchema", () => {
+  const ARRAY_SCHEMA: Record<string, unknown> = { type: "array" };
+
+  it.each([
+    ["an array", [1, "two"]],
+    ["an empty array", []],
+  ])("returns null for %s", (_name, value) => {
+    expect(validateAgainstSchema(ARRAY_SCHEMA, value)).toBeNull();
+  });
+
+  it.each([
+    ["a string", "hello"],
+    ["an object", { a: 1 }],
+    ["a number", 1],
+  ])("reports %s with the schema's own message", (_name, value) => {
+    const errors = validateAgainstSchema(ARRAY_SCHEMA, value);
+
+    expect(errors?.map((error) => error.message)).toEqual(["must be array"]);
+  });
+
+  it("validates every value against the one schema object", () => {
+    expect(validateAgainstSchema(ARRAY_SCHEMA, "x")).not.toBeNull();
+    expect(validateAgainstSchema(ARRAY_SCHEMA, [])).toBeNull();
+    expect(validateAgainstSchema(ARRAY_SCHEMA, "y")).not.toBeNull();
+  });
+
+  it("compiles each schema object once", () => {
+    const schema: Record<string, unknown> = { type: "array", minItems: 1 };
+    const compile = vi.spyOn(Ajv2020.prototype, "compile");
+
+    validateAgainstSchema(schema, []);
+    validateAgainstSchema(schema, [1]);
+
+    expect(compile).toHaveBeenCalledTimes(1);
+    compile.mockRestore();
+  });
+
+  it("reports a schema that cannot be compiled and accepts the value", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(validateAgainstSchema({ type: "no-such-type" }, 1)).toBeNull();
+    expect(error).toHaveBeenCalledOnce();
+    error.mockRestore();
   });
 });

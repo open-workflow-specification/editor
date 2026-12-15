@@ -132,7 +132,11 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
 
   const handleApply = () => {
     const values = form.getValues();
-    const { task: updated, unparsed } = buildTaskFromDraft({
+    const {
+      task: updated,
+      unparsed,
+      asExpression,
+    } = buildTaskFromDraft({
       task: task as Record<string, unknown>,
       fields: allFields,
       values,
@@ -156,9 +160,12 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
     resetValidation();
     // Reset to committed state; pass current sentinel labels so variant
     // selections are preserved even when the cleared field has no data match.
+    // An inline array saved as an expression reopens on the expression option
+    const liveSentinels: Record<string, string> = readSentinels(values);
+    for (const path of asExpression) delete liveSentinels[path];
     resetDraft(allFields, updated, {
       previousTask: task as Record<string, unknown>,
-      liveSentinels: readSentinels(values),
+      liveSentinels,
     });
     setAppliedNodeId(node.id);
 

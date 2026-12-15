@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 
-import { Controller } from "react-hook-form";
+import * as React from "react";
+import { Controller, useWatch } from "react-hook-form";
 import { Input } from "../ui/input";
+import { Textarea } from "../ui/textarea";
 import { RUNTIME_EXPRESSION_PATTERN, type StringField } from "../../../core/schemaToFormFields";
 import { useTaskFormContext } from "../taskFormContext";
 import { captionId, useFieldError, FieldWithError } from "./fieldHelpers";
@@ -42,6 +44,13 @@ export function StringControl({ field, id }: StringControlProps) {
 function SingleLineStringControl({ field, id }: StringControlProps) {
   const { validateField } = useTaskFormContext();
   const errorMessage = useFieldError(field.path);
+  // A single-line input strips line breaks from its value, so text that has some (converted
+  // from a multiline inline array) is shown and edited as a textarea. Once shown, the textarea
+  // stays, so deleting the last line break keeps focus.
+  const watched = useWatch({ name: field.path }) as unknown;
+  const hasLineBreaks: boolean = typeof watched === "string" && /[\r\n]/.test(watched);
+  const [showsLineBreaks, setShowsLineBreaks] = React.useState<boolean>(hasLineBreaks);
+  if (hasLineBreaks && !showsLineBreaks) setShowsLineBreaks(true);
   const placeholder =
     field.placeholder ?? field.defaultValue ?? (field.isRuntimeExpression ? "${...}" : undefined);
 
@@ -70,23 +79,31 @@ function SingleLineStringControl({ field, id }: StringControlProps) {
           field.isRuntimeExpression ||
           (field.hasExpressionAlternative === true && looksLikeExpression);
 
+        const sharedProps = {
+          id,
+          value: inputValue,
+          onChange: rhfField.onChange,
+          onBlur: () => {
+            rhfField.onBlur();
+            validateField?.(field.path);
+          },
+          placeholder,
+          "aria-invalid": errorMessage !== undefined || undefined,
+          ...(field.caption !== undefined && id !== undefined
+            ? { "aria-describedby": captionId(id) }
+            : {}),
+        };
+
         return (
           <FieldWithError errorMessage={errorMessage}>
-            <Input
-              id={id}
-              value={inputValue}
-              onChange={rhfField.onChange}
-              onBlur={() => {
-                rhfField.onBlur();
-                validateField?.(field.path);
-              }}
-              placeholder={placeholder}
-              className={isExpressionStyled ? "dec-form-expression-input" : undefined}
-              aria-invalid={errorMessage !== undefined || undefined}
-              {...(field.caption !== undefined && id !== undefined
-                ? { "aria-describedby": captionId(id) }
-                : {})}
-            />
+            {showsLineBreaks ? (
+              <Textarea {...sharedProps} className="dec-form-scrollable-textarea" />
+            ) : (
+              <Input
+                {...sharedProps}
+                className={isExpressionStyled ? "dec-form-expression-input" : undefined}
+              />
+            )}
           </FieldWithError>
         );
       }}

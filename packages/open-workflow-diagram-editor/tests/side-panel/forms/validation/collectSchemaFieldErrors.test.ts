@@ -17,9 +17,11 @@
 import { describe, it, expect, vi } from "vitest";
 import type { FormFieldDescriptor } from "../../../../src/core/schemaToFormFields";
 import {
+  collectJsonShapeErrors,
   collectSchemaFieldErrors,
   collectValueMapParseErrors,
 } from "../../../../src/side-panel/forms/validation/collectSchemaFieldErrors";
+import { getFormFieldsForNodeType } from "../../../../src/core";
 import { validateTaskData } from "../../../../src/core/schemaValidator";
 import { INNER_TEXT_KEY } from "../../../../src/side-panel/forms/sentinels";
 
@@ -127,5 +129,67 @@ describe("collectSchemaFieldErrors value-map payloads", () => {
     );
 
     expect(errors).not.toHaveProperty(backoffField.path);
+  });
+});
+
+// `for.in` is an expression or an inline array: a non-array gets the array option's message.
+describe("collectJsonShapeErrors: for.in's inline array", () => {
+  const forFields = getFormFieldsForNodeType("for");
+  // The array option's schema message
+  const ARRAY_EXPECTED = "must be array";
+  const valuesWith = (value: unknown, option = "For In Inline Array") => ({
+    for: { in: value },
+    __oneof__: { for: { in: { __self__: option } } },
+  });
+
+  it.each([
+    ["a scalar", "hello"],
+    ["an object", { a: 1 }],
+    ["a number", 1],
+  ])("reports %s as not an array", (_name, value) => {
+    expect(collectJsonShapeErrors(valuesWith(value), forFields)).toEqual({
+      "for.in": ARRAY_EXPECTED,
+    });
+  });
+
+  it.each([
+    ["an array", [1, "two"]],
+    ["an empty array", []],
+    ["no value", ""],
+  ])("accepts %s", (_name, value) => {
+    expect(collectJsonShapeErrors(valuesWith(value), forFields)).toEqual({});
+  });
+
+  it.each([
+    ["JSON empty quotes", '""'],
+    ["YAML empty quotes", "''"],
+  ])("reports nonblank text %s that parses to an empty string as not an array", (_name, text) => {
+    const values = {
+      ...valuesWith(""),
+      [INNER_TEXT_KEY]: { for: { in: text } },
+    };
+    expect(collectJsonShapeErrors(values, forFields)).toEqual({
+      "for.in": ARRAY_EXPECTED,
+    });
+  });
+
+  it("ignores stale inner text that does not parse to the current empty value", () => {
+    const values = {
+      ...valuesWith(""),
+      [INNER_TEXT_KEY]: { for: { in: "[1, 2]" } },
+    };
+    expect(collectJsonShapeErrors(values, forFields)).toEqual({});
+  });
+
+  it("leaves the expression option alone", () => {
+    expect(
+      collectJsonShapeErrors(valuesWith("${ .pets }", "For In Expression"), forFields),
+    ).toEqual({});
+  });
+
+  it("replaces the schema's message for the string option", () => {
+    expect(collectSchemaFieldErrors("for", valuesWith({ a: 1 }), forFields, "for.in")).toEqual({
+      "for.in": ARRAY_EXPECTED,
+    });
   });
 });

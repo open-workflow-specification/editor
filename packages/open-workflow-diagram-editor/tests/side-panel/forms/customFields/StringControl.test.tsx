@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import * as React from "react";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -107,10 +107,14 @@ function PlainWrapper({
   field,
   defaultValues,
   formRef,
+  contextValue = taskFormContextValue,
+  id,
 }: {
   field: StringField;
   defaultValues: Record<string, unknown>;
   formRef?: React.MutableRefObject<UseFormReturn<Record<string, unknown>> | null>;
+  contextValue?: TaskFormContextType;
+  id?: string;
 }) {
   const form = useForm<Record<string, unknown>>({ defaultValues });
 
@@ -120,9 +124,9 @@ function PlainWrapper({
 
   return (
     <I18nProvider locale="en" dictionaries={{ en }}>
-      <TaskFormContext.Provider value={taskFormContextValue}>
+      <TaskFormContext.Provider value={contextValue}>
         <FormProvider {...form}>
-          <StringControl field={field} />
+          <StringControl field={field} {...(id !== undefined ? { id } : {})} />
         </FormProvider>
       </TaskFormContext.Provider>
     </I18nProvider>
@@ -311,6 +315,106 @@ describe("StringControl — user interaction", () => {
     await user.type(getInput(), "https://new.com");
 
     expect(getInput().value).toBe("https://new.com");
+  });
+});
+
+describe("StringControl — text with line breaks", () => {
+  it("shows it in a textarea with the line breaks kept, and edits without losing them", async () => {
+    const user = userEvent.setup();
+    const defaults = { emit: { event: { with: { source: "a: 1\nb: 2" } } } };
+
+    render(<PlainWrapper field={uriField} defaultValues={defaults} />);
+
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(box.tagName).toBe("TEXTAREA");
+    expect(box.value).toBe("a: 1\nb: 2");
+
+    await user.type(box, "3");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("a: 1\nb: 23");
+  });
+  it.each([
+    ["LF", "a\nb"],
+    ["CR", "a\rb"],
+    ["CRLF", "a\r\nb"],
+  ])("switches to a textarea for %s line breaks", (_name, source) => {
+    render(
+      <PlainWrapper field={uriField} defaultValues={{ emit: { event: { with: { source } } } }} />,
+    );
+
+    expect(getInput().tagName).toBe("TEXTAREA");
+  });
+
+  it("switches to a textarea when line breaks arrive after the first render", () => {
+    const formRef: React.MutableRefObject<UseFormReturn<Record<string, unknown>> | null> = {
+      current: null,
+    };
+    const defaults = { emit: { event: { with: { source: "a" } } } };
+
+    render(<PlainWrapper field={uriField} defaultValues={defaults} formRef={formRef} />);
+    expect(getInput().tagName).toBe("INPUT");
+
+    act(() => {
+      formRef.current?.setValue("emit.event.with.source" as never, "a\nb" as never);
+    });
+
+    expect(getInput().tagName).toBe("TEXTAREA");
+    expect(getInput().value).toBe("a\nb");
+  });
+
+  it("keeps the textarea after the last line break is deleted", async () => {
+    const user = userEvent.setup();
+    const defaults = { emit: { event: { with: { source: "a\nb" } } } };
+
+    render(<PlainWrapper field={uriField} defaultValues={defaults} />);
+
+    await user.click(screen.getByRole("textbox"));
+    await user.keyboard("{Control>}{End}{/Control}{ArrowLeft}{ArrowLeft}{Delete}");
+
+    const after = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(after.value).toBe("ab");
+    expect(after.tagName).toBe("TEXTAREA");
+  });
+
+  it("validates the field on blur and exposes the error and aria attributes", async () => {
+    const user = userEvent.setup();
+    const validateField = vi.fn();
+    const formRef: React.MutableRefObject<UseFormReturn<Record<string, unknown>> | null> = {
+      current: null,
+    };
+    const captioned: StringField = { ...uriField, caption: "Caption" };
+    const defaults = { emit: { event: { with: { source: "a\nb" } } } };
+
+    render(
+      <PlainWrapper
+        field={captioned}
+        defaultValues={defaults}
+        formRef={formRef}
+        id="source"
+        contextValue={{ ...taskFormContextValue, validateField }}
+      />,
+    );
+
+    const box = screen.getByRole("textbox");
+    expect(box).not.toHaveAttribute("aria-invalid");
+    expect(box).toHaveAttribute("aria-describedby", "source-caption");
+
+    await user.click(box);
+    await user.tab();
+    expect(validateField).toHaveBeenCalledWith("emit.event.with.source");
+
+    act(() => {
+      formRef.current?.setError("emit.event.with.source", { message: "Bad value" });
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Bad value");
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("keeps a single-line input for text without line breaks", () => {
+    const defaults = { emit: { event: { with: { source: "a: 1" } } } };
+
+    render(<PlainWrapper field={uriField} defaultValues={defaults} />);
+
+    expect(getInput().tagName).toBe("INPUT");
   });
 });
 

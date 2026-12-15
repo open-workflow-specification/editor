@@ -18,8 +18,8 @@ import type { ErrorObject } from "ajv/dist/2020";
 import type { FormFieldDescriptor } from "@/core/schemaToFormFields";
 import { flattenSentinels } from "../sentinels";
 import { collectValueMapFields } from "../taskFormContext";
-import { getValueMapInnerObject } from "../customFields/innerObjectText";
-import { validateTaskData } from "@/core/schemaValidator";
+import { getValueMapInnerObject, nonBlankTypedText } from "../customFields/innerObjectText";
+import { validateAgainstSchema, validateTaskData } from "@/core/schemaValidator";
 import { prepareValuesForValidation, extractFieldErrors } from "./fieldErrorMapper";
 import { buildActiveFormView } from "./activeFormView";
 import { classifyTaskErrors, type ClassifiedTaskErrors } from "./taskErrorClassifier";
@@ -69,9 +69,8 @@ export function collectValueMapParseErrors(
 }
 
 /**
- * Field errors for json fields that should contain an object (JsonField.isObject) but contain a different value type 
- * indexed by field path. These errors override schema validation messages because the schema allows either string or 
- * object, making non-object values technically valid as strings.
+ * Field errors, by path, for json fields whose value has the wrong shape (`isObject`,
+ * `variantSchema`). They override the task schema's messages, which accept the value as a string.
  */
 export function collectJsonShapeErrors(
   formValues: Record<string, unknown>,
@@ -81,10 +80,20 @@ export function collectJsonShapeErrors(
   const errors: Record<string, string> = {};
   const view = buildActiveFormView(fields, flattenSentinels(formValues), formValues);
   for (const [path, field] of view.leaves) {
-    if (field.kind !== "json" || field.isObject !== true) continue;
-    const value = getNestedValue(formValues, path);
-    if (value === undefined || value === "" || isObjectNotArray(value)) continue;
-    errors[path] = objectExpectedMessage(t);
+    if (field.kind !== "json") continue;
+    const value: unknown = getNestedValue(formValues, path);
+    if (value === undefined) continue;
+    if (value === "" && nonBlankTypedText(formValues, path, value, field.format) === undefined) {
+      continue;
+    }
+    if (field.isObject === true && !isObjectNotArray(value)) {
+      errors[path] = objectExpectedMessage(t);
+    }
+    if (field.variantSchema !== undefined) {
+      const message: string | undefined = validateAgainstSchema(field.variantSchema, value)?.[0]
+        ?.message;
+      if (message !== undefined) errors[path] = message;
+    }
   }
   return errors;
 }

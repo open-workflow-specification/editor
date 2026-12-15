@@ -20,8 +20,11 @@ import type { EnumField } from "../../../../src/core/schemaToFormFields";
 import {
   formatStructuredText,
   getValueMapInnerObject,
+  liveTypedText,
+  nonBlankTypedText,
   parseInnerObject,
   parseText,
+  textToValue,
   valueToText,
 } from "../../../../src/side-panel/forms/customFields/innerObjectText";
 import { innerTextPath } from "../../../../src/side-panel/forms/sentinels";
@@ -113,5 +116,56 @@ describe("parseText", () => {
     ["yaml", "[unclosed"],
   ])("throws on malformed %s", (format, text) => {
     expect(() => parseText(text, format)).toThrow();
+  });
+});
+
+describe("textToValue", () => {
+  it.each<[string, string, ContentFormat, unknown]>([
+    ["empty string", "", "json", ""],
+    ["whitespace", "   ", "yaml", ""],
+    ["JSON quoted empty string", '""', "json", ""],
+    ["YAML single-quoted empty string", "''", "yaml", ""],
+    ["JSON object", '{"a": 1}', "json", { a: 1 }],
+    ["unparseable JSON text", "{unclosed", "json", "{unclosed"],
+    ["parseable JSON with surrounding whitespace", '  {"a":1} \n', "json", { a: 1 }],
+    ["unparseable text with surrounding whitespace", "  {unclosed \n", "json", "{unclosed"],
+  ])("converts %s", (_name, raw, format, expected) => {
+    expect(textToValue(raw, format)).toEqual(expected);
+  });
+});
+
+describe("liveTypedText", () => {
+  it("returns typed text when it matches value", () => {
+    expect(liveTypedText('""', "", "json")).toBe('""');
+    expect(liveTypedText("''", "", "yaml")).toBe("''");
+    expect(liveTypedText('{"a": 1}', { a: 1 }, "json")).toBe('{"a": 1}');
+  });
+
+  it("returns undefined when typed text is not a string", () => {
+    expect(liveTypedText(undefined, "", "json")).toBeUndefined();
+    expect(liveTypedText(123, 123, "json")).toBeUndefined();
+  });
+
+  it("returns undefined when typed text does not match value (stale text)", () => {
+    expect(liveTypedText("[1, 2]", "", "json")).toBeUndefined();
+    expect(liveTypedText('{"a": 1}', { b: 2 }, "json")).toBeUndefined();
+  });
+});
+
+describe("nonBlankTypedText", () => {
+  it.each<[string, unknown, unknown, string | undefined]>([
+    ["trimmed live text", { for: { in: "  [1, 2] \n" } }, [1, 2], "[1, 2]"],
+    ["undefined for blank text", { for: { in: "  " } }, "", undefined],
+    ["undefined for stale text", { for: { in: "[1, 2]" } }, "", undefined],
+    ["undefined when no text was typed", {}, "", undefined],
+  ])("returns %s", (_name, inner, value, expected) => {
+    const values: Record<string, unknown> = { __innertext__: inner };
+    expect(nonBlankTypedText(values, "for.in", value, "json")).toBe(expected);
+  });
+
+  it("returns the quoted empty string text", () => {
+    expect(nonBlankTypedText({ __innertext__: { for: { in: '""' } } }, "for.in", "", "json")).toBe(
+      '""',
+    );
   });
 });
