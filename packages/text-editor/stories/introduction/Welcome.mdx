@@ -58,7 +58,17 @@ Object.assign(self, {
 });
 
 function App() {
-  const [content, setContent] = useState('{"document": {}, "do": []}');
+  const [content, setContent] = useState(`{
+    "document": {
+      "dsl": "1.0.3",
+      "namespace": "examples",
+      "name": "hello-world",
+      "version": "0.1.0"
+    },
+    "do": [
+      { "greet": { "set": { "message": "Hello, world!" } } }
+    ]
+  }`);
   return (
     <div style={{ height: 400 }}>
       <TextEditor
