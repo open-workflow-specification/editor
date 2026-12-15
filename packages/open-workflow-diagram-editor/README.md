@@ -97,8 +97,9 @@ function App() {
 `undo()`, `redo()`, `canUndo`, `canRedo`, `getContent()`, and `setContent()` for
 hosts that provide their own editing controls. The `canUndo` and `canRedo`
 values are plain values; read them again after an operation or content change
-to refresh host controls. `getContent()` returns the current content in the
-format of the most recently loaded valid workflow.
+to refresh host controls. `getContent()` serializes the current workflow using
+`language` when supplied; otherwise it uses the initial `content` format,
+updated by successful `setContent()` calls but not by `content` prop changes.
 
 `onContentChange` fires for edits, undo, and redo, but not for initial content
 or content supplied by updating the `content` prop. Invalid input behavior is

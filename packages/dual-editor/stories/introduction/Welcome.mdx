@@ -135,10 +135,11 @@ function WorkflowEditor() {
 ## Synchronization and interaction
 
 Text changes update the diagram and call `onContentChange` after a 500 ms
-pause in typing. During incomplete or invalid text, the diagram keeps its last
-valid view while the text editor shows diagnostics. Diagram editing is
-currently read-only; edits originate in the text pane. Changing the external
-`content` prop to an already-reported value is treated as the normal controlled
+pause in typing. Non-empty input that cannot be parsed or drawn keeps the last
+renderable diagram; drawable content with validation errors still updates it,
+and clearing the text shows the empty state. The text editor shows diagnostics.
+Diagram editing is currently read-only; edits originate in the text pane. Changing 
+the external `content` prop to an already-reported value is treated as the normal controlled
 component echo. Increment `contentResetKey` when the host needs to explicitly
 replace both panes and cancel pending text edits.
 

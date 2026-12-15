@@ -32,7 +32,7 @@ This directory contains Storybook stories and documentation.
 From the repository root, start the diagram editor's Storybook with:
 
 ```bash
-pnpm start
+pnpm --filter @openworkflowspec/diagram-editor start
 ```
 
 Storybook will launch on `http://localhost:6006`
