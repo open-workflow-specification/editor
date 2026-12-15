@@ -28,6 +28,7 @@ import {
   RUN_PROCESS_TYPES_WORKFLOW,
   TRY_CATCH_BACKOFF_RICH_WORKFLOW,
 } from "../../fixtures/workflows";
+import { readSentinels } from "../../../src/side-panel/forms/sentinels";
 import { nodeAt, parseFixture } from "../../test-utils";
 
 type Task = Record<string, unknown>;
@@ -71,6 +72,38 @@ describe("buildFormValues", () => {
     const values = buildFormValues(fields, withoutLifetime());
 
     expect(getNestedValue(values, "run.container.lifetime")).toBeUndefined();
+  });
+});
+
+// A task replaced under an open form (`setContent`, undo) resets with the form's live
+// sentinels, so an option the user chose with nothing committed stays chosen (#603).
+describe("buildFormValues with live sentinels", () => {
+  const withExternalSchema = (): Task => ({
+    ...structuredClone(task),
+    input: { schema: { resource: { endpoint: "https://example.com/schema.json" } } },
+  });
+  const schemaOption = (values: Record<string, unknown>) =>
+    getNestedValue(values, "__oneof__.input.schema.__self__");
+
+  it("opens on the option the new task's data matches, not the one the old task showed", () => {
+    const liveSentinels = readSentinels(buildFormValues(fields, task));
+    expect(liveSentinels["input.schema"]).toBe("Schema Inline");
+
+    const values = buildFormValues(fields, withExternalSchema(), {
+      previousTask: task,
+      liveSentinels,
+    });
+
+    expect(schemaOption(values)).toBe("Schema External");
+  });
+
+  it("keeps the live option where the new task has no value", () => {
+    const liveSentinels = { ...readSentinels(buildFormValues(fields, task)) };
+    liveSentinels["input.schema"] = "Schema External";
+
+    const values = buildFormValues(fields, task, { previousTask: task, liveSentinels });
+
+    expect(schemaOption(values)).toBe("Schema External");
   });
 });
 
