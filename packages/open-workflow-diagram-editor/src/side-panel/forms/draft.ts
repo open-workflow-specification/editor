@@ -43,6 +43,7 @@ import { isEmptyObject, isObjectNotArray } from "@/core/utils";
 import {
   deriveInnerObject,
   getValueMapInnerObject,
+  nonBlankTypedText,
   serializeInnerObject,
   valueToText,
 } from "./customFields/innerObjectText";
@@ -175,12 +176,15 @@ export function buildTaskFromDraft({
       (other) => findOwnPathField(oneOfField, other, "string") !== undefined,
     );
     const value: unknown = flatValues[arrayField.path];
-    if (!hasStringOption || value === undefined || value === "" || Array.isArray(value)) continue;
-    const typed: unknown = getNestedValue(values, innerTextPath(arrayField.path));
-    flatValues[arrayField.path] =
-      typeof typed === "string" && typed.trim() !== ""
-        ? typed.trim()
-        : valueToText(value, arrayField.format);
+    if (!hasStringOption || value === undefined || Array.isArray(value)) continue;
+    const typed: string | undefined = nonBlankTypedText(
+      values,
+      arrayField.path,
+      value,
+      arrayField.format,
+    );
+    if (value === "" && typed === undefined) continue;
+    flatValues[arrayField.path] = typed ?? valueToText(value, arrayField.format);
     flatDirty.add(arrayField.path);
     asExpression.push(oneOfField.path);
   }
@@ -457,7 +461,11 @@ export function computeDraftChanges({
   /** The optional fields added in this draft: Apply commits some of them although empty. */
   added?: readonly string[];
 }): DraftChanges {
-  const { task: built, unparsed } = buildTaskFromDraft({
+  const {
+    task: built,
+    unparsed,
+    asExpression,
+  } = buildTaskFromDraft({
     task,
     fields,
     values,
@@ -465,8 +473,11 @@ export function computeDraftChanges({
     liveValue,
     added,
   });
-  // Unparsed inner text counts as unsaved work, beside whatever else changed.
-  if (unparsed.length === 0 && structuralEqual(built, task)) return NO_DRAFT_CHANGES;
+  // Unparsed inner text counts as unsaved work, beside whatever else changed. So does an inline
+  // array saved as an expression: the text may equal the committed one, yet Apply resets the option.
+  if (unparsed.length === 0 && asExpression.length === 0 && structuralEqual(built, task)) {
+    return NO_DRAFT_CHANGES;
+  }
 
   const jsonPaths = collectJsonPaths(fields);
   const committedLabels = readSentinels(defaultValues ?? {});

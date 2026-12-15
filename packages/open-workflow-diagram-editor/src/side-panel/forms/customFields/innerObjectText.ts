@@ -51,6 +51,44 @@ export function parseText(text: string, format: ContentFormat): unknown {
   return load(text);
 }
 
+/** What the field stores for `raw`: the parsed value, `""` when blank, else the trimmed text. */
+export function textToValue(raw: string, format: ContentFormat): unknown {
+  const trimmed = raw.trim();
+  if (trimmed === "") return "";
+  try {
+    return parseText(trimmed, format);
+  } catch {
+    // Not valid yet: the raw text, so RHF reflects the in-progress edit
+    return trimmed;
+  }
+}
+
+/** The typed text, while it still describes `value` (a switch, ✕ or setValue may have replaced it). */
+export function liveTypedText(
+  typed: unknown,
+  value: unknown,
+  format: ContentFormat,
+): string | undefined {
+  if (typeof typed !== "string") return undefined;
+  return JSON.stringify(textToValue(typed, format)) === JSON.stringify(value) ? typed : undefined;
+}
+
+/** The trimmed text typed at `path`, when it is not blank and still describes `value`. */
+export function nonBlankTypedText(
+  values: Record<string, unknown>,
+  path: string,
+  value: unknown,
+  format: ContentFormat,
+): string | undefined {
+  const typed: string | undefined = liveTypedText(
+    getNestedValue(values, innerTextPath(path)),
+    value,
+    format,
+  );
+  const trimmed: string | undefined = typed?.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
 // ---------------------------------------------------------------------------
 // Value-map enum inner objects (e.g. `backoff: { exponential: {...} }`).
 // ---------------------------------------------------------------------------

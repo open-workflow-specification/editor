@@ -160,6 +160,27 @@ describe("collectJsonShapeErrors: for.in's inline array", () => {
     expect(collectJsonShapeErrors(valuesWith(value), forFields)).toEqual({});
   });
 
+  it.each([
+    ["JSON empty quotes", '""'],
+    ["YAML empty quotes", "''"],
+  ])("reports nonblank text %s that parses to an empty string as not an array", (_name, text) => {
+    const values = {
+      ...valuesWith(""),
+      [INNER_TEXT_KEY]: { for: { in: text } },
+    };
+    expect(collectJsonShapeErrors(values, forFields)).toEqual({
+      "for.in": ARRAY_EXPECTED,
+    });
+  });
+
+  it("ignores stale inner text that does not parse to the current empty value", () => {
+    const values = {
+      ...valuesWith(""),
+      [INNER_TEXT_KEY]: { for: { in: "[1, 2]" } },
+    };
+    expect(collectJsonShapeErrors(values, forFields)).toEqual({});
+  });
+
   it("leaves the expression option alone", () => {
     expect(
       collectJsonShapeErrors(valuesWith("${ .pets }", "For In Expression"), forFields),

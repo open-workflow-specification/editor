@@ -18,7 +18,7 @@ import type { ErrorObject } from "ajv/dist/2020";
 import type { FormFieldDescriptor } from "@/core/schemaToFormFields";
 import { flattenSentinels } from "../sentinels";
 import { collectValueMapFields } from "../taskFormContext";
-import { getValueMapInnerObject } from "../customFields/innerObjectText";
+import { getValueMapInnerObject, nonBlankTypedText } from "../customFields/innerObjectText";
 import { validateAgainstSchema, validateTaskData } from "@/core/schemaValidator";
 import { prepareValuesForValidation, extractFieldErrors } from "./fieldErrorMapper";
 import { buildActiveFormView } from "./activeFormView";
@@ -82,7 +82,10 @@ export function collectJsonShapeErrors(
   for (const [path, field] of view.leaves) {
     if (field.kind !== "json") continue;
     const value: unknown = getNestedValue(formValues, path);
-    if (value === undefined || value === "") continue;
+    if (value === undefined) continue;
+    if (value === "" && nonBlankTypedText(formValues, path, value, field.format) === undefined) {
+      continue;
+    }
     if (field.isObject === true && !isObjectNotArray(value)) {
       errors[path] = objectExpectedMessage(t);
     }

@@ -448,7 +448,21 @@ describe("buildTaskFromDraft: for.in's inline array holding something else", () 
     ["an empty value", ""],
     ["no value", undefined],
   ])("leaves %s as it is", (_name, value) => {
-    const { asExpression } = build(value, "typed");
+    const { asExpression } = build(value, undefined);
+    expect(asExpression).toEqual([]);
+  });
+
+  it.each<[string, string]>([
+    ["JSON empty quotes", '""'],
+    ["YAML empty quotes", "''"],
+  ])("saves %s as an expression even though it parses to an empty string", (_name, typed) => {
+    const { task, asExpression } = build("", typed);
+    expect(task).toHaveProperty("for.in", typed);
+    expect(asExpression).toEqual(["for.in"]);
+  });
+
+  it("ignores stale inner text that does not parse to the current empty value", () => {
+    const { asExpression } = build("", "[1, 2]");
     expect(asExpression).toEqual([]);
   });
 
@@ -462,5 +476,29 @@ describe("buildTaskFromDraft: for.in's inline array holding something else", () 
     const { task, asExpression } = build("${ .pets }", "typed", "For In Expression");
     expect(task).toHaveProperty("for.in", "${ .pets }");
     expect(asExpression).toEqual([]);
+  });
+});
+
+describe("computeDraftChanges: an inline array saved as the committed expression", () => {
+  const forFields = getFormFieldsForNodeType("for");
+  const forTask: Task = { for: { each: "pet", in: "a: 1" }, do: [] };
+
+  it("still has changes, so Apply can reset the selected option", () => {
+    const values = buildFormValues(forFields, forTask);
+    (values.__oneof__ as { for: { in: Task } }).for.in.__self__ = "For In Inline Array";
+    (values.for as Task).in = { a: 1 };
+    values.__innertext__ = { for: { in: "a: 1" } };
+
+    const result = computeDraftChanges({
+      task: forTask,
+      fields: forFields,
+      values,
+      dirtyFields: { __oneof__: { for: { in: { __self__: true } } }, for: { in: true } },
+      defaultValues: buildFormValues(forFields, forTask),
+      liveValue: (path) => getNestedValue(values, path),
+    });
+
+    expect(result.hasChanges).toBe(true);
+    expect(result.paths).toContain("for.in");
   });
 });

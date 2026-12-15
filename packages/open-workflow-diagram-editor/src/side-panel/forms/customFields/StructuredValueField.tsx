@@ -18,34 +18,12 @@ import * as React from "react";
 import { Controller, useFormContext, useFormState } from "react-hook-form";
 import { useI18n } from "@openworkflowspec/i18n";
 import { Textarea } from "../ui/textarea";
-import {
-  RUNTIME_EXPRESSION_PATTERN,
-  type ContentFormat,
-  type JsonField,
-} from "../../../core/schemaToFormFields";
-import { parseText, valueToText } from "./innerObjectText";
+import { RUNTIME_EXPRESSION_PATTERN, type JsonField } from "../../../core/schemaToFormFields";
+import { liveTypedText, textToValue, valueToText } from "./innerObjectText";
 import { useTaskFormContext } from "../taskFormContext";
 import { useFieldError, FieldWithError } from "./fieldHelpers";
 import { getNestedValue } from "../../../core/taskDraft";
 import { innerTextPath } from "../sentinels";
-
-/** What the field stores for `raw`: the parsed value, `""` when blank, else the trimmed text. */
-function textToValue(raw: string, format: ContentFormat): unknown {
-  const trimmed = raw.trim();
-  if (trimmed === "") return "";
-  try {
-    return parseText(trimmed, format);
-  } catch {
-    // Not valid yet: the raw text, so RHF reflects the in-progress edit
-    return trimmed;
-  }
-}
-
-/** The typed text, while it still describes `value` (a switch, ✕ or setValue may have replaced it). */
-function liveTypedText(typed: unknown, value: unknown, format: ContentFormat): string | undefined {
-  if (typeof typed !== "string") return undefined;
-  return JSON.stringify(textToValue(typed, format)) === JSON.stringify(value) ? typed : undefined;
-}
 
 // ---------------------------------------------------------------------------
 // StructuredValueField — textarea that stores an arbitrary parsed value
