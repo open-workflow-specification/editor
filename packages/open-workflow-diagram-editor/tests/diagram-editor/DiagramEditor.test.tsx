@@ -66,7 +66,7 @@ describe("DiagramEditor Component", () => {
     },
   );
 
-  it.skip("transitions from the empty state to the diagram when workflow content is added", async () => {
+  it("transitions from the empty state to the diagram when workflow content is added", async () => {
     const { container, rerender } = render(
       <DiagramEditor content="" locale={locale} isReadOnly={isReadOnly} />,
     );
@@ -95,7 +95,9 @@ describe("DiagramEditor Component", () => {
       );
 
       // A mounted wrapper can still contain an empty canvas while ELK is laying out nodes.
-      await waitFor(() => expect(container.querySelector(".dec-leaf-node")).toBeInTheDocument());
+      await waitFor(() => expect(container.querySelector(".dec-leaf-node")).toBeInTheDocument(), {
+        timeout: 10000,
+      });
       await act(async () => {
         await Promise.resolve();
       });
@@ -106,7 +108,7 @@ describe("DiagramEditor Component", () => {
     expect(insertedAlerts).toHaveLength(0);
     expect(screen.queryByText(t("workflowEmpty.title"))).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("returns to the empty state when workflow content is removed", async () => {
     const { rerender } = render(

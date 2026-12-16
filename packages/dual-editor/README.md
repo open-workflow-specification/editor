@@ -50,14 +50,14 @@ No additional Dual Editor props are required.
 
 ## Props
 
-| Prop                          | Type                        | Required | Default    | Description                                                   |
-| ----------------------------- | --------------------------- | -------- | ---------- | ------------------------------------------------------------- |
-| `content`                     | `string`                    | Yes      | —          | Workflow definition as JSON or YAML.                          |
-| `contentResetKey`             | `number`                    | No       | —          | Reapplies host content and cancels pending text edits.        |
-| `onContentChange`             | `(content: string) => void` | No       | —          | Called when either editor changes the workflow content.       |
-| `createLanguageServiceWorker` | `() => Worker`              | Yes      | —          | Creates the language service worker for the text editor.      |
-| `language`                    | `TextEditorLanguage`        | No       | `"json"`   | Sets text syntax and diagram output format; defaults to JSON. |
-| `isReadOnly`                  | `boolean`                   | No       | `false`    | Makes both editors read only.                                 |
-| `locale`                      | `string`                    | No       | `"en"`     | Diagram Editor requires this; DualEditor defaults to `"en"`.  |
-| `colorMode`                   | `ColorMode`                 | No       | `"system"` | Color mode passed to both editors.                            |
-| `onSplitChange`               | `(split: number) => void`   | No       | —          | Called with the text pane size percentage after changes.      |
+| Prop                          | Type                        | Required | Default    | Description                                                               |
+| ----------------------------- | --------------------------- | -------- | ---------- | ------------------------------------------------------------------------- |
+| `content`                     | `string`                    | Yes      | —          | Workflow definition as JSON or YAML.                                      |
+| `contentResetKey`             | `number`                    | No       | —          | Reapplies host content and cancels pending text edits.                    |
+| `onContentChange`             | `(content: string) => void` | No       | —          | Called when either editor changes the workflow content.                   |
+| `createLanguageServiceWorker` | `() => Worker`              | Yes      | —          | Creates the language service worker for the text editor.                  |
+| `language`                    | `TextEditorLanguage`        | No       | `"json"`   | Sets text syntax and diagram output format; defaults to JSON.             |
+| `isReadOnly`                  | `boolean`                   | No       | `false`    | Makes the text editor read only. The diagram is always read only for now. |
+| `locale`                      | `string`                    | No       | `"en"`     | Diagram Editor requires this; DualEditor defaults to `"en"`.              |
+| `colorMode`                   | `ColorMode`                 | No       | `"system"` | Color mode passed to both editors.                                        |
+| `onSplitChange`               | `(split: number) => void`   | No       | —          | Called with the text pane size percentage after changes.                  |
