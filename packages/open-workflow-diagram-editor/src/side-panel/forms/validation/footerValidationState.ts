@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+import {
+  emptyClassifiedErrors,
+  mergeClassifiedErrors,
+  type ClassifiedTaskErrors,
+} from "./taskErrorClassifier";
 import type { TaskValidationResult } from "./taskLevelValidation";
 import type { TaskValidationState } from "./taskValidationContext";
 
@@ -33,7 +38,9 @@ export function countErrors(
  * `taskValidation.attempted` captured at the start of the click handler.
  *
  * Commit is blocked when:
- * - There are errors and this is the first Apply click (latch not yet set).
+ * - There are errors and this is the first Apply click (latch not yet set). The errors include
+ *   `workflowErrors`, the ones only workflow validation found (a `then` naming no task): they are
+ *   on screen too, so they ask for "Apply anyway" like any other.
  * - The result contains a non-bypassable valueMap payload error.
  * - The draft would commit the task without its task-type key (`losesTaskType`).
  */
@@ -41,8 +48,10 @@ export function shouldBlockCommit(
   result: TaskValidationResult,
   wasAttempted: boolean,
   losesTaskType = false,
+  workflowErrors: ClassifiedTaskErrors = emptyClassifiedErrors(),
 ): boolean {
-  if (countErrors(result.fieldErrors, result.levelErrors) > 0 && !wasAttempted) return true;
+  const shown: ClassifiedTaskErrors = mergeClassifiedErrors(workflowErrors, result);
+  if (countErrors(shown.fieldErrors, shown.levelErrors) > 0 && !wasAttempted) return true;
   return result.hasUnparseableValueMapPayload || losesTaskType;
 }
 

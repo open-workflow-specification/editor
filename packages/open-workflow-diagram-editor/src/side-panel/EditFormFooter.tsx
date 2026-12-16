@@ -135,7 +135,14 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
     recordValidationResult(validationResult, { attempted: true });
 
     // Read from the task just built, not the draft changes of the last render.
-    if (shouldBlockCommit(validationResult, wasAttempted, getTaskTypeKey(updated) === undefined)) {
+    if (
+      shouldBlockCommit(
+        validationResult,
+        wasAttempted,
+        getTaskTypeKey(updated) === undefined,
+        taskValidation.workflowErrors,
+      )
+    ) {
       return;
     }
 

@@ -54,26 +54,25 @@ const mapField: MapField = {
  * mounts (the variant switch causes a re-render that unmounts the old variant
  * and mounts this component fresh, but the form setValue has already fired).
  *
- * We achieve this by rendering an inner component that calls setValue in a
- * layout effect (which runs before paint, synchronously after commit) and
- * only mounts the KeyValueMapField after that setValue has been applied.
+ * `renderMapField` renders the form first without the map field, sets the
+ * value in a layout effect, then rerenders with the map field mounted.
  */
 function MapFieldWrapper({
   presetPath,
   presetValue,
+  ready,
 }: {
   presetPath?: string;
   presetValue?: unknown;
+  ready: boolean;
 }) {
   const form = useForm<Record<string, unknown>>();
-  const [ready, setReady] = React.useState(!presetPath);
 
   // Simulate the OneOfFieldRow behaviour: setValue fires on the form before
   // the map field component is mounted for the first time.
   React.useLayoutEffect(() => {
     if (presetPath !== undefined && presetValue !== undefined) {
       form.setValue(presetPath as never, presetValue as never, { shouldDirty: true });
-      setReady(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,13 +86,20 @@ function MapFieldWrapper({
   );
 }
 
+function renderMapField(preset?: { path: string; value: unknown }) {
+  const props = preset ? { presetPath: preset.path, presetValue: preset.value } : {};
+  const result = render(<MapFieldWrapper {...props} ready={false} />);
+  result.rerender(<MapFieldWrapper {...props} ready />);
+  return result;
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 describe("KeyValueMapField — variant-switch restore", () => {
   it("initialises from taskData when RHF has no map value at mount", async () => {
-    render(<MapFieldWrapper />);
+    renderMapField();
     // No rows — taskData is empty and RHF has no value
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
@@ -103,9 +109,7 @@ describe("KeyValueMapField — variant-switch restore", () => {
     // the map variant it calls setValue("output.as", savedMap) on the form.
     // The user's previously-entered map data was saved when they last had the
     // map variant active.  On remount the map field must recover that data.
-    const { findAllByRole } = render(
-      <MapFieldWrapper presetPath="output.as" presetValue={{ city: "Paris" }} />,
-    );
+    const { findAllByRole } = renderMapField({ path: "output.as", value: { city: "Paris" } });
 
     // Wait for the layout effect to fire and the component to mount.
     const inputs = await findAllByRole("textbox");
@@ -121,9 +125,10 @@ describe("KeyValueMapField — variant-switch restore", () => {
 
   it("supports adding new key-value rows after a restore", async () => {
     const user = userEvent.setup();
-    const { findByDisplayValue, findByRole } = render(
-      <MapFieldWrapper presetPath="output.as" presetValue={{ city: "Paris" }} />,
-    );
+    const { findByDisplayValue, findByRole } = renderMapField({
+      path: "output.as",
+      value: { city: "Paris" },
+    });
 
     // Wait for the preset to take effect and the row to be visible.
     await findByDisplayValue("city");
@@ -137,9 +142,7 @@ describe("KeyValueMapField — variant-switch restore", () => {
 
   it("preserves object-valued map entry and does not render [object Object]", async () => {
     const complexObj = { assignedTo: "DevTeam", status: "inProgress" };
-    const { findAllByRole } = render(
-      <MapFieldWrapper presetPath="output.as" presetValue={{ issue: complexObj }} />,
-    );
+    const { findAllByRole } = renderMapField({ path: "output.as", value: { issue: complexObj } });
 
     const inputs = await findAllByRole("textbox");
     const keyInput = inputs.find((el) =>
@@ -154,9 +157,7 @@ describe("KeyValueMapField — variant-switch restore", () => {
   });
 
   it("parses JSON object string on edit and updates form value with parsed object", async () => {
-    const { findAllByRole } = render(
-      <MapFieldWrapper presetPath="output.as" presetValue={{ test: "initial" }} />,
-    );
+    const { findAllByRole } = renderMapField({ path: "output.as", value: { test: "initial" } });
 
     const inputs = await findAllByRole("textbox");
     const valueInput = inputs.find((el) =>

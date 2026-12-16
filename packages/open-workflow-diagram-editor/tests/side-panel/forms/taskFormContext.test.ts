@@ -739,6 +739,25 @@ describe("computeSentinelDefaults", () => {
       expect(labelOf({})).toBe("A");
     });
   });
+
+  it.each(["__proto__.polluted", "constructor.prototype.polluted", "a.prototype.polluted"])(
+    "writes nothing for the unsafe path %s",
+    (path) => {
+      const field: OneOfField = {
+        kind: "one-of",
+        path,
+        label: "x",
+        required: false,
+        variants: [{ label: "A", fields: [], matchesData: () => true, constWrites: {} }],
+      };
+
+      const sentinels = computeSentinelDefaults([field], {});
+
+      expect(sentinels).toEqual({});
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+    },
+  );
 });
 
 describe("computeSentinelDefaults with a live selection made against older data", () => {

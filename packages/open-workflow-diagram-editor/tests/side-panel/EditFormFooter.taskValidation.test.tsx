@@ -352,6 +352,24 @@ describe("EditFormFooter — task-level validation", () => {
       expect(screen.getByText("Target task does not exist")).toBeInTheDocument();
     });
 
+    // The error is on screen, so the first Apply asks for "Apply anyway" like any other error,
+    // even once the task's own validation passes.
+    it("blocks the first Apply when it is the only error left", async () => {
+      const { commitWorkflow, user } = await renderWith(TRANSITION_ERROR);
+      await user.type(screen.getByLabelText("Type"), "https://errors.example.com/not-found");
+      await user.tab();
+      expect(errorCounter()).toHaveTextContent("1 error");
+
+      await user.click(applyButton());
+
+      expect(commitWorkflow).not.toHaveBeenCalled();
+      expect(applyAnywayButton()).toBeInTheDocument();
+
+      await user.click(applyAnywayButton()!);
+
+      expect(commitWorkflow).toHaveBeenCalledOnce();
+    });
+
     it("drops it once its own field is edited and left", async () => {
       const { user } = await renderWith(STATUS_ERROR);
       expect(screen.getByText("Status is not allowed")).toBeInTheDocument();

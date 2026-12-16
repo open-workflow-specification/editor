@@ -27,7 +27,7 @@ import {
 } from "../../core/schemaToFormFields";
 import { isAtOrBelow, joinPath } from "../../core/paths";
 import { flattenTask, getNestedValue, setNestedPath } from "../../core/taskDraft";
-import { isObjectNotArray } from "../../core/utils";
+import { isObjectNotArray, isSafeKey } from "../../core/utils";
 import { mapEntriesOf, customFieldsOwner, type CustomFieldsMap } from "./mapEntries";
 import { SENTINEL_SELF_KEY, flattenSentinels, isReservedPath, sentinelPath } from "./sentinels";
 
@@ -636,6 +636,7 @@ function setNestedSentinel(
   overwrite: boolean,
 ): void {
   const parts = [...path.split("."), SENTINEL_SELF_KEY];
+  if (parts.some((part) => !isSafeKey(part))) return;
   let obj = result;
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i]!;

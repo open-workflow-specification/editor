@@ -81,32 +81,22 @@ export function StructuredValueField({ field, id }: StructuredValueFieldProps) {
     return valueToText(fromDefault, field.format);
   });
 
-  // Re-initialise text when the task changes
-  const prevDefaultValuesRef = React.useRef(defaultValues);
-  const prevFormatRef = React.useRef(field.format);
-  const prevPathRef = React.useRef(field.path);
-  React.useEffect(() => {
-    const formatOrPathChanged =
-      field.format !== prevFormatRef.current || field.path !== prevPathRef.current;
-    if (defaultValues === prevDefaultValuesRef.current && !formatOrPathChanged) return;
-    prevDefaultValuesRef.current = defaultValues;
-    prevFormatRef.current = field.format;
-    prevPathRef.current = field.path;
-
+  // Re-initialise text when the task (defaultValues), format or path changes: adjusted during
+  // render, so the new text shows in the same render as the change.
+  const [shownFor, setShownFor] = React.useState({
+    defaultValues,
+    format: field.format,
+    path: field.path,
+  });
+  if (
+    shownFor.defaultValues !== defaultValues ||
+    shownFor.format !== field.format ||
+    shownFor.path !== field.path
+  ) {
+    setShownFor({ defaultValues, format: field.format, path: field.path });
     const fromDefault = defaultValues ? getNestedValue(defaultValues, field.path) : undefined;
-    if (isStaleExpression(fromDefault)) {
-      setText("");
-      return;
-    }
-    setText(valueToText(fromDefault, field.format));
-    // The effect intentionally reads `prevDefaultValuesRef`, `prevFormatRef`,
-    // and `prevPathRef` as mutable ref containers — refs are stable objects and
-    // must NOT be in the dependency array (they never change identity, so adding
-    // them would not trigger the effect; and their `.current` mutations are the
-    // side-effect, not the trigger). The deps are exactly the reactive values
-    // that should re-run the effect: `defaultValues`, `field.format`, `field.path`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defaultValues, field.format, field.path]);
+    setText(isStaleExpression(fromDefault) ? "" : valueToText(fromDefault, field.format));
+  }
 
   return (
     <Controller
