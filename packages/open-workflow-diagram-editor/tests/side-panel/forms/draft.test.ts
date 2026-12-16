@@ -20,8 +20,10 @@ import {
   buildFormValues,
   buildTaskFromDraft,
   computeDraftChanges,
+  fieldHoldsValue,
 } from "../../../src/side-panel/forms/draft";
-import { getNestedValue } from "../../../src/core/taskDraft";
+import type { EnumField } from "../../../src/core/schemaToFormFields";
+import { getNestedValue, setNestedPath } from "../../../src/core/taskDraft";
 import {
   ADD_FIELDS_WORKFLOW,
   EMPTY_MAPS_WORKFLOW,
@@ -533,5 +535,132 @@ describe("computeDraftChanges: an inline array saved as the committed expression
 
     expect(result.hasChanges).toBe(true);
     expect(result.paths).toContain("for.in");
+  });
+});
+
+describe("buildTaskFromDraft: retry policy (try/catch)", () => {
+  const tryFields = getFormFieldsForNodeType("try");
+  const TRY_LIST = [
+    { getPet: { call: "http", with: { method: "get", endpoint: "https://example.com" } } },
+  ];
+  const tryTask = (retry: unknown): Task => ({ try: TRY_LIST, catch: { retry } });
+  const build = (
+    task: Task,
+    edit: (values: Task) => void,
+    dirtyFields: object,
+    added: string[] = [],
+  ) => {
+    const values = buildFormValues(tryFields, task);
+    edit(values);
+    return buildTaskFromDraft({
+      task,
+      fields: tryFields,
+      values,
+      dirtyFields,
+      liveValue: (path) => getNestedValue(values, path),
+      added,
+    }).task;
+  };
+  // The form stores the chosen key; Apply writes `{ [key]: <inner object> }`. An empty inner
+  // object is a valid payload, so an added backoff must not be dropped as "left empty".
+  it("commits an added backoff with an empty payload", () => {
+    const built = build(
+      tryTask({ delay: { seconds: 2 } }),
+      (values) => {
+        setNestedPath(values, "catch.retry.backoff", "exponential");
+        setNestedPath(values, "__innertext__.catch.retry.backoff", "");
+      },
+      { catch: { retry: { backoff: true } } },
+      ["catch.retry.backoff"],
+    );
+    expect(built).toHaveProperty("catch.retry", {
+      delay: { seconds: 2 },
+      backoff: { exponential: {} },
+    });
+  });
+
+  // `retry: default` (a reference, a string) switched to a definition: RHF's dirty state for the
+  // path can collapse to the last edited leaf only (`{ delay: { seconds: true } }`), as it does
+  // after a backoff is chosen and a delay is then typed. Every value of the new option is written.
+  it("writes every value of a one-of switched from a reference, whatever RHF marks dirty", () => {
+    const built = build(
+      tryTask("default"),
+      (values) => {
+        setNestedPath(values, "__oneof__.catch.retry.__self__", "Retry Policy Definition");
+        setNestedPath(values, "catch.retry", {
+          when: "${ .retryable }",
+          backoff: "exponential",
+          delay: { seconds: 3 },
+        });
+        setNestedPath(values, "__innertext__.catch.retry.backoff", "");
+      },
+      {
+        __oneof__: { catch: { retry: { __self__: true } } },
+        catch: { retry: { delay: { seconds: true } } },
+      },
+      ["catch.retry.when", "catch.retry.backoff", "catch.retry.delay", "catch.retry.delay.seconds"],
+    );
+    expect(built).toHaveProperty("catch.retry", {
+      when: "${ .retryable }",
+      backoff: { exponential: {} },
+      delay: { seconds: 3 },
+    });
+  });
+
+  // A definition switched back to a reference: the old fields are not marked, the string is written.
+  it("writes the reference when a definition is switched back to one", () => {
+    const built = build(
+      tryTask({ when: "${ .retryable }", delay: { seconds: 2 } }),
+      (values) => {
+        setNestedPath(values, "catch.retry", "default");
+        setNestedPath(values, "__oneof__.catch.retry.__self__", "Retry Policy Reference");
+      },
+      { __oneof__: { catch: { retry: { __self__: true } } }, catch: { retry: true } },
+    );
+    expect(built).toHaveProperty("catch.retry", "default");
+  });
+
+  // The task already holds an object at the one-of's path: RHF's dirty state is trusted there.
+  it("writes only the edited field of a definition the task already holds", () => {
+    const built = build(
+      tryTask({ when: "${ .retryable }", delay: { seconds: 2 } }),
+      (values) => setNestedPath(values, "catch.retry.delay.seconds", 5),
+      { catch: { retry: { delay: { seconds: true } } } },
+    );
+    expect(built).toHaveProperty("catch.retry", { when: "${ .retryable }", delay: { seconds: 5 } });
+  });
+});
+
+describe("fieldHoldsValue: enums", () => {
+  const plain: EnumField = {
+    kind: "enum",
+    path: "with.method",
+    label: "Method",
+    required: false,
+    options: ["get", "post"],
+  };
+  const valueMap: EnumField = {
+    ...plain,
+    path: "catch.retry.backoff",
+    options: ["exponential"],
+    valueMap: { exponential: { exponential: {} } },
+  };
+  const at = (path: string, value: unknown): Task => {
+    const values: Task = {};
+    setNestedPath(values, path, value);
+    return values;
+  };
+
+  it.each([
+    ["a plain enum with a key", plain, "get", true],
+    ["a plain enum left empty", plain, "", false],
+    ["a plain enum never set", plain, undefined, false],
+    ["a value-map enum with an empty payload", valueMap, { exponential: {} }, true],
+    ["a value-map enum with a payload", valueMap, { exponential: { rate: 2 } }, true],
+    ["a value-map enum with no key chosen", valueMap, {}, false],
+    ["a value-map enum holding the chosen key", valueMap, "exponential", true],
+    ["a value-map enum holding an empty key", valueMap, "", false],
+  ])("%s", (_label, field, value, expected) => {
+    expect(fieldHoldsValue(field, at(field.path, value))).toBe(expected);
   });
 });

@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { isEmptyObject, isObjectNotArray, isSafeKey } from "../../src/core/utils";
+import { holdsValue, isEmptyObject, isObjectNotArray, isSafeKey } from "../../src/core/utils";
 
 describe("isObjectNotArray", () => {
   it.each([
@@ -53,5 +53,24 @@ describe("isEmptyObject", () => {
     ["", false],
   ])("isEmptyObject(%j) is %s", (value, expected) => {
     expect(isEmptyObject(value)).toBe(expected);
+  });
+});
+
+describe("holdsValue", () => {
+  it.each([
+    ["undefined", undefined, false],
+    ["an empty string", "", false],
+    ["an empty list", [], false],
+    ["an empty object", {}, false],
+    ["a list of padding", ["", {}], false],
+    ["an object of padding", { a: "", b: { c: [] } }, false],
+    ["a string", "text", true],
+    ["zero", 0, true],
+    ["false", false, true],
+    ["null", null, true],
+    ["a list with a value", ["", "x"], true],
+    ["an object with a nested value", { a: { b: 1 } }, true],
+  ])("holdsValue(%s) is %s", (_label, value, expected) => {
+    expect(holdsValue(value)).toBe(expected);
   });
 });

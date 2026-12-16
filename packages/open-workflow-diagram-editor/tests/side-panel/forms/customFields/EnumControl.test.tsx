@@ -15,87 +15,15 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import * as React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
-import { I18nProvider } from "@openworkflowspec/i18n";
-import { en } from "../../../../src/i18n/locales/en";
-import { EnumControl } from "../../../../src/side-panel/forms/customFields/EnumControl";
-import { TaskFormContext } from "../../../../src/side-panel/forms/taskFormContext";
-import type { EnumField } from "../../../../src/core/schemaToFormFields";
+import type { UseFormReturn } from "react-hook-form";
 import { innerTextPath } from "../../../../src/side-panel/forms/sentinels";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const plainEnumField: EnumField = {
-  kind: "enum",
-  path: "with.method",
-  label: "Method",
-  required: false,
-  options: ["get", "post", "put", "delete"],
-};
-
-const backoffEnumField: EnumField = {
-  kind: "enum",
-  path: "catch.retry.backoff",
-  label: "Backoff",
-  required: false,
-  options: ["constant", "exponential", "linear"],
-  valueMap: {
-    constant: { constant: {} },
-    exponential: { exponential: {} },
-    linear: { linear: {} },
-  },
-  innerObjectFormat: "yaml",
-};
-
-function EnumControlWrapper({
-  field,
-  defaultValue,
-  taskData = {},
-  isReadOnly = false,
-  validateField,
-  errorMessage,
-  formRef,
-}: {
-  field: EnumField;
-  defaultValue?: unknown;
-  taskData?: Record<string, unknown>;
-  isReadOnly?: boolean;
-  validateField?: (path: string) => void;
-  errorMessage?: string;
-  formRef?: { current: UseFormReturn<Record<string, unknown>> | null };
-}) {
-  const form = useForm<Record<string, unknown>>({
-    defaultValues: defaultValue !== undefined ? { [field.path]: defaultValue } : {},
-  });
-  React.useLayoutEffect(() => {
-    if (formRef) formRef.current = form;
-  });
-
-  React.useEffect(() => {
-    if (errorMessage) {
-      form.setError(field.path, { type: "schema", message: errorMessage });
-    } else {
-      form.clearErrors(field.path);
-    }
-  }, [form, field.path, errorMessage]);
-
-  return (
-    <I18nProvider locale="en" dictionaries={{ en }}>
-      <TaskFormContext.Provider
-        value={{ isReadOnly, siblingTaskNames: [], taskData, validateField }}
-      >
-        <FormProvider {...form}>
-          <EnumControl field={field} id={`field-${field.path}`} />
-        </FormProvider>
-      </TaskFormContext.Provider>
-    </I18nProvider>
-  );
-}
+import {
+  EnumControlWrapper,
+  backoffEnumField,
+  plainEnumField,
+} from "../../../test-utils/enum-control-helpers";
 
 // ---------------------------------------------------------------------------
 // EnumControl rendering

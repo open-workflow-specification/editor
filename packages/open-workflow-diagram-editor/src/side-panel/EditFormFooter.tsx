@@ -16,7 +16,6 @@
 
 import * as React from "react";
 import type * as RF from "@xyflow/react";
-import { GraphNodeType } from "@openworkflowspec/sdk";
 import type { BaseNodeData } from "@/react-flow/nodes/Nodes";
 import { useI18n } from "@openworkflowspec/i18n";
 import { SidebarFooter } from "@/components/ui/sidebar";
@@ -37,6 +36,7 @@ import type { Specification } from "@openworkflowspec/sdk";
 import { readSentinels } from "@/side-panel/forms/sentinels";
 import { buildTaskFromDraft } from "./forms/draft";
 import { useAddedFields } from "./forms/addedFields";
+import { resolveFormNodeType, resolveTaskId, useSelectedTask } from "./selectedTask";
 
 /* How long the applied message stays in footer */
 const APPLIED_MESSAGE_MS = 2400;
@@ -69,21 +69,6 @@ function DraftStatus({ changedCount, hasChanges, showApplied }: DraftStatusProps
   );
 }
 
-/**
- * Returns the task id used to locate and update the task in the workflow model.
- */
-function resolveTaskId(node: RF.Node<BaseNodeData>): string {
-  if (
-    (node.type === GraphNodeType.Try ||
-      node.type === GraphNodeType.Catch ||
-      node.type === "catch-container") &&
-    node.parentId !== undefined
-  ) {
-    return node.parentId;
-  }
-  return node.id;
-}
-
 export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
   const { t } = useI18n();
   const { form, liveFormState, resetDraft } = useEditSession();
@@ -110,13 +95,13 @@ export function EditFormFooter({ node }: { node: RF.Node<BaseNodeData> }) {
     [],
   );
 
-  const nodeType = node.type ?? "";
+  const task = useSelectedTask(node);
+  const taskId = resolveTaskId(node);
+  const nodeType = resolveFormNodeType(node, task) ?? "";
   const allFields = React.useMemo(
     () => (nodeType ? getFormFieldsForNodeType(nodeType, contentFormat) : []),
     [nodeType, contentFormat],
   );
-  const task = node.data.task;
-  const taskId = resolveTaskId(node);
   const showApplied = appliedNodeId === node.id;
 
   // Guard conditions that permanently prevent display

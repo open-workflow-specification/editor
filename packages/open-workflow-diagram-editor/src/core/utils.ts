@@ -33,3 +33,14 @@ export function isEmptyObject(v: unknown): boolean {
 export function isSafeKey(key: string): boolean {
   return key !== "__proto__" && key !== "prototype" && key !== "constructor";
 }
+
+/**
+ * Whether a draft value holds anything but padding: not `""`, nor an object or list of only that.
+ * An emptied list (`[]`) and an option chosen with nothing typed (`{}`) hold nothing.
+ */
+export const holdsValue = (value: unknown): boolean =>
+  value !== undefined &&
+  value !== "" &&
+  (Array.isArray(value)
+    ? value.some(holdsValue)
+    : !isObjectNotArray(value) || Object.values(value).some(holdsValue));
