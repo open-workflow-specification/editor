@@ -18,10 +18,10 @@ import * as React from "react";
 /**
  * A stand-in for `side-panel/forms/ui/combobox` that works under jsdom.
  *
- * base-ui opens its popup through layout APIs jsdom does not implement, so its items can
- * never be clicked in a unit test. This keeps the same prop contract and renders each item
- * as a plain button, so a test drives the *real* `handleVariantChange` instead of
- * transcribing what it does
+ * The real combobox works under jsdom once a `.dec-root` is in the document (see
+ * `tests/side-panel/forms/ui/combobox.test.tsx`), but opening its popup in every test is
+ * verbose. This keeps the same prop contract and renders each item as a plain button, so a
+ * test drives the *real* `handleVariantChange` in one click.
  *
  * ```ts
  * vi.mock("../../src/side-panel/forms/ui/combobox", async () => {
