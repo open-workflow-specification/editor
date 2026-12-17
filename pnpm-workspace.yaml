@@ -29,8 +29,8 @@ catalog:
   "@vitest/ui": ^5.1.2
   "@volar/language-service": ^2.4.33
   "@volar/monaco": ^2.4.33
-  "@xyflow/react": ^13.1.0
-  allof-merge: ^1.1.0
+  "@xyflow/react": ^12.12.1
+  allof-merge: ^0.6.8
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   elkjs: ^0.12.2
@@ -63,7 +63,7 @@ catalog:
   vscode-uri: ^3.2.0
   # Exact: the version yaml-language-server pins, so the language worker bundles one copy.
   # If they differ, everything still works; the worker just carries a second copy (~34 kB gzip).
-  yaml: 2.9.1
+  yaml: 2.8.3
 cleanupUnusedCatalogs: true
 onlyBuiltDependencies:
   - "@swc/core"
