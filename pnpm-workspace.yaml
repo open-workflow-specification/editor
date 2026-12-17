@@ -42,8 +42,8 @@ catalog:
   lint-staged: ^17.7.0
   lucide-react: ^1.91.0
   monaco-editor: ^0.58.0
-  oxfmt: ^0.82.0
-  oxlint: ^1.97.0
+  oxfmt: ^0.83.0
+  oxlint: ^1.98.0
   path-browserify: ^1.0.1
   radix-ui: ^1.8.4
   react: ^19.3.1
@@ -55,7 +55,7 @@ catalog:
   tailwindcss: ^4.3.5
   typescript: ^6.0.0
   use-sync-external-store: ^1.7.0
-  vite: ^8.4.2
+  vite: ^8.4.3
   vitest: ^5.1.2
   volar-service-json: 0.0.72
   volar-service-yaml: 0.0.72
