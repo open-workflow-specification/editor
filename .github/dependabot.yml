@@ -14,6 +14,17 @@ updates:
       # TODO: Remove this restriction when #508 is resolved.
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # React Flow 13 is a major with breaking changes; stay on 12 until we migrate.
+      # TODO: Remove when the editor is migrated to @xyflow/react 13.
+      - dependency-name: "@xyflow/react"
+        update-types: ["version-update:semver-major"]
+      # allof-merge 1.x has breaking changes; stay on 0.x until we migrate.
+      # TODO: Remove when the form schema code is migrated to allof-merge 1.x.
+      - dependency-name: "allof-merge"
+        versions: [">=1.0.0"]
+      # Pinned to the exact version yaml-language-server pins (see pnpm-workspace.yaml),
+      # so the language worker bundles one copy. Bump it by hand alongside yaml-language-server.
+      - dependency-name: "yaml"
     groups:
       all-dependencies:
         applies-to: version-updates
