@@ -20,7 +20,7 @@ import type { DiagramEditor } from "./features/DiagramEditor";
 type Story = StoryObj<typeof DiagramEditor>;
 
 const DEFAULT_STORY_ARGS = {
-  isReadOnly: true,
+  isReadOnly: false,
   locale: "en" as const,
 } as const;
 
@@ -37,8 +37,9 @@ export const createWorkflowStory = (workflowContent: string) => {
       content: workflowContent,
     },
     play: async ({ canvas }) => {
-      // Wait for the start node to be rendered to ensure all async state updates are complete
-      await canvas.findByTestId("start-node-root-entry-node");
+      // Wait for the start node to be rendered — large workflows can take several seconds
+      // for ELK auto-layout + React Flow node rendering in headless Chromium.
+      await canvas.findByTestId("start-node-root-entry-node", {}, { timeout: 10000 });
     },
   } satisfies Story;
 };

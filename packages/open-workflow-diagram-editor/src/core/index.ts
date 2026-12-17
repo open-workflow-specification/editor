@@ -15,9 +15,17 @@
  */
 
 export * from "./workflowSdk";
+export * from "./workflowEditing";
 export * from "./validationErrors";
 export * from "./graph";
-export * from "./taskDetails";
+export * from "./paths";
+export * from "./taskDraft";
 export * from "./taskSubType";
+export * from "./taskTypes";
 export * from "./elkjs";
 export * from "./mermaidExport";
+export * from "./schemaFilter";
+export * from "./schemaWalker";
+export * from "./structuralEqual";
+export * from "./schemaToFormFields";
+export * from "./schemaValidator";

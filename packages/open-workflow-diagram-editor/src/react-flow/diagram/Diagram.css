@@ -61,8 +61,9 @@
     cursor: grabbing !important;
   }
 
-  /* hide handles in read-only mode */
-  .dec-root .read-only .react-flow__handle {
+  /* hide handles: nodes are never connected or dragged by hand (read-only or edit mode).
+     They stay in the DOM, collapsed, because edges anchor to their positions. */
+  .dec-root .react-flow__handle {
     visibility: hidden !important;
     width: 0 !important;
     height: 0 !important;
@@ -157,7 +158,11 @@
   }
 
   .dec-root.dark .dec-container-node-header {
-    background-color: color-mix(in srgb, var(--task-node-color) 18%, var(--dec-surface-dark-raised));
+    background-color: color-mix(
+      in srgb,
+      var(--task-node-color) 18%,
+      var(--dec-surface-dark-raised)
+    );
   }
 
   .dec-root .dec-container-node-icon {
@@ -394,7 +399,8 @@
 
   /* end validation errors */
 
-  .dec-root .dec-start-node, .dec-root .dec-end-node{
+  .dec-root .dec-start-node,
+  .dec-root .dec-end-node {
     width: 45px;
     height: 45px;
     border-radius: 50%;
@@ -428,7 +434,7 @@
 
   .dec-root.dark .dec-start-node,
   .dec-root.dark .dec-end-node,
-  .dec-root.dark .dec-end-node-inner{
+  .dec-root.dark .dec-end-node-inner {
     @apply dec:border
      dec:border-solid
      dec:border-[var(--dec-edge-selected)]

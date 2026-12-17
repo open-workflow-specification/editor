@@ -16,9 +16,11 @@
 
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { SidePanel } from "../../src/side-panel/SidePanel";
 import { parseWorkflow } from "../../src/core/workflowSdk";
 import { renderWithProviders } from "../test-utils/render-helpers";
+import { applyButton } from "../test-utils";
 import { WORKFLOW_WITH_METADATA_JSON } from "../fixtures/workflows";
 
 describe("SidePanel", () => {
@@ -178,5 +180,51 @@ describe("SidePanel", () => {
     });
 
     expect(screen.getByTestId("workflow-info")).toBeInTheDocument();
+  });
+
+  describe("edit mode footer", () => {
+    /* The workflow's own task, so the node the panel is given matches what the write path
+       would resolve rather than describing a task the workflow does not contain. */
+    const selectedNode = {
+      id: "/do/step1",
+      type: "set",
+      position: { x: 0, y: 0 },
+      data: {
+        label: "step1",
+        task: { set: { variable: "my first workflow" } },
+        taskReference: "/do/0/step1",
+      },
+    };
+
+    const renderWithSelection = () => {
+      const { model } = parseWorkflow(WORKFLOW_WITH_METADATA_JSON);
+      return renderWithProviders(<SidePanel />, {
+        model,
+        isReadOnly: false,
+        nodes: [selectedNode],
+        selectedNodeId: selectedNode.id,
+      });
+    };
+
+    /* The panel body and the footer are siblings sharing the same EditSession form.
+       Editing a field in the schema-driven form should be reflected in the footer. */
+    it("connects the schema-driven form to the footer's dirty state", async () => {
+      const user = userEvent.setup();
+      renderWithSelection();
+
+      // Footer is always visible in edit mode; Apply starts disabled
+      expect(applyButton()).toBeDisabled();
+
+      // The set task's `set` field renders as a key-value map editor.
+      // Clicking "Add property" adds a new row; typing into the key input
+      // marks the form as dirty.
+      // Use getAllByRole because `metadata` also renders an "Add property" button.
+      await user.click(screen.getAllByRole("button", { name: /add property/i })[0]!);
+      const keyInput = screen.getAllByLabelText(/entry key/i)[0]!;
+      await user.type(keyInput, "myKey");
+
+      expect(applyButton()).toBeEnabled();
+      expect(screen.getByText(/changed/i)).toBeInTheDocument();
+    });
   });
 });

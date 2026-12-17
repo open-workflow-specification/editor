@@ -4,9 +4,11 @@ packages:
 catalog:
   "@base-ui/react": ^1.9.0
   "@changesets/changelog-github": ^2.0.1
+  ajv: ^8.20.0
+  ajv-formats: ^3.0.1
   "@changesets/cli": ^3.1.0
   "@chromatic-com/storybook": ^5.6.1
-  "@openworkflowspec/sdk": "^1.1.0-alpha1"
+  "@openworkflowspec/sdk": "^1.1.0-alpha2"
   "@playwright/test": ^1.65.2
   "@storybook/addon-a11y": ^11.0.2
   "@storybook/addon-docs": ^11.0.2
@@ -28,6 +30,7 @@ catalog:
   "@volar/language-service": ^2.4.33
   "@volar/monaco": ^2.4.33
   "@xyflow/react": ^12.12.1
+  allof-merge: ^0.6.8
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   elkjs: ^0.12.2
@@ -45,6 +48,7 @@ catalog:
   radix-ui: ^1.8.3
   react: ^19.3.1
   react-dom: ^19.3.1
+  react-hook-form: ^7.86.0
   rimraf: ^6.1.4
   storybook: ^11.0.2
   syncpack: ^15.5.0

@@ -14,17 +14,21 @@
  * limitations under the License.
  */
 
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { screen, waitFor, act } from "@testing-library/react";
 import { vi, it, expect, afterEach, describe, beforeEach } from "vitest";
 import { Diagram } from "../../../src/react-flow/diagram/Diagram";
-import { DiagramEditorContextProvider } from "../../../src/store/DiagramEditorContextProvider";
-import { SidebarProvider } from "../../../src/components/ui/sidebar";
-import { I18nProvider } from "@openworkflowspec/i18n";
 import { en } from "../../../src/i18n/locales/en";
-import { ReactFlowProvider, ReactFlow } from "@xyflow/react";
+import { ReactFlow } from "@xyflow/react";
 import * as RF from "@xyflow/react";
 import * as autoLayoutModule from "../../../src/react-flow/diagram/autoLayout";
 import { ZINDEX } from "../../../src/react-flow/zIndexConstants";
+import userEvent from "@testing-library/user-event";
+import { NavigationGuardDialog } from "../../../src/side-panel/NavigationGuardDialog";
+import { TaskForm } from "../../../src/side-panel/forms/TaskForm";
+import { useDiagramEditorContext } from "../../../src/store/DiagramEditorContext";
+import { MANAGING_GITHUB_ISSUES_WORKFLOW } from "../../fixtures/workflows";
+import { EDITABLE_TASK_NODE_ID, dirtyTaskDraft, editableTaskNode } from "../../test-utils";
+import { renderWithEditorProviders } from "../../test-utils/render-helpers";
 
 // Mock ReactFlow to capture props
 vi.mock("@xyflow/react", async () => {
@@ -86,17 +90,7 @@ function renderDiagram({
   content?: string;
   locale?: string;
 } = {}) {
-  return render(
-    <ReactFlowProvider>
-      <DiagramEditorContextProvider content={content} isReadOnly={isReadOnly} locale={locale}>
-        <I18nProvider locale="en" dictionaries={{ en }}>
-          <SidebarProvider>
-            <Diagram />
-          </SidebarProvider>
-        </I18nProvider>
-      </DiagramEditorContextProvider>
-    </ReactFlowProvider>,
-  );
+  return renderWithEditorProviders(<Diagram />, { content, isReadOnly, locale });
 }
 
 describe("Diagram Component", () => {
@@ -193,13 +187,26 @@ describe("Diagram Component", () => {
     const mockReactFlow = vi.mocked(ReactFlow);
     const reactFlowProps = mockReactFlow.mock.calls[mockReactFlow.mock.calls.length - 1]![0];
     expect(reactFlowProps.nodesDraggable).toBe(false);
-    expect(reactFlowProps.nodesConnectable).toBe(true);
+    expect(reactFlowProps.nodesConnectable).toBe(false);
     expect(reactFlowProps.panOnDrag).toBe(false);
 
     await waitFor(() => {
       expect(applyAutoLayoutSpy).toHaveBeenCalled();
     });
   });
+
+  it.each([true, false])(
+    "should not delete nodes from the keyboard (isReadOnly=%s)",
+    async (isReadOnly) => {
+      renderDiagram({ isReadOnly });
+
+      await waitFor(() => {
+        expect(ReactFlow).toHaveBeenCalled();
+      });
+
+      expect(vi.mocked(ReactFlow).mock.calls.at(-1)![0].deleteKeyCode).toBeNull();
+    },
+  );
 
   it("should disable automatic edge elevation on select", async () => {
     renderDiagram({ isReadOnly: false });
@@ -349,5 +356,264 @@ describe("Diagram Component", () => {
       // fitView must NOT have been called — the viewport must be untouched.
       expect(mockInstance.fitView).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("Diagram navigate away guard", () => {
+  function SelectionProbe() {
+    const { selectedNodeId, nodes } = useDiagramEditorContext();
+    return (
+      <>
+        <span data-testid="selected-node">{String(selectedNodeId)}</span>
+        <span data-testid="canvas-selection">
+          {String(nodes.find((node) => node.selected)?.id ?? null)}
+        </span>
+      </>
+    );
+  }
+  // Two real tasks from the fixture, so the ids are ones the editor actually produces.
+  const NODE_ID = EDITABLE_TASK_NODE_ID;
+  const OTHER_NODE_ID = "/do/openIssue";
+
+  let applyAutoLayoutSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    // Real nodes, not an empty array: the guard puts the canvas selection back when it
+    // blocks, and that is only observable if there are nodes to carry a `selected` flag.
+    applyAutoLayoutSpy = vi.spyOn(autoLayoutModule, "applyAutoLayout").mockResolvedValue({
+      nodes: [
+        { id: NODE_ID, position: { x: 0, y: 0 }, data: {} },
+        { id: OTHER_NODE_ID, position: { x: 0, y: 100 }, data: {} },
+      ],
+      edges: [],
+    });
+    vi.mocked(ReactFlow).mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const renderGuardedDiagram = () => {
+    const { node } = editableTaskNode();
+
+    renderWithEditorProviders(
+      <>
+        <Diagram />
+        <TaskForm
+          nodeType={node.type!}
+          task={node.data.task!}
+          nodeId={NODE_ID}
+          taskReference={node.data.taskReference}
+        />
+        <NavigationGuardDialog />
+        <SelectionProbe />
+      </>,
+      { content: JSON.stringify(MANAGING_GITHUB_ISSUES_WORKFLOW), isReadOnly: false },
+    );
+
+    return { user: userEvent.setup() };
+  };
+
+  /**
+   * Mirrors what React Flow actually does on a click: it moves its own selection first
+   * (onNodesChange) and only then reports it (onSelectionChange). Firing only the second
+   * would hide the very thing the guard has to undo.
+   */
+  const selectNode = async (id: string | null) => {
+    const props = vi.mocked(ReactFlow).mock.calls.at(-1)![0];
+    act(() => {
+      props.onNodesChange?.(
+        [NODE_ID, OTHER_NODE_ID].map((nodeId) => ({
+          type: "select" as const,
+          id: nodeId,
+          selected: nodeId === id,
+        })),
+      );
+      props.onSelectionChange?.({ nodes: id === null ? [] : [{ id } as RF.Node], edges: [] });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
+  const waitForCanvas = () =>
+    waitFor(() => {
+      expect(screen.getByTestId("react-flow-canvas")).toBeInTheDocument();
+      expect(applyAutoLayoutSpy).toHaveBeenCalled();
+    });
+
+  it("does not render the dialog guard when a node is selected and draft is cleans", async () => {
+    renderGuardedDiagram();
+    await waitForCanvas();
+
+    await selectNode(NODE_ID);
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(NODE_ID);
+    expect(screen.getByTestId("canvas-selection")).toHaveTextContent(NODE_ID);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps selection on the node being edited and renders the dialog guard (draft is dirty)", async () => {
+    const { user } = renderGuardedDiagram();
+    await waitForCanvas();
+    await selectNode(NODE_ID);
+    await dirtyTaskDraft(user);
+
+    await selectNode(OTHER_NODE_ID);
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(NODE_ID);
+    // The canvas must be put back too, or it highlights a node the panel is not showing.
+    expect(screen.getByTestId("canvas-selection")).toHaveTextContent(NODE_ID);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("selects to the other node when discard is confirmed", async () => {
+    const { user } = renderGuardedDiagram();
+    await waitForCanvas();
+    await selectNode(NODE_ID);
+    await dirtyTaskDraft(user);
+    await selectNode(OTHER_NODE_ID);
+
+    await user.click(screen.getByRole("button", { name: en["sidebar.guard.discard"] }));
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(OTHER_NODE_ID);
+    expect(screen.getByTestId("canvas-selection")).toHaveTextContent(OTHER_NODE_ID);
+  });
+
+  it("renders dialog guard when deselecting to the empty canvas as well when draft is dirty", async () => {
+    const { user } = renderGuardedDiagram();
+    await waitForCanvas();
+    await selectNode(NODE_ID);
+    await dirtyTaskDraft(user);
+
+    await selectNode(null);
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(NODE_ID);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+});
+
+describe("Diagram undo/redo view restore", () => {
+  const NODE_ID = EDITABLE_TASK_NODE_ID;
+  const ZOOM_1: RF.Viewport = { x: -10, y: 5, zoom: 1.2 };
+  const ZOOM_2: RF.Viewport = { x: -20, y: 10, zoom: 1.44 };
+  const ZOOM_3: RF.Viewport = { x: -30, y: 15, zoom: 1.728 };
+
+  let applyAutoLayoutSpy: ReturnType<typeof vi.spyOn>;
+  let mockInstance: ReturnType<typeof makeMockReactFlowInstance>;
+
+  function HistoryProbe() {
+    const { model, selectedNodeId, commitWorkflow, undo, redo } = useDiagramEditorContext();
+    return (
+      <>
+        <span data-testid="selected-node">{String(selectedNodeId)}</span>
+        <button
+          onClick={() =>
+            model &&
+            commitWorkflow({
+              ...model,
+              document: { ...model.document, title: `${model.document.title ?? ""}!` },
+            })
+          }
+        >
+          commit
+        </button>
+        <button onClick={undo}>undo</button>
+        <button onClick={redo}>redo</button>
+      </>
+    );
+  }
+
+  beforeEach(() => {
+    applyAutoLayoutSpy = vi.spyOn(autoLayoutModule, "applyAutoLayout").mockResolvedValue({
+      nodes: [{ id: NODE_ID, position: { x: 0, y: 0 }, data: {} }],
+      edges: [],
+    });
+    mockInstance = makeMockReactFlowInstance();
+    vi.spyOn(RF, "useReactFlow").mockReturnValue(mockInstance as unknown as RF.ReactFlowInstance);
+    vi.mocked(ReactFlow).mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const renderEditable = async () => {
+    renderWithEditorProviders(
+      <>
+        <Diagram />
+        <HistoryProbe />
+      </>,
+      { content: JSON.stringify(MANAGING_GITHUB_ISSUES_WORKFLOW), isReadOnly: false },
+    );
+    await waitFor(() => expect(mockInstance.fitView).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return userEvent.setup();
+  };
+
+  const zoomTo = (viewport: RF.Viewport) => mockInstance.getViewport.mockReturnValue(viewport);
+
+  const select = (id: string) => {
+    act(() => {
+      vi.mocked(ReactFlow)
+        .mock.calls.at(-1)![0]
+        .onSelectionChange?.({ nodes: [{ id } as RF.Node], edges: [] });
+    });
+  };
+
+  /** Clicks a button and waits for the resulting layout. */
+  const clickAndSettle = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    const layouts = applyAutoLayoutSpy.mock.calls.length;
+    await user.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(applyAutoLayoutSpy.mock.calls.length).toBeGreaterThan(layouts));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
+  /** Clicks undo or redo `times` times and returns the viewport restored by each click. */
+  const navigate = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: "undo" | "redo",
+    times: number,
+  ) => {
+    const restored: RF.Viewport[] = [];
+    for (let i = 0; i < times; i++) {
+      await clickAndSettle(user, name);
+      restored.push(mockInstance.setViewport.mock.lastCall![0]);
+    }
+    return restored;
+  };
+
+  it("restores the view and selection set before the first change when undoing to the initial state", async () => {
+    const user = await renderEditable();
+    zoomTo(ZOOM_1);
+    select(NODE_ID);
+
+    await clickAndSettle(user, "commit");
+    await clickAndSettle(user, "commit");
+    act(() => {
+      vi.mocked(ReactFlow).mock.calls.at(-1)![0].onSelectionChange?.({ nodes: [], edges: [] });
+    });
+    expect(await navigate(user, "undo", 2)).toEqual([ZOOM_1, ZOOM_1]);
+
+    expect(screen.getByTestId("selected-node")).toHaveTextContent(NODE_ID);
+  });
+
+  it("restores the same view for each snapshot when navigating back and forth", async () => {
+    const user = await renderEditable();
+    select(NODE_ID);
+    for (const zoom of [ZOOM_1, ZOOM_2, ZOOM_3]) {
+      zoomTo(zoom);
+      await clickAndSettle(user, "commit");
+    }
+
+    expect(await navigate(user, "undo", 3)).toEqual([ZOOM_2, ZOOM_1, ZOOM_1]);
+    zoomTo({ x: 0, y: 0, zoom: 0.5 });
+    expect(await navigate(user, "redo", 3)).toEqual([ZOOM_1, ZOOM_2, ZOOM_3]);
+    expect(await navigate(user, "undo", 3)).toEqual([ZOOM_2, ZOOM_1, ZOOM_1]);
   });
 });

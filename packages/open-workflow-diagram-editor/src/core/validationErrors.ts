@@ -14,51 +14,34 @@
  * limitations under the License.
  */
 
-import { SdkError, ValidationError } from "./workflowSdk";
+import { findBranchGhosts, ONE_OF_BRANCH_PREFIX } from "./branchGhosts";
+import { TASK_TYPE_KEYS } from "./taskTypes";
+import type { SdkError, ValidationError } from "./workflowSdk";
 
 /* workflowSdk produces a flat array of errors, but the UI needs them split into two categories: errors that attach to a specific node, and workflow-level errors that don't. This file provides helper functions to filter, sort, and slice that error list.
  */
-
-/* The SDK reports an invalid task as "missing" every other task type, which is
- * noise. These are the missing-type errors to filter out.
- *
- * `catch` is intentionally excluded: a missing-property error on a `catch` is a genuine problem worth surfacing.
- */
-const MISSING_PROP_TASK_TYPES = new Set([
-  "call",
-  "do",
-  "emit",
-  "for",
-  "fork",
-  "listen",
-  "raise",
-  "run",
-  "set",
-  "switch",
-  "try",
-  "wait",
-]);
-
 type NodeError = ValidationError & { path: string };
 
 export function isValidationError(error: SdkError): error is ValidationError {
   return !(error instanceof Error);
 }
 
+export { ONE_OF_BRANCH_PREFIX };
+
 /* Get the last segment as keyword eg #/oneOf/2/allOf/1/properties/with/required returns 'required'  */
-function getErrorKeyword(error: ValidationError): string | undefined {
+export function getErrorKeyword(error: ValidationError): string | undefined {
   return error.errorType?.split("/").pop();
 }
 
 function isNoiseError(error: ValidationError): boolean {
-  const keyword = getErrorKeyword(error);
+  const keyword: string | undefined = getErrorKeyword(error);
 
   if (keyword === "oneOf") {
     return true;
   }
 
-  const missingProperty = error.object?.["missingProperty"];
-  if (typeof missingProperty === "string" && MISSING_PROP_TASK_TYPES.has(missingProperty)) {
+  const missingProperty: unknown = error.object?.["missingProperty"];
+  if (typeof missingProperty === "string" && TASK_TYPE_KEYS.has(missingProperty)) {
     return true;
   }
 
@@ -74,15 +57,31 @@ function isNodeError(error: SdkError): error is NodeError {
   return isValidationError(error) && error.path !== undefined && !isNoiseError(error);
 }
 
+/* Drops the ghosts of `oneOf` branches that the task never selected, see `findBranchGhosts`. */
+function removeBranchGhosts(errors: SdkError[]): SdkError[] {
+  const ghosts: Set<SdkError> = findBranchGhosts(errors, (error) => {
+    if (!isValidationError(error) || error.path === undefined) {
+      return undefined;
+    }
+    const missingProperty: unknown = error.object?.["missingProperty"];
+    return {
+      path: error.path,
+      schemaPath: error.errorType ?? "",
+      missingProperty: typeof missingProperty === "string" ? missingProperty : undefined,
+    };
+  });
+  return ghosts.size === 0 ? errors : errors.filter((error) => !ghosts.has(error));
+}
+
 /* Find the task owning this error path. Both sides are JSON pointers, so the longest matching taskReference is found by dropping trailing segments until one is known. */
 function findOwningTaskReference(path: string, taskReferences: Set<string>): string | undefined {
-  let candidate = path;
+  let candidate: string = path;
 
   while (candidate.length > 0) {
     if (taskReferences.has(candidate)) {
       return candidate;
     }
-    const cut = candidate.lastIndexOf("/");
+    const cut: number = candidate.lastIndexOf("/");
     if (cut <= 0) {
       break;
     }
@@ -97,23 +96,11 @@ export function getNodeErrors(
   taskReference: string,
   taskReferences: Set<string>,
 ): ValidationError[] {
-  return errors.filter((error): error is NodeError => {
+  return removeBranchGhosts(errors).filter((error): error is NodeError => {
     return (
       isNodeError(error) && findOwningTaskReference(error.path, taskReferences) === taskReference
     );
   });
-}
-
-export function getNodeErrorField(
-  error: ValidationError,
-  taskReference: string,
-): string | undefined {
-  const prefix = `${taskReference}/`;
-  if (error.path === undefined || !error.path.startsWith(prefix)) {
-    return undefined;
-  }
-
-  return error.path.slice(prefix.length).split("/").join(".");
 }
 
 /* To quickly lookup the tasks that should display badge and outline */
@@ -121,12 +108,12 @@ export function getErrorTaskReferences(
   errors: SdkError[],
   taskReferences: Set<string>,
 ): Set<string> {
-  const owners = new Set<string>();
-  for (const error of errors) {
+  const owners: Set<string> = new Set<string>();
+  for (const error of removeBranchGhosts(errors)) {
     if (!isNodeError(error)) {
       continue;
     }
-    const owner = findOwningTaskReference(error.path, taskReferences);
+    const owner: string | undefined = findOwningTaskReference(error.path, taskReferences);
     if (owner !== undefined) {
       owners.add(owner);
     }

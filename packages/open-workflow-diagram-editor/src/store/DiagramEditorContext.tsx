@@ -18,6 +18,7 @@ import type { Specification } from "@openworkflowspec/sdk";
 import * as React from "react";
 import type * as RF from "@xyflow/react";
 import type { ContentFormat, SdkError } from "../core";
+import type { HistoryView } from "../react-flow/hooks/useWorkflowHistory";
 
 export type DiagramEditorContextType = {
   isReadOnly: boolean;
@@ -57,6 +58,7 @@ export type DiagramEditorContextType = {
   canRedo: boolean;
   pendingViewportRestore: RF.Viewport | null;
   clearPendingViewportRestore: () => void;
+  registerViewGetter: (getter: (() => HistoryView) | null) => void;
   /**
    * Load a new workflow from a YAML or JSON string, exactly as if the
    * `content` prop had changed. The serialisation format is re-detected from
@@ -64,6 +66,8 @@ export type DiagramEditorContextType = {
    * `getContent()` calls.
    */
   setContent: (content: string) => void;
+  /* Editor originated changes*/
+  commitWorkflow: (workflow: Specification.Workflow) => void;
 };
 
 export const DiagramEditorContext = React.createContext<DiagramEditorContextType | undefined>(

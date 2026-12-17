@@ -27,6 +27,16 @@
 
 @custom-variant dark (&:where(.dec-root.dark, .dec-root.dark *));
 
+
+@theme {
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.25rem;
+  --text-heading: 0.875rem;
+  --text-heading--line-height: 1.25rem;
+}
+
 @layer base {
   .dec-root,
   .dec-root *,
@@ -63,16 +73,41 @@
     /* Z-index layering for edges and labels */
     --dec-zindex-edge-label-regular: 1000;
 
+    --dec-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
     /* canvas */
     --dec-canvas-bg: #e9eef3;
     --dec-canvas-pattern: #8897ac;
 
     /* errors */
     --dec-error-accent: #ef4444;
+    --dec-error-bg: color-mix(in srgb, var(--dec-error-accent) 8%, white);
+    --dec-error-text: color-mix(in srgb, var(--dec-error-accent) 70%, black);
     --dec-error-glow: rgba(239, 68, 68, 0.35);
 
     /* Selection / focus accent - (node rings, edge glow, condition-edge stroke, minimap viewport) */
     --dec-selected-rgb: 59 130 246;
+
+    --dec-accent-text: #2563eb;
+
+    --dec-success-text: #047857;
+
+    /* Side panel: "add" actions, disclosures and runtime-expression values */
+    --dec-teal-text: #0d9488;
+    --dec-teal-text-hover: #047857;
+
+    /* Side panel text roles*/
+    --dec-text: #111827;
+    --dec-text-muted: #4b5563;
+    --dec-text-subtle: #6b7280;
+
+    /* Inline code: runtime-expression values.. */
+    --dec-code-bg: #f3f4f6;
+    --dec-code-text: #1f2937;
+
+    /* Popovers (field help) */
+    --dec-popover-bg: #ffffff;
+    --dec-popover-border: #cbd5e1;
 
     /* node hover glow */
     --dec-node-hover-glow: rgba(0, 65, 208, 0.3);
@@ -81,6 +116,7 @@
     --dec-surface-dark: #1a202c;
     --dec-surface-dark-raised: #1f2937;
     --dec-surface-dark-elevated: #2d3748;
+    --dec-surface-dark-line: #3d4a5c;
 
     /* Empty and loading state text */
     --dec-state-title-color: #111827;
@@ -122,10 +158,24 @@
 
     /* errors */
     --dec-error-accent: #f87171;
+    --dec-error-bg: color-mix(in srgb, var(--dec-error-accent) 15%, #1a202c);
+    --dec-error-text: color-mix(in srgb, var(--dec-error-accent) 75%, white);
     --dec-error-glow: rgba(248, 113, 113, 0.4);
     
     --dec-edge-selected: #aea6a6;
     --dec-selected-rgb: 96 165 250;
+    --dec-accent-text: #60a5fa;
+    --dec-success-text: #34d399;
+    --dec-teal-text: #2dd4bf;
+    --dec-teal-text-hover: #5eead4;
+    --dec-text: #f3f4f6;
+    --dec-text-muted: #cbd5e1;
+    --dec-text-subtle: #9ca3af;
+
+    --dec-code-bg: var(--dec-surface-dark);
+    --dec-code-text: #e5e7eb;
+    --dec-popover-bg: var(--dec-surface-dark-line);
+    --dec-popover-border: #56657a;
     --dec-edge-selected-condition: rgb(var(--dec-selected-rgb));
     --dec-node-hover-glow: rgba(255, 255, 255, 0.3);
 

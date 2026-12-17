@@ -47,6 +47,9 @@
     "@openworkflowspec/i18n": "workspace:*",
     "@openworkflowspec/sdk": "catalog:",
     "@xyflow/react": "catalog:",
+    "ajv": "catalog:",
+    "ajv-formats": "catalog:",
+    "allof-merge": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "elkjs": "catalog:",
@@ -54,6 +57,7 @@
     "html-to-image": "catalog:",
     "js-yaml": "catalog:",
     "radix-ui": "catalog:",
+    "react-hook-form": "catalog:",
     "use-sync-external-store": "catalog:"
   },
   "devDependencies": {

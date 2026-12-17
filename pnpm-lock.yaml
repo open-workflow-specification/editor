@@ -19,8 +19,8 @@ catalogs:
       specifier: ^5.6.1
       version: 5.6.1
     '@openworkflowspec/sdk':
-      specifier: ^1.1.0-alpha1
-      version: 1.1.0-alpha1
+      specifier: ^1.1.0-alpha2
+      version: 1.1.0-alpha2
     '@playwright/test':
       specifier: ^1.65.2
       version: 1.65.2
@@ -84,6 +84,15 @@ catalogs:
     '@xyflow/react':
       specifier: ^12.12.1
       version: 12.12.1
+    ajv:
+      specifier: ^8.20.0
+      version: 8.20.0
+    ajv-formats:
+      specifier: ^3.0.1
+      version: 3.0.1
+    allof-merge:
+      specifier: ^0.6.8
+      version: 0.6.8
     class-variance-authority:
       specifier: ^0.7.1
       version: 0.7.1
@@ -135,6 +144,9 @@ catalogs:
     react-dom:
       specifier: ^19.3.1
       version: 19.3.1
+    react-hook-form:
+      specifier: ^7.86.0
+      version: 7.93.0
     rimraf:
       specifier: ^6.1.4
       version: 6.1.4
@@ -420,7 +432,7 @@ importers:
     dependencies:
       '@openworkflowspec/sdk':
         specifier: 'catalog:'
-        version: 1.1.0-alpha1
+        version: 1.1.0-alpha2
       '@volar/language-service':
         specifier: 'catalog:'
         version: 2.4.33(typescript@6.0.3)
@@ -475,10 +487,19 @@ importers:
         version: link:../i18n
       '@openworkflowspec/sdk':
         specifier: 'catalog:'
-        version: 1.1.0-alpha1
+        version: 1.1.0-alpha2
       '@xyflow/react':
         specifier: 'catalog:'
         version: 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
+      ajv-formats:
+        specifier: 'catalog:'
+        version: 3.0.1(ajv@8.20.0)
+      allof-merge:
+        specifier: 'catalog:'
+        version: 0.6.8
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -500,6 +521,9 @@ importers:
       radix-ui:
         specifier: 'catalog:'
         version: 1.8.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-hook-form:
+        specifier: 'catalog:'
+        version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
       use-sync-external-store:
         specifier: 'catalog:'
         version: 1.7.0(react@19.3.1)
@@ -1133,8 +1157,8 @@ packages:
   '@neoconfetti/react@1.0.0':
     resolution: {integrity: sha512-klcSooChXXOzIm+SE5IISIAn3bYzYfPjbX7D7HoqZL84oAfgREeSg5vSIaSFH+DaGzzvImTyWe1OyrJ67vik4A==}
 
-  '@openworkflowspec/sdk@1.1.0-alpha1':
-    resolution: {integrity: sha512-vJplnDLxB4JTmOuOvkYiAo9Lbcf0W2peQhliDrNd6i17uS7ikWXpnGTLZDqLOphfYVw8d2qxWPBlqfKHhmqsqA==}
+  '@openworkflowspec/sdk@1.1.0-alpha2':
+    resolution: {integrity: sha512-PWHPtEUweBjTqclZ6RIRC3jwwDWhqOgQsUFjKa31wEOjWcWxBvfAUuE69cdSQlT6jKtCY4hAum3ilVNTDNCpJA==}
     engines: {node: '>=22.0.0', npm: '>=10.0.0'}
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
@@ -2833,6 +2857,9 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
+  allof-merge@0.6.8:
+    resolution: {integrity: sha512-RJrHVDqITsU1kjE2L7s1hy4AYZSTlO1m9jTleYhVCEOfOpbbygRGfcEgrp+bW3oX/PcMUwVkt6MSJyXoyI6lRA==}
+
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
     engines: {node: '>=8'}
@@ -3189,6 +3216,10 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
+  json-crawl@0.5.3:
+    resolution: {integrity: sha512-BEjjCw8c7SxzNK4orhlWD5cXQh8vCk2LqDr4WgQq4CV+5dvopeYwt1Tskg67SuSLKvoFH5g0yuYtg7rcfKV6YA==}
+    engines: {node: '>=14.0.0'}
+
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
 
@@ -3488,6 +3519,16 @@ packages:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
       react: ^19.3.1
+
+  react-hook-form@7.93.0:
+    resolution: {integrity: sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.8.0 || ^17 || ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
@@ -4439,7 +4480,7 @@ snapshots:
 
   '@neoconfetti/react@1.0.0': {}
 
-  '@openworkflowspec/sdk@1.1.0-alpha1':
+  '@openworkflowspec/sdk@1.1.0-alpha2':
     dependencies:
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
@@ -5955,6 +5996,10 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
+  allof-merge@0.6.8:
+    dependencies:
+      json-crawl: 0.5.3
+
   ansi-regex@5.0.1: {}
 
   ansi-regex@6.2.2: {}
@@ -6276,6 +6321,8 @@ snapshots:
 
   jsesc@3.1.0:
     optional: true
+
+  json-crawl@0.5.3: {}
 
   json-schema-traverse@1.0.0: {}
 
@@ -6649,6 +6696,12 @@ snapshots:
     dependencies:
       react: 19.3.1
       scheduler: 0.28.0
+
+  react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.3
 
   react-is@17.0.2: {}
 

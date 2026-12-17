@@ -657,6 +657,14 @@ exports[`parseValidationErrorMessage > parses validation errors from workflow wi
     },
     "path": "/do/0/checkup",
   },
+  {
+    "errorType": "#/unevaluatedProperties",
+    "message": "must NOT have unevaluated properties",
+    "object": {
+      "unevaluatedProperty": "for",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
 ]
 `;
 

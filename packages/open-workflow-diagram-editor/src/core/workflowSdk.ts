@@ -16,7 +16,12 @@
 
 import { load } from "js-yaml";
 import * as sdk from "@openworkflowspec/sdk";
+import type { ErrorObject } from "ajv/dist/2020";
 import { fixNodesConnections } from "./graph";
+import { isObjectNotArray, isSafeKey } from "./utils";
+import { cleanTaskAjvErrors, validateTaskData } from "./schemaValidator";
+import { getTaskTypeKey } from "./taskTypes";
+import { readTaskEntry } from "./workflowEditing";
 
 export type ContentFormat = "json" | "yaml";
 
@@ -28,11 +33,10 @@ export type ContentFormat = "json" | "yaml";
  * @returns A sanitized object with null prototype
  */
 function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
-  const dangerousKeys = ["__proto__", "constructor", "prototype"];
   const sanitized = Object.create(null) as Record<string, unknown>;
 
   for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key) && !dangerousKeys.includes(key)) {
+    if (Object.prototype.hasOwnProperty.call(obj, key) && isSafeKey(key)) {
       sanitized[key] = obj[key];
     }
   }
@@ -160,7 +164,7 @@ export function parseValidationErrorMessage(message: string): ValidationError[] 
         try {
           const parsed = JSON.parse(candidateObjectStr);
           // Validate that parsed result is a non-null plain object
-          if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+          if (isObjectNotArray(parsed)) {
             // Found valid split
             errorMessage = candidateMessage;
             objectStr = candidateObjectStr;
@@ -214,6 +218,16 @@ export function parseValidationErrorMessage(message: string): ValidationError[] 
   return errors;
 }
 
+/** What an error reports, by path and message: the same problem under any schema path. */
+function errorSignature(error: ValidationError): string {
+  return `${error.path ?? ""}|${error.message}`;
+}
+
+/** An error's full identity: `errorSignature` plus the schema path (`errorType`). */
+function exactErrorSignature(error: ValidationError): string {
+  return `${errorSignature(error)}|${error.errorType}`;
+}
+
 /*
  * The SDK repeats its full error block within a single message, so the parsed list
  * contains duplicates (identical path + errorType + message). Those carry no
@@ -223,7 +237,7 @@ export function parseValidationErrorMessage(message: string): ValidationError[] 
 function dedupeValidationErrors(errors: ValidationError[]): ValidationError[] {
   const seen = new Set<string>();
   return errors.filter((error) => {
-    const signature = `${error.path ?? ""}|${error.errorType}|${error.message}`;
+    const signature = exactErrorSignature(error);
     if (seen.has(signature)) {
       return false;
     }
@@ -232,25 +246,113 @@ function dedupeValidationErrors(errors: ValidationError[]): ValidationError[] {
   });
 }
 
+/**
+ * Converts an Ajv ErrorObject into the editor's ValidationError shape so
+ * the rest of the codebase (error badges, form seeding, side-panel) can
+ * consume it unchanged.
+ */
+function ajvErrorToValidationError(error: ErrorObject): ValidationError {
+  const result: ValidationError = {
+    errorType: error.schemaPath,
+    message: error.message ?? error.keyword,
+  };
+  if (error.instancePath) {
+    result.path = error.instancePath;
+  }
+  if (Object.keys(error.params).length > 0) {
+    result.object = sanitizeObject(error.params);
+  }
+  return result;
+}
+
+/**
+ * Validates every top-level task individually against its task-specific schema.
+ * Errors are cleaned by `cleanTaskAjvErrors` and rebased onto the task's indexed path. An error
+ * is dropped when the SDK already reported the same path and message (`sdkSignatures`): the two
+ * report the same problem under different schema paths (`errorType`). Rebased errors are also
+ * collapsed on their exact signature, which ignores `params`.
+ */
+function collectTaskAjvErrors(
+  model: sdk.Specification.Workflow,
+  sdkSignatures: Set<string>,
+): ValidationError[] {
+  const doArray: unknown = model.do;
+  if (!Array.isArray(doArray)) return [];
+
+  const seen: Set<string> = new Set<string>();
+  const collected: ValidationError[] = [];
+
+  for (let i = 0; i < doArray.length; i++) {
+    const entry = readTaskEntry(doArray[i]);
+    if (entry === undefined || !isObjectNotArray(entry.task)) continue;
+
+    const taskType: string | undefined = getTaskTypeKey(entry.task);
+    if (taskType === undefined) continue;
+
+    const taskErrors: ErrorObject[] | null = validateTaskData(taskType, entry.task);
+    if (taskErrors === null) continue;
+
+    const pathPrefix: string = `/do/${i}/${entry.name}`;
+    for (const err of cleanTaskAjvErrors(taskErrors)) {
+      const converted: ValidationError = ajvErrorToValidationError(err);
+      converted.path = `${pathPrefix}${converted.path ?? ""}`;
+      const signature: string = exactErrorSignature(converted);
+      if (!seen.has(signature) && !sdkSignatures.has(errorSignature(converted))) {
+        seen.add(signature);
+        collected.push(converted);
+      }
+    }
+  }
+
+  return collected;
+}
+
+/**
+ * Validates a workflow by combining two passes:
+ *
+ * 1. **SDK validation** — `sdk.validate()` provides runtime semantic checks
+ *    (DSL version, cross-task `then` references, etc.) that are not covered by
+ *    JSON Schema alone. All SDK errors are kept, task-level ones included.
+ *
+ * 2. **Per-task Ajv validation** — every top-level task is validated
+ *    individually against its task-specific sub-schema. Cascade filtering,
+ *    summary dropping and de-duplication remove the `oneOf` noise that
+ *    `allErrors: true` produces. This
+ *    covers all tasks — unlike the SDK which short-circuits after the
+ *    first failing one. Errors the SDK already reported (same path and
+ *    message) are not repeated.
+ */
 export function validateWorkflow(model: sdk.Specification.Workflow): SdkError[] {
+  const sdkErrors: SdkError[] = [];
+
   try {
     sdk.validate("Workflow", model);
-    return [];
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const parsedErrors = dedupeValidationErrors(parseValidationErrorMessage(message));
+    const message: string = err instanceof Error ? err.message : String(err);
+    const parsed: ValidationError[] = dedupeValidationErrors(parseValidationErrorMessage(message));
 
-    // If parsing succeeded and returned errors, use them.
-    if (parsedErrors.length > 0) {
-      return parsedErrors;
+    if (parsed.length > 0) {
+      // Keep all SDK errors (including task-level) so semantic checks like cross-task
+      // then references are not lost. Their cascade noise is filtered downstream by isNoiseError
+      // and removeBranchGhosts; the per-task Ajv errors are cleaned by cleanTaskAjvErrors.
+      sdkErrors.push(...parsed);
+    } else if (err instanceof Error) {
+      sdkErrors.push(err);
+    } else {
+      sdkErrors.push(new Error(message));
     }
-
-    // Otherwise, return the original error as-is
-    if (err instanceof Error) {
-      return [err];
-    }
-    return [new Error(message)];
   }
+
+  const sdkSignatures: Set<string> = new Set<string>();
+  for (const err of sdkErrors) {
+    if (!(err instanceof Error)) {
+      sdkSignatures.add(errorSignature(err));
+    }
+  }
+
+  sdkErrors.push(...collectTaskAjvErrors(model, sdkSignatures));
+
+  return sdkErrors;
 }
 
 const toError = (err: unknown): Error => (err instanceof Error ? err : new Error(String(err)));

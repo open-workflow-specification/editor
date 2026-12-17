@@ -34,6 +34,13 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { TranslationKeys } from "../../i18n/locales/en";
+import {
+  CALL_CONTAINER_NODE_TYPE,
+  CATCH_CONTAINER_NODE_TYPE,
+  LISTEN_CONTAINER_NODE_TYPE,
+} from "@/core";
+
+export { CALL_CONTAINER_NODE_TYPE, CATCH_CONTAINER_NODE_TYPE, LISTEN_CONTAINER_NODE_TYPE };
 
 export interface TaskNodeConfig {
   color: string;
@@ -46,9 +53,6 @@ export interface TerminalNodeConfig {
   labelKey: TranslationKeys;
 }
 
-/* Custom react-flow only node type for catch nodes that contain child nodes (i.e are containers) (the sdk uses GraphNodeType.Catch for both leaf and container catch nodes) */
-export const CATCH_CONTAINER_NODE_TYPE = "catch-container";
-
 export type TerminalNodeType = typeof GraphNodeType.Entry | typeof GraphNodeType.Exit;
 
 export type ContainerNodeType =
@@ -57,7 +61,9 @@ export type ContainerNodeType =
   | typeof GraphNodeType.Fork
   | typeof GraphNodeType.Try
   | typeof GraphNodeType.TryCatch
-  | typeof CATCH_CONTAINER_NODE_TYPE;
+  | typeof CATCH_CONTAINER_NODE_TYPE
+  | typeof CALL_CONTAINER_NODE_TYPE
+  | typeof LISTEN_CONTAINER_NODE_TYPE;
 
 export type LeafNodeType =
   | typeof GraphNodeType.Call
@@ -149,6 +155,9 @@ export const containerNodeConfigMap: Record<ContainerNodeType, TaskNodeConfig> =
     icon: ShieldAlert,
     typeLabel: "CATCH",
   },
+  // A task holding nested tasks looks like its leaf form, framed.
+  [CALL_CONTAINER_NODE_TYPE]: leafNodeConfigMap[GraphNodeType.Call],
+  [LISTEN_CONTAINER_NODE_TYPE]: leafNodeConfigMap[GraphNodeType.Listen],
 };
 
 export const terminalNodeConfigMap: Record<TerminalNodeType, TerminalNodeConfig> = {

@@ -14,82 +14,87 @@
  * limitations under the License.
  */
 
+import * as React from "react";
 import type * as RF from "@xyflow/react";
 import { dump } from "js-yaml";
 import { useI18n } from "@openworkflowspec/i18n";
-import { getTaskDetails, type DetailField } from "@/core/taskDetails";
 import type { BaseNodeData } from "@/react-flow/nodes/Nodes";
-import { YamlField, PropertyField, SectionHeader } from "./Fields";
+import { YamlField } from "./Fields";
+import { TaskForm } from "./forms/TaskForm";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
-import { getNodeErrorField, getNodeErrors } from "@/core";
-import { ErrorSection } from "./ErrorsSection";
+import { getNodeErrors, type ValidationError } from "@/core";
+import { ErrorSection, type ErrorItem } from "./ErrorsSection";
+import { useTaskValidation } from "./forms/validation";
+import { resolveFormNodeType, useSelectedTask } from "./selectedTask";
 
 type NodeDetailsViewProps = {
   node: RF.Node<BaseNodeData>;
 };
 
-const OBJECT_GLYPH = "{...}";
-
-function itemCount(length: number): string {
-  return `${length} item${length === 1 ? "" : "s"}`;
-}
-
-function fieldText(field: DetailField): string {
-  switch (field.kind) {
-    case "array":
-      return itemCount(field.count);
-    case "text":
-      return field.display;
-    case "object":
-      return OBJECT_GLYPH;
-  }
-}
-
-function FieldRow({ label, field }: { label: string; field: DetailField }) {
-  return <PropertyField label={label} value={fieldText(field)} />;
+/**
+ * The reference of the task the node edits. The Try and Catch nodes have none of their own: they
+ * edit their try/catch task, the parent node, so its errors are theirs too.
+ */
+function resolveTaskReference(node: RF.Node<BaseNodeData>, nodes: RF.Node[]): string | undefined {
+  if (node.data.taskReference !== undefined) return node.data.taskReference;
+  if (node.data.task === undefined || node.parentId === undefined) return undefined;
+  const parent: RF.Node | undefined = nodes.find((candidate) => candidate.id === node.parentId);
+  const parentData: Partial<BaseNodeData> | undefined = parent?.data;
+  return parentData?.taskReference;
 }
 
 export function NodeDetailsView({ node }: NodeDetailsViewProps) {
   const { t } = useI18n();
-  const { errors, taskReferences, isReadOnly } = useDiagramEditorContext();
-  const task = node.data.task;
-  const taskReference = node.data.taskReference;
+  const { errors, taskReferences, isReadOnly, nodes } = useDiagramEditorContext();
+  const { taskValidation } = useTaskValidation();
+  const task = useSelectedTask(node);
+  const taskReference = resolveTaskReference(node, nodes);
+  const formNodeType = resolveFormNodeType(node, task);
 
-  /* Layout-only nodes (entry/exit/start/end) have no taskReference, so no error can be owned by them */
-  const nodeErrors = taskReference ? getNodeErrors(errors, taskReference, taskReferences) : [];
-  const errorItems = nodeErrors.map((error) => {
-    const field = taskReference ? getNodeErrorField(error, taskReference) : undefined;
-    return field !== undefined ? { message: error.message, field } : { message: error.message };
-  });
-  const fields = task ? getTaskDetails(task) : [];
+  /* Layout-only nodes (entry/exit/start/end) have no taskReference. Only read-only mode lists them all */
+  const nodeErrors: ValidationError[] =
+    isReadOnly && taskReference ? getNodeErrors(errors, taskReference, taskReferences) : [];
+  /* The list shows messages only, so errors that differ only by schema path would read as duplicates */
+  const readOnlyErrorItems: ErrorItem[] = [
+    ...new Set(nodeErrors.map((error) => error.message)),
+  ].map((message) => ({ message }));
+  /* In edit mode the form shows every error it can place; only the unplaced ones are listed here */
+  const unplacedErrorItems: ErrorItem[] = Object.entries(taskValidation.unplacedErrors).map(
+    ([field, message]) => (field === "" ? { message } : { message, field }),
+  );
+  const errorItems: ErrorItem[] = isReadOnly ? readOnlyErrorItems : unplacedErrorItems;
 
-  if (nodeErrors.length === 0 && fields.length === 0) {
+  const hasTask = task !== undefined && formNodeType !== undefined;
+
+  if (errorItems.length === 0 && !hasTask) {
     return <p className="dec-sidebar-hint-text">{t("sidebar.noDetails")}</p>;
   }
 
-  /* TODO FUTURE: Once we have a synced text -> diagram view, re-look at the source JSON block, it becomes redundant with dual view but if user wants standalone diagram without text then it is still valid so look at conditionally displaying it */
+  /* The whole task's YAML, so it belongs to the top level, not to a drilled-in level */
+  const source = isReadOnly && task !== undefined && (
+    <>
+      <div className="dec-sidebar-section-spacer" />
+      <YamlField
+        yaml={dump(task, { indent: 2, lineWidth: -1 })}
+        summary={t("sidebar.viewSource")}
+      />
+    </>
+  );
+
   return (
     <div data-testid="node-details">
       <ErrorSection items={errorItems} />
-      {fields.length > 0 && (
-        <>
-          <SectionHeader label={t("sidebar.sectionProperties")} />
-          <dl>
-            {fields.map((field) => (
-              <FieldRow key={field.path} label={field.path} field={field} />
-            ))}
-          </dl>
-        </>
-      )}
-      {isReadOnly && task !== undefined && (
-        <>
-          <div className="dec-sidebar-section-spacer" />
-          <SectionHeader label={t("sidebar.sectionSource")} />
-          <YamlField
-            yaml={dump(task, { indent: 2, lineWidth: -1 })}
-            summary={t("sidebar.viewSource")}
-          />
-        </>
+
+      {hasTask && formNodeType !== undefined ? (
+        <TaskForm
+          nodeType={formNodeType}
+          task={task}
+          nodeId={node.id}
+          taskReference={taskReference}
+          topLevelFooter={source}
+        />
+      ) : (
+        source
       )}
     </div>
   );

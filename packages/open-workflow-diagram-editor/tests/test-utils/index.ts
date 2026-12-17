@@ -14,6 +14,17 @@
  * limitations under the License.
  */
 
-export { renderWithProviders } from "./render-helpers";
+export { renderWithProviders, FormSpy, type FormRef } from "./render-helpers";
 export { t } from "./translation-helpers";
 export { createFlatGraph } from "./graph-helpers";
+export { nodeAt, parseFixture, switchCase } from "./workflow-helpers";
+export {
+  EDITABLE_TASK_NODE_ID,
+  editableTaskNode,
+  methodField,
+  dirtyTaskDraft,
+  applyButton,
+  applyAnywayButton,
+  clickApply,
+} from "./edit-helpers";
+export { panel, renderTaskPanel } from "./panel-helpers";

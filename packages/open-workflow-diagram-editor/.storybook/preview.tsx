@@ -41,12 +41,6 @@ const preview: Preview = {
       // 'off' - skip a11y checks entirely
       test: "todo",
     },
-
-    options: {
-      storySort: {
-        order: ["Introduction", "Features", "Examples", "Use Cases", "Nested Editing"],
-      },
-    },
   },
 
   globalTypes: {

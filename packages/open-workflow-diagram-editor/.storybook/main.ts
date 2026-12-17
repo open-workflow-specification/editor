@@ -24,6 +24,8 @@ const config: StorybookConfig = {
     disableTelemetry: true, // Do not collect data
   },
   stories: ["../stories/**/*.mdx", "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
+  // Storybook 11 reads the sidebar order from here, not `parameters.options.storySort` in preview.
+  storySorts: [{ order: ["Introduction", "Features", "Examples", "Use Cases"] }],
   addons: [
     "@chromatic-com/storybook",
     "@storybook/addon-vitest",

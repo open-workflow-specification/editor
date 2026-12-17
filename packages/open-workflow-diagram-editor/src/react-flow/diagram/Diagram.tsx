@@ -26,6 +26,7 @@ import { useDiagramEditorContext } from "../../store/DiagramEditorContext";
 import { buildDiagramElements } from "./diagramBuilder";
 import { applyAutoLayout } from "./autoLayout";
 import { SidePanelTrigger } from "@/side-panel/SidePanelTrigger";
+import { useEditSession } from "@/side-panel/EditSession";
 import { ZINDEX } from "../zIndexConstants";
 import { ErrorPage } from "../../diagram-editor/error-pages/ErrorPage";
 
@@ -65,8 +66,11 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
     submitModel,
     pendingViewportRestore,
     clearPendingViewportRestore,
+    registerViewGetter,
     isExporting,
   } = useDiagramEditorContext();
+
+  const { requestNavigation } = useEditSession();
 
   const [minimapVisible, setMinimapVisible] = React.useState(false);
   const [layoutError, setLayoutError] = React.useState<Error | null>(null);
@@ -123,10 +127,45 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
     [setEdges],
   );
 
-  const onSelectionChange = React.useCallback<RF.OnSelectionChangeFunc>(
-    ({ nodes: selectedNodes }) => setSelectedNodeId(selectedNodes[0]?.id ?? null),
-    [setSelectedNodeId],
+  /* Keep the node highlighted on canvas and in sidepanel the same until user confirms navigation guard action */
+  const applySelectionToNodes = React.useCallback(
+    (id: string | null) => {
+      setNodes((current) =>
+        current.map((node) =>
+          node.selected === (node.id === id) ? node : { ...node, selected: node.id === id },
+        ),
+      );
+    },
+    [setNodes],
   );
+
+  const onSelectionChange = React.useCallback<RF.OnSelectionChangeFunc>(
+    ({ nodes: selectedNodes }) => {
+      const nextId = selectedNodes[0]?.id ?? null;
+      if (nextId === selectedNodeIdRef.current) {
+        return;
+      }
+
+      const proceeded = requestNavigation(() => {
+        setSelectedNodeId(nextId);
+        applySelectionToNodes(nextId);
+      });
+
+      if (!proceeded) {
+        applySelectionToNodes(selectedNodeIdRef.current);
+      }
+    },
+    [requestNavigation, setSelectedNodeId, applySelectionToNodes],
+  );
+
+  // Lets history record the initial snapshot's view before the first change is applied.
+  React.useEffect(() => {
+    registerViewGetter(() => ({
+      viewport: reactFlowInstance.getViewport(),
+      selectedNodeId: selectedNodeIdRef.current,
+    }));
+    return () => registerViewGetter(null);
+  }, [registerViewGetter, reactFlowInstance]);
 
   // Rebuild nodes and edges when model or errors change (with debouncing).
   // Post-layout work (viewport restore, re-fit, submitModel) runs directly inside the
@@ -258,7 +297,9 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
           data-testid={"react-flow-canvas"}
           elevateEdgesOnSelect={false}
           nodesDraggable={false}
-          nodesConnectable={!isReadOnly}
+          nodesConnectable={false}
+          // TEMPORARY until allowing deleting nodes
+          deleteKeyCode={null}
         >
           {minimapVisible && (
             <RF.MiniMap pannable zoomable position={"bottom-left"} maskStrokeWidth={2} />

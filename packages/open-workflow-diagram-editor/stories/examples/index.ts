@@ -15,6 +15,7 @@
  */
 
 export { default as accumulateRoomReadings } from "./workflows/accumulate-room-readings.yaml?raw";
+export { default as allTaskTypes } from "./workflows/all-task-types.yaml?raw";
 export { default as authenticationOAuth2 } from "./workflows/authentication-oauth2.yaml?raw";
 export { default as authenticationReusable } from "./workflows/authentication-reusable.yaml?raw";
 export { default as callAsyncAPIPublish } from "./workflows/call-asyncapi-publish.yaml?raw";
@@ -46,6 +47,7 @@ export { default as scheduleEventDriven } from "./workflows/schedule-event-drive
 export { default as set } from "./workflows/set.yaml?raw";
 export { default as starWarsHomeworld } from "./workflows/star-wars-homeworld.yaml?raw";
 export { default as switchThenString } from "./workflows/switch-then-string.yaml?raw";
+export { default as tryCatchRetryInline } from "./workflows/try-catch-retry-inline.yaml?raw";
 export { default as tryCatchRetryReusable } from "./workflows/try-catch-retry-reusable.yaml?raw";
 export { default as tryCatchThen } from "./workflows/try-catch-then.yaml?raw";
 export { default as waitDurationInline } from "./workflows/wait-duration-inline.yaml?raw";

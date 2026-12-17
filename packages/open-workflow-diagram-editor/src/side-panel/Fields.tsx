@@ -32,15 +32,6 @@ export function InlineField({ label, value }: { label: string; value: string }) 
   );
 }
 
-export function PropertyField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="dec-sidebar-prop">
-      <dt className="dec-sidebar-prop-label">{label}</dt>
-      <dd className="dec-sidebar-prop-value">{value}</dd>
-    </div>
-  );
-}
-
 export function StackedField({ label, value }: { label: string; value: string }) {
   return (
     <div className="dec-sidebar-stacked-field">
