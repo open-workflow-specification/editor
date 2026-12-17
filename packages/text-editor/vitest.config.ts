@@ -46,6 +46,25 @@ export default defineConfig({
             configDir: path.join(dirname, ".storybook"),
           }),
         ],
+        // The language and editor workers' dependencies are only found once a story
+        // starts a worker; Vite then re-optimises and reloads mid-run, and the story
+        // fails with "Failed to fetch dynamically imported module". Optimise them up front.
+        // Keep in step with the imports of src/worker/*.ts and packages/language-service/src.
+        // language-service's own dependencies are not linked into this package (pnpm), so
+        // they are named through it ("parent > dep"); a bare name fails to resolve.
+        optimizeDeps: {
+          include: [
+            "@volar/monaco/worker",
+            "monaco-editor/editor/editor.worker.js",
+            "vscode-uri",
+            "@openworkflowspec/language-service > @openworkflowspec/sdk",
+            "@openworkflowspec/language-service > @volar/language-service",
+            "@openworkflowspec/language-service > volar-service-json",
+            "@openworkflowspec/language-service > volar-service-yaml",
+            "@openworkflowspec/language-service > vscode-languageserver-textdocument",
+            "@openworkflowspec/language-service > yaml",
+          ],
+        },
         test: {
           name: "storybook",
           browser: {
