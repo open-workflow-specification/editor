@@ -1,5 +1,13 @@
 # @openworkflowspec/text-editor
 
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @openworkflowspec/core@2.0.0
+  - @openworkflowspec/language-service@2.0.0
+
 ## 1.2.0
 
 ### Minor Changes
