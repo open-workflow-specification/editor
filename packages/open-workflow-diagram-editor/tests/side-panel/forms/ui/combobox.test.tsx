@@ -169,10 +169,15 @@ describe("combobox: selecting", () => {
     await user.keyboard("{ArrowDown}");
     await screen.findByRole("listbox");
     await user.keyboard("{ArrowDown}");
+    const highlightedOption = screen
+      .getAllByRole("option")
+      .find((option) => option.hasAttribute("data-highlighted"));
+    expect(highlightedOption).toBeDefined();
+    const highlightedValue = highlightedOption!.textContent;
     await user.keyboard("{Enter}");
 
     expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(FRUITS).toContain(onValueChange.mock.calls[0]?.[0]);
+    expect(onValueChange.mock.calls[0]?.[0]).toBe(highlightedValue);
   });
 });
 

@@ -24,19 +24,22 @@ import { emptyValidationResult } from "../../../../src/side-panel/forms/validati
 
 describe("useTaskValidation outside a provider", () => {
   it("exposes no-op callbacks that leave the fallback state untouched", () => {
+    const baseline = structuredClone(INITIAL_TASK_VALIDATION_STATE);
     const { result } = renderHook(() => useTaskValidation());
-
-    act(() => {
-      result.current.recordValidationResult({
-        ...emptyValidationResult(),
-        fieldErrors: { name: "Required" },
-      });
-      result.current.recordFieldError("name", "Required");
-      result.current.clearFieldErrors(["name"]);
-      result.current.resetValidation();
-    });
-
-    expect(result.current.taskValidation).toEqual(INITIAL_TASK_VALIDATION_STATE);
-    expect(result.current.errorCount).toBe(0);
+    const callbacks = [
+      () =>
+        result.current.recordValidationResult({
+          ...emptyValidationResult(),
+          fieldErrors: { name: "Required" },
+        }),
+      () => result.current.recordFieldError("name", "Required"),
+      () => result.current.clearFieldErrors(["name"]),
+      () => result.current.resetValidation(),
+    ];
+    for (const callback of callbacks) {
+      act(callback);
+      expect(result.current.taskValidation).toEqual(baseline);
+      expect(result.current.errorCount).toBe(0);
+    }
   });
 });
