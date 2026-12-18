@@ -91,7 +91,7 @@ function App() {
 
 ```bash
 # Navigate to the package
-cd packages/open-workflow-diagram-editor
+cd packages/diagram-editor
 
 # Install dependencies (or run from repo root)
 pnpm install
@@ -178,7 +178,7 @@ The shadcn CLI doesn't understand pnpm catalogs, so adding a component requires 
 1. **Generate the component**
 
    ```bash
-   cd packages/open-workflow-diagram-editor
+   cd packages/diagram-editor
    pnpm dlx shadcn@latest add <component>
    ```
 

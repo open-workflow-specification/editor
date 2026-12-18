@@ -27,7 +27,7 @@
     rm -rf "$PREVIEWS_DIR"
     mkdir -p "$PREVIEWS_DIR"
     cp -R packages/dual-editor/dist-storybook "$PREVIEWS_DIR/dual-editor"
-    cp -R packages/open-workflow-diagram-editor/dist-storybook "$PREVIEWS_DIR/diagram-editor"
+    cp -R packages/diagram-editor/dist-storybook "$PREVIEWS_DIR/diagram-editor"
     cp -R packages/text-editor/dist-storybook "$PREVIEWS_DIR/text-editor"
     cp -R examples/vanilla-web-component/dist "$PREVIEWS_DIR/vanilla"
   """
