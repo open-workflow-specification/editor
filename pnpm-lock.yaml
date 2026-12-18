@@ -314,7 +314,7 @@ importers:
         version: link:../core
       '@openworkflowspec/diagram-editor':
         specifier: workspace:*
-        version: link:../open-workflow-diagram-editor
+        version: link:../diagram-editor
       '@openworkflowspec/text-editor':
         specifier: workspace:*
         version: link:../text-editor
@@ -474,7 +474,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.8.3))
 
-  packages/open-workflow-diagram-editor:
+  packages/diagram-editor:
     dependencies:
       '@base-ui/react':
         specifier: 'catalog:'

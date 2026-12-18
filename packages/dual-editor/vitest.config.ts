@@ -30,11 +30,11 @@ export default defineConfig({
       },
       {
         find: /^@openworkflowspec\/diagram-editor$/,
-        replacement: path.resolve(dirname, "../open-workflow-diagram-editor/src/index.ts"),
+        replacement: path.resolve(dirname, "../diagram-editor/src/index.ts"),
       },
       {
         find: /^@\//,
-        replacement: `${path.resolve(dirname, "../open-workflow-diagram-editor/src")}/`,
+        replacement: `${path.resolve(dirname, "../diagram-editor/src")}/`,
       },
       {
         find: /^monaco-editor\/editor$/,

@@ -43,7 +43,7 @@ To build and run the editor locally, you will need:
 
 ## Getting Started with the Diagram Editor
 
-See the [Getting Started guide](./packages/open-workflow-diagram-editor/README.md#getting-started) for installation and usage instructions for the Open Workflow Diagram Editor React component.
+See the [Getting Started guide](./packages/diagram-editor/README.md#getting-started) for installation and usage instructions for the Open Workflow Diagram Editor React component.
 
 ## Building the Project
 
@@ -69,14 +69,14 @@ pnpm run build:prod
 Storybook provides an interactive development environment for the diagram editor:
 
 ```bash
-cd packages/open-workflow-diagram-editor
+cd packages/diagram-editor
 pnpm start  # Starts Storybook on http://localhost:6006
 ```
 
 ### Running Tests
 
 ```bash
-cd packages/open-workflow-diagram-editor
+cd packages/diagram-editor
 
 # Unit tests (Vitest)
 pnpm test
@@ -123,7 +123,7 @@ editor/
 ├── .husky/                     # Git hooks (commit-msg for DCO, pre-commit for linting)
 ├── adr/                        # Architecture Decision Records
 ├── packages/                   # Monorepo workspace packages
-│   ├── open-workflow-diagram-editor/  # Main diagram editor component
+│   ├── diagram-editor/         # Main diagram editor component
 │   └── i18n/                   # Internationalization utilities
 ├── .changeset/                 # Changesets for version management
 ├── .oxfmtrc.json               # Formatter config (oxfmt)
@@ -137,7 +137,7 @@ editor/
 
 ## Packages
 
-### [@openworkflowspec/diagram-editor](./packages/open-workflow-diagram-editor)
+### [@openworkflowspec/diagram-editor](./packages/diagram-editor)
 
 The main visual diagram editor component built with:
 
