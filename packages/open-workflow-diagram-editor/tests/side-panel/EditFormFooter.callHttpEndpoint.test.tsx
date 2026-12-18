@@ -20,8 +20,7 @@
  * Regression: clearing the endpoint text and clicking Apply must clear the endpoint in the
  * model and not blink back (restore stale value).
  *
- * The Combobox from base-ui requires layout APIs unavailable in jsdom.
- * We simulate OneOfFieldRow.handleVariantChange directly via setValue.
+ * The variant switch is simulated by calling setValue the way OneOfFieldRow.handleVariantChange does.
  */
 
 import { describe, it, expect, vi } from "vitest";

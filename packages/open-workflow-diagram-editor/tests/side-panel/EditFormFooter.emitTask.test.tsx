@@ -17,9 +17,8 @@
 /**
  * Integration tests for the emit task's Data/Expression variant switch + Apply.
  *
- * The Combobox from base-ui requires layout APIs that jsdom doesn't provide,
- * so we cannot click through the UI to trigger onValueChange. Instead, we
- * simulate exactly what OneOfFieldRow.handleVariantChange does:
+ * The variant switch is simulated by calling setValue exactly as
+ * OneOfFieldRow.handleVariantChange does:
  *
  *   handleVariantChange (Data → Expression):
  *     1. setValue("__oneof__.emit.event.with.data.__self__", "Expression", { shouldDirty: true })

@@ -16,8 +16,8 @@
 
 /**
  * Switching a value-map enum's key through the real `handleValueChange`. The combobox is stubbed
- * (jsdom cannot open base-ui's popup), so these live apart from `EnumControl.test.tsx`, which
- * drives the real combobox.
+ * to pick a key in one click, so these live apart from `EnumControl.test.tsx`, which drives the
+ * real combobox.
  */
 
 import { describe, it, expect, vi } from "vitest";
