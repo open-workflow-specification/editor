@@ -1,0 +1,324 @@
+{
+  "components": {
+    "features-validation-errors": {
+      "id": "features-validation-errors",
+      "path": "./stories/features/ValidationErrors.stories.tsx",
+      "name": "DiagramEditor",
+      "description": "Primary UI component for user interaction",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "DiagramEditor",
+        "exportName": "DiagramEditor",
+        "filePath": "stories/features/DiagramEditor.tsx",
+        "props": {
+          "content": {
+            "name": "content",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "The workflow definition to visualise, as a YAML or JSON string.\nUpdating this prop re-parses the workflow and, in edit mode, pushes a\nnew history entry if the model changed structurally.\nThe serialisation format is auto-detected on first load and preserved for\nthe lifetime of the component — see `getContent()` on `DiagramEditorRef`.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "language": {
+            "name": "language",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"json\" | \"yaml\"",
+              "value": [
+                {
+                  "value": "\"json\""
+                },
+                {
+                  "value": "\"yaml\""
+                }
+              ]
+            },
+            "description": "Language/serialization format to use instead of detecting it from `content`.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "isReadOnly": {
+            "name": "isReadOnly",
+            "required": true,
+            "type": {
+              "name": "boolean"
+            },
+            "description": "When `true`, the diagram is read-only: no history is recorded, undo/redo\nare no-ops, and `fitView` runs on every content change. When `false`\n(edit mode), history is active and `fitView` runs only on first load.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "locale": {
+            "name": "locale",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "BCP 47 locale tag. Controls the language used for aria-labels and any\nlocalised text inside the editor.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "colorMode": {
+            "name": "colorMode",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"light\" | \"dark\" | \"system\"",
+              "value": [
+                {
+                  "value": "\"light\""
+                },
+                {
+                  "value": "\"dark\""
+                },
+                {
+                  "value": "\"system\""
+                }
+              ]
+            },
+            "description": "Colour scheme. `\"light\"` | `\"dark\"` | `\"system\"` (default).\n`\"system\"` follows the OS/browser preference via `prefers-color-scheme`.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "onContentChange": {
+            "name": "onContentChange",
+            "required": false,
+            "type": {
+              "name": "(content: string) => void"
+            },
+            "description": "Called when an in-editor edit, undo, or redo changes the workflow.\nInitial and externally supplied content changes do not trigger the callback.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "onHistoryChange": {
+            "name": "onHistoryChange",
+            "required": false,
+            "type": {
+              "name": "(state: HistoryAvailability) => void"
+            },
+            "description": "Called whenever `canUndo` or `canRedo` changes, whatever caused it:\nside-panel edits, undo, redo, `setContent()`, `content` prop updates or a\nreset. Not called when the values are unchanged, and not called on mount\n(both start as `false`).",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          },
+          "parseErrorDisplay": {
+            "name": "parseErrorDisplay",
+            "required": false,
+            "type": {
+              "name": "enum",
+              "raw": "\"page\" | \"last-valid\"",
+              "value": [
+                {
+                  "value": "\"page\""
+                },
+                {
+                  "value": "\"last-valid\""
+                }
+              ]
+            },
+            "description": "What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or\ncannot be drawn (e.g. a task with no type yet).\n\n- `\"page\"` (default): replace the diagram with the parsing error page.\n- `\"last-valid\"`: keep showing the last diagram that parsed, with a notice that\n  it is out of date. Undo and redo are disabled until the content parses again,\n  so the old diagram is never written back over the host's content. Use this\n  when the host already shows the syntax error itself, e.g. beside a text editor.\n  With no valid diagram loaded yet, the error page is shown as in `\"page\"`.",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorProps",
+              "fileName": "src/diagram-editor/DiagramEditor.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/DiagramEditor.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "content": {
+          "name": "content",
+          "description": "The workflow definition to visualise, as a YAML or JSON string.\nUpdating this prop re-parses the workflow and, in edit mode, pushes a\nnew history entry if the model changed structurally.\nThe serialisation format is auto-detected on first load and preserved for\nthe lifetime of the component — see `getContent()` on `DiagramEditorRef`.",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "language": {
+          "name": "language",
+          "description": "Language/serialization format to use instead of detecting it from `content`.",
+          "type": {
+            "required": false,
+            "raw": "\"json\" | \"yaml\"",
+            "name": "enum",
+            "value": [
+              "json",
+              "yaml"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"json\" | \"yaml\""
+            }
+          }
+        },
+        "isReadOnly": {
+          "name": "isReadOnly",
+          "description": "When `true`, the diagram is read-only: no history is recorded, undo/redo\nare no-ops, and `fitView` runs on every content change. When `false`\n(edit mode), history is active and `fitView` runs only on first load.",
+          "type": {
+            "required": true,
+            "name": "boolean"
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            }
+          }
+        },
+        "locale": {
+          "name": "locale",
+          "description": "BCP 47 locale tag. Controls the language used for aria-labels and any\nlocalised text inside the editor.",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "colorMode": {
+          "name": "colorMode",
+          "description": "Colour scheme. `\"light\"` | `\"dark\"` | `\"system\"` (default).\n`\"system\"` follows the OS/browser preference via `prefers-color-scheme`.",
+          "type": {
+            "required": false,
+            "raw": "\"light\" | \"dark\" | \"system\"",
+            "name": "enum",
+            "value": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"light\" | \"dark\" | \"system\""
+            }
+          }
+        },
+        "onContentChange": {
+          "name": "onContentChange",
+          "description": "Called when an in-editor edit, undo, or redo changes the workflow.\nInitial and externally supplied content changes do not trigger the callback.",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(content: string) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(content: string) => void"
+            }
+          }
+        },
+        "onHistoryChange": {
+          "name": "onHistoryChange",
+          "description": "Called whenever `canUndo` or `canRedo` changes, whatever caused it:\nside-panel edits, undo, redo, `setContent()`, `content` prop updates or a\nreset. Not called when the values are unchanged, and not called on mount\n(both start as `false`).",
+          "type": {
+            "required": false,
+            "name": "function",
+            "value": "(state: HistoryAvailability) => void"
+          },
+          "table": {
+            "type": {
+              "summary": "(state: HistoryAvailability) => void"
+            }
+          }
+        },
+        "parseErrorDisplay": {
+          "name": "parseErrorDisplay",
+          "description": "What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or\ncannot be drawn (e.g. a task with no type yet).\n\n- `\"page\"` (default): replace the diagram with the parsing error page.\n- `\"last-valid\"`: keep showing the last diagram that parsed, with a notice that\n  it is out of date. Undo and redo are disabled until the content parses again,\n  so the old diagram is never written back over the host's content. Use this\n  when the host already shows the syntax error itself, e.g. beside a text editor.\n  With no valid diagram loaded yet, the error page is shown as in `\"page\"`.",
+          "type": {
+            "required": false,
+            "raw": "\"page\" | \"last-valid\"",
+            "name": "enum",
+            "value": [
+              "page",
+              "last-valid"
+            ]
+          },
+          "table": {
+            "type": {
+              "summary": "\"page\" | \"last-valid\""
+            }
+          }
+        }
+      }
+    }
+  }
+}

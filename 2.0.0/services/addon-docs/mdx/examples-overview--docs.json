@@ -1,0 +1,18 @@
+{
+  "components": {
+    "examples-overview--docs": {
+      "id": "examples-overview--docs",
+      "name": "examples-overview--docs",
+      "docs": {
+        "examples-overview--docs": {
+          "id": "examples-overview--docs",
+          "name": "Docs",
+          "path": "./stories/examples/Overview.mdx",
+          "title": "Examples/Overview",
+          "content": "{/*\n * Copyright 2021-Present The Open Workflow Specification Authors\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n * http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */}\n\nimport { Meta } from \"@storybook/addon-docs/blocks\";\n\n<Meta title=\"Examples/Overview\" />\n\n# Examples\n\nThis section showcases workflow examples, most of them from the [Open Workflow Specification](https://github.com/open-workflow-specification/specification/tree/main/examples).\nA few were written for the editor to cover what the specification's examples don't:\n\n- **All Task Types**: all 12 task types in one workflow.\n- **Try Catch Retry Inline**: an inline retry policy with every field set (backoff, delay, limit, jitter, `when`, `exceptWhen`).\n\nEach example demonstrates different workflow patterns and capabilities supported by the diagram editor.\n\n## Available Examples\n\nBrowse through the examples in the sidebar to see how different workflow patterns are visualized.\n",
+          "summary": "# Examples This section showcases workflow examples, most of them from the [Open Workflow ..."
+        }
+      }
+    }
+  }
+}

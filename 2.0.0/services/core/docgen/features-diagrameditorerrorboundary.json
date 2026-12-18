@@ -1,0 +1,148 @@
+{
+  "components": {
+    "features-diagrameditorerrorboundary": {
+      "id": "features-diagrameditorerrorboundary",
+      "path": "./stories/features/DiagramEditorErrorBoundary.stories.tsx",
+      "name": "DiagramEditorErrorBoundary",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "DiagramEditorErrorBoundary",
+        "exportName": "DiagramEditorErrorBoundary",
+        "filePath": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx",
+        "props": {
+          "children": {
+            "name": "children",
+            "required": true,
+            "type": {
+              "name": "ReactNode"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorErrorBoundaryProps",
+              "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+              }
+            ]
+          },
+          "title": {
+            "name": "title",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorErrorBoundaryProps",
+              "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+              }
+            ]
+          },
+          "message": {
+            "name": "message",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorErrorBoundaryProps",
+              "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+              }
+            ]
+          },
+          "resetKey": {
+            "name": "resetKey",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "DiagramEditorErrorBoundaryProps",
+              "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "children": {
+          "name": "children",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "other",
+            "value": "ReactNode"
+          },
+          "table": {
+            "type": {
+              "summary": "ReactNode"
+            }
+          }
+        },
+        "title": {
+          "name": "title",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "message": {
+          "name": "message",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "resetKey": {
+          "name": "resetKey",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

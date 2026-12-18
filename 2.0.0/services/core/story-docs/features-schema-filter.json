@@ -1,0 +1,30 @@
+{
+  "components": {
+    "features-schema-filter": {
+      "id": "features-schema-filter",
+      "name": "SchemaFilterStory",
+      "path": "./stories/features/SchemaFilter.stories.tsx",
+      "import": "import { SchemaFilterStory } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "features-schema-filter--schema-filter": {
+          "id": "features-schema-filter--schema-filter",
+          "name": "Schema Filter",
+          "snippet": "const SchemaFilter = () => <SchemaFilterStory />;",
+          "template": [
+            "const SchemaFilter = () => <SchemaFilterStory",
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

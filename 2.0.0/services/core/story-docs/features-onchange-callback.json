@@ -1,0 +1,34 @@
+{
+  "components": {
+    "features-onchange-callback": {
+      "id": "features-onchange-callback",
+      "name": "DiagramEditor",
+      "path": "./stories/features/OnChangeCallback.stories.tsx",
+      "import": "import { DiagramEditor, EditorToolbarLayout } from '@openworkflowspec/diagram-editor';\nimport { authenticationReusable } from '../examples';",
+      "stories": {
+        "features-onchange-callback--on-change-callback": {
+          "id": "features-onchange-callback--on-change-callback",
+          "name": "OnChange Callback",
+          "snippet": "const OnChangeCallback = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  return (\n    <OnChangeCallbackStory\n      content={args.content ?? \"\"}\n      colorMode={colorMode}\n      isReadOnly={false}\n      locale=\"en\"\n    />\n  );\n};",
+          "template": [
+            "const OnChangeCallback = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  return (\n    <OnChangeCallbackStory\n      content={args.content ?? \"\"}\n      colorMode={colorMode}",
+            {
+              "kind": "attr",
+              "arg": "isReadOnly",
+              "text": "\n      isReadOnly={false}",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "locale",
+              "text": "\n      locale=\"en\"",
+              "space": "\n      "
+            },
+            "\n    />\n  );\n};"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,18 @@
+{
+  "components": {
+    "introduction-welcome--docs": {
+      "id": "introduction-welcome--docs",
+      "name": "introduction-welcome--docs",
+      "docs": {
+        "introduction-welcome--docs": {
+          "id": "introduction-welcome--docs",
+          "name": "Docs",
+          "path": "./stories/introduction/Welcome.mdx",
+          "title": "Introduction/Welcome",
+          "content": "{/*\n * Copyright 2021-Present The Open Workflow Specification Authors\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n * http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */}\n\nimport { Meta } from \"@storybook/addon-docs/blocks\";\n\n<Meta title=\"Introduction/Welcome\" />\n\n# Welcome to the Diagram Editor\n\nThe **Open Workflow Diagram Editor** is the official visual editor for the [CNCF Open Workflow Specification](https://open-workflow-specification.org).\nIt provides an intuitive, interactive way to design, visualize, and understand open workflow definitions.\n\n## What is this editor?\n\nThis is a vendor-neutral, embeddable React component that allows you to:\n\n- **Visualize** workflow definitions in an interactive diagram format\n- **Navigate** complex workflow structures with ease\n- **Understand** workflow logic through visual representation\n- **Integrate** the editor into your own applications and platforms\n\nThe editor is built with flexibility in mind, designed to work seamlessly in different environments including web applications and browser-based tools.\n\n## Getting Started\n\nExplore the **Examples** section in the sidebar to see the editor in action with various workflow patterns. Each example demonstrates different capabilities of the Open Workflow Specification, from simple sequential flows to complex parallel execution and event-driven patterns.\n\n## Key Features\n\n- **React Flow powered**: Built on top of React Flow for smooth, performant diagram interactions\n- **TypeScript SDK integration**: Leverages the official TypeScript SDK for accurate workflow parsing\n- **Internationalization**: Supports multiple languages (English only for now)\n- **Embeddable**: Strict separation between core logic and platform APIs makes it easy to integrate\n- **Accessible**: Built with accessibility standards in mind\n\n## Relevant Resources\n\n- [Cloud Native Computing Foundation (CNCF)](https://www.cncf.io)\n- [CNCF Open Workflow Specification](https://open-workflow-specification.org)\n- [Open Workflow TypeScript SDK](https://github.com/open-workflow-specification/sdk-typescript)\n- [GitHub Repository](https://github.com/open-workflow-specification/editor)\n\n## Contributing\n\nThis is an open-source CNCF project. Contributions are welcome! All commits must be signed off with the Developer Certificate of Origin (DCO).\n\nFor more information, visit the [GitHub repository](https://github.com/open-workflow-specification/editor).\n",
+          "summary": "# Welcome to the Diagram Editor The **Open Workflow Diagram Editor** is the official visua..."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "components": {
+    "features-errorpage": {
+      "id": "features-errorpage",
+      "name": "ErrorPage",
+      "path": "./stories/features/ErrorPage.stories.tsx",
+      "import": "import { ErrorPage } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "features-errorpage--title-only": {
+          "id": "features-errorpage--title-only",
+          "name": "Title Only",
+          "snippet": "const TitleOnly = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};",
+          "template": [
+            "const TitleOnly = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};"
+          ]
+        },
+        "features-errorpage--with-message": {
+          "id": "features-errorpage--with-message",
+          "name": "With Message",
+          "snippet": "const WithMessage = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};",
+          "template": [
+            "const WithMessage = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};"
+          ]
+        },
+        "features-errorpage--with-snippet": {
+          "id": "features-errorpage--with-snippet",
+          "name": "With Snippet",
+          "snippet": "const WithSnippet = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};",
+          "template": [
+            "const WithSnippet = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};"
+          ]
+        },
+        "features-errorpage--with-message-and-snippet": {
+          "id": "features-errorpage--with-message-and-snippet",
+          "name": "With Message And Snippet",
+          "snippet": "const WithMessageAndSnippet = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};",
+          "template": [
+            "const WithMessageAndSnippet = (args, { globals }) => {\n  const { title, message, snippet, colorMode } = args;\n  // Use story's colorMode arg if provided, otherwise use global toolbar value\n  const effectiveColorMode = colorMode || globals.colorMode || \"system\";\n\n  return (\n    <DecRoot colorMode={effectiveColorMode}>\n      <ErrorPage title={title} message={message} snippet={snippet} />\n    </DecRoot>\n  );\n};"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

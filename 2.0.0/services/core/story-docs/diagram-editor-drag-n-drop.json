@@ -1,0 +1,46 @@
+{
+  "components": {
+    "diagram-editor-drag-n-drop": {
+      "id": "diagram-editor-drag-n-drop",
+      "name": "DiagramEditorDragNDrop",
+      "path": "./stories/features/DiagramEditorDragNDrop.stories.tsx",
+      "import": "import { DiagramEditorDragNDrop } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "diagram-editor-drag-n-drop--component": {
+          "id": "diagram-editor-drag-n-drop--component",
+          "name": "Component",
+          "snippet": "const Component = () => {\n  return <DiagramEditorDragNDrop\n    isReadOnly={false}\n    locale=\"en\"\n    colorMode={globals.colorMode || \"system\"}\n  />;\n};",
+          "template": [
+            "const Component = () => {\n  return <DiagramEditorDragNDrop",
+            {
+              "kind": "attr",
+              "arg": "isReadOnly",
+              "text": "\n    isReadOnly={false}",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "locale",
+              "text": "\n    locale=\"en\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "colorMode",
+                "isReadOnly",
+                "locale"
+              ],
+              "separator": "\n    ",
+              "text": "",
+              "space": "\n    "
+            },
+            "\n    colorMode={globals.colorMode || \"system\"}\n  />;\n};"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

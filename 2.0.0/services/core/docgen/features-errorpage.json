@@ -1,0 +1,115 @@
+{
+  "components": {
+    "features-errorpage": {
+      "id": "features-errorpage",
+      "path": "./stories/features/ErrorPage.stories.tsx",
+      "name": "ErrorPage",
+      "jsDocTags": {},
+      "reactComponentMeta": {
+        "displayName": "ErrorPage",
+        "exportName": "ErrorPage",
+        "filePath": "src/diagram-editor/error-pages/ErrorPage.tsx",
+        "props": {
+          "title": {
+            "name": "title",
+            "required": true,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorPageProps",
+              "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+              }
+            ]
+          },
+          "message": {
+            "name": "message",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorPageProps",
+              "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+              }
+            ]
+          },
+          "snippet": {
+            "name": "snippet",
+            "required": false,
+            "type": {
+              "name": "string"
+            },
+            "description": "",
+            "defaultValue": null,
+            "parent": {
+              "name": "ErrorPageProps",
+              "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+            },
+            "declarations": [
+              {
+                "name": "TypeLiteral",
+                "fileName": "src/diagram-editor/error-pages/ErrorPage.tsx"
+              }
+            ]
+          }
+        }
+      },
+      "argTypes": {
+        "title": {
+          "name": "title",
+          "description": "",
+          "type": {
+            "required": true,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "message": {
+          "name": "message",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        },
+        "snippet": {
+          "name": "snippet",
+          "description": "",
+          "type": {
+            "required": false,
+            "name": "string"
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

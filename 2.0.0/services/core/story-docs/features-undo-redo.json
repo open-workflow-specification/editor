@@ -1,0 +1,34 @@
+{
+  "components": {
+    "features-undo-redo": {
+      "id": "features-undo-redo",
+      "name": "DiagramEditor",
+      "path": "./stories/features/UndoRedo.stories.tsx",
+      "import": "import { DiagramEditor, EditorToolbarLayout } from '@openworkflowspec/diagram-editor';\nimport { authenticationReusable } from '../examples';",
+      "stories": {
+        "features-undo-redo--undo-redo": {
+          "id": "features-undo-redo--undo-redo",
+          "name": "Undo Redo",
+          "snippet": "const UndoRedo = (args, { globals }) => {\n  // eslint-disable-next-line react-hooks/rules-of-hooks\n  const [, updateArgs] = useArgs();\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  return (\n    <UndoRedoStory\n      content={args.content ?? \"\"}\n      colorMode={colorMode}\n      isReadOnly={false}\n      locale=\"en\"\n      onContentChange={(content) => updateArgs({ content })}\n    />\n  );\n};",
+          "template": [
+            "const UndoRedo = (args, { globals }) => {\n  // eslint-disable-next-line react-hooks/rules-of-hooks\n  const [, updateArgs] = useArgs();\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  return (\n    <UndoRedoStory\n      content={args.content ?? \"\"}\n      colorMode={colorMode}",
+            {
+              "kind": "attr",
+              "arg": "isReadOnly",
+              "text": "\n      isReadOnly={false}",
+              "space": "\n      "
+            },
+            {
+              "kind": "attr",
+              "arg": "locale",
+              "text": "\n      locale=\"en\"",
+              "space": "\n      "
+            },
+            "\n      onContentChange={(content) => updateArgs({ content })}\n    />\n  );\n};"
+          ]
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,81 @@
+{
+  "components": {
+    "features-diagrameditorerrorboundary": {
+      "id": "features-diagrameditorerrorboundary",
+      "name": "DiagramEditorErrorBoundary",
+      "path": "./stories/features/DiagramEditorErrorBoundary.stories.tsx",
+      "import": "import { DiagramEditorErrorBoundary } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "features-diagrameditorerrorboundary--with-defaults": {
+          "id": "features-diagrameditorerrorboundary--with-defaults",
+          "name": "With Defaults",
+          "snippet": "const WithDefaults = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  const resolvedColorMode = useResolvedColorMode(colorMode);\n\n  return (\n    <div\n      className={`dec-root${resolvedColorMode === \"dark\" ? \" dark\" : \"\"}`}\n      style={{\n        backgroundColor: resolvedColorMode === \"dark\" ? \"#1a1a1a\" : \"#fff\",\n        minHeight: \"100vh\",\n      }}\n    >\n      <DiagramEditorErrorBoundary\n        title={args.title}\n        message={args.message}\n        resetKey={args.resetKey}\n      >\n        <ThrowError />\n      </DiagramEditorErrorBoundary>\n    </div>\n  );\n};",
+          "template": [
+            "const WithDefaults = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  const resolvedColorMode = useResolvedColorMode(colorMode);\n\n  return (\n    <div\n      className={`dec-root${resolvedColorMode === \"dark\" ? \" dark\" : \"\"}`}\n      style={{\n        backgroundColor: resolvedColorMode === \"dark\" ? \"#1a1a1a\" : \"#fff\",\n        minHeight: \"100vh\",\n      }}\n    >\n      <DiagramEditorErrorBoundary",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n        title={args.title}",
+              "space": "\n        "
+            },
+            {
+              "kind": "attr",
+              "arg": "message",
+              "text": "\n        message={args.message}",
+              "space": "\n        "
+            },
+            {
+              "kind": "attr",
+              "arg": "resetKey",
+              "text": "\n        resetKey={args.resetKey}",
+              "space": "\n        "
+            },
+            "\n      >\n        ",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "<ThrowError />"
+            },
+            "\n      </DiagramEditorErrorBoundary>\n    </div>\n  );\n};"
+          ],
+          "warning": "Incomplete snippet: `ThrowError` could not be resolved statically."
+        },
+        "features-diagrameditorerrorboundary--with-error-custom-message": {
+          "id": "features-diagrameditorerrorboundary--with-error-custom-message",
+          "name": "With Error Custom Message",
+          "snippet": "const WithErrorCustomMessage = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  const resolvedColorMode = useResolvedColorMode(colorMode);\n\n  return (\n    <div\n      className={`dec-root${resolvedColorMode === \"dark\" ? \" dark\" : \"\"}`}\n      style={{\n        backgroundColor: resolvedColorMode === \"dark\" ? \"#1a1a1a\" : \"#fff\",\n        minHeight: \"100vh\",\n      }}\n    >\n      <DiagramEditorErrorBoundary\n        title=\"Custom Error Title\"\n        message=\"This is a custom error message\"\n        resetKey={args.resetKey}\n      >\n        <ThrowError message={CUSTOM_ERROR_MESSAGE} />\n      </DiagramEditorErrorBoundary>\n    </div>\n  );\n};",
+          "template": [
+            "const WithErrorCustomMessage = (args, { globals }) => {\n  const colorMode = args.colorMode ?? globals.colorMode ?? \"system\";\n  const resolvedColorMode = useResolvedColorMode(colorMode);\n\n  return (\n    <div\n      className={`dec-root${resolvedColorMode === \"dark\" ? \" dark\" : \"\"}`}\n      style={{\n        backgroundColor: resolvedColorMode === \"dark\" ? \"#1a1a1a\" : \"#fff\",\n        minHeight: \"100vh\",\n      }}\n    >\n      <DiagramEditorErrorBoundary",
+            {
+              "kind": "attr",
+              "arg": "title",
+              "text": "\n        title=\"Custom Error Title\"",
+              "space": "\n        "
+            },
+            {
+              "kind": "attr",
+              "arg": "message",
+              "text": "\n        message=\"This is a custom error message\"",
+              "space": "\n        "
+            },
+            {
+              "kind": "attr",
+              "arg": "resetKey",
+              "text": "\n        resetKey={args.resetKey}",
+              "space": "\n        "
+            },
+            "\n      >\n        ",
+            {
+              "kind": "text",
+              "arg": "children",
+              "text": "<ThrowError message={CUSTOM_ERROR_MESSAGE} />"
+            },
+            "\n      </DiagramEditorErrorBoundary>\n    </div>\n  );\n};"
+          ],
+          "warning": "Incomplete snippet: `ThrowError`, `CUSTOM_ERROR_MESSAGE` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

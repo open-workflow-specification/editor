@@ -1,0 +1,45 @@
+{
+  "components": {
+    "features-validation-errors": {
+      "id": "features-validation-errors",
+      "name": "DiagramEditor",
+      "path": "./stories/features/ValidationErrors.stories.tsx",
+      "import": "import { DiagramEditor } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "features-validation-errors--document-error": {
+          "id": "features-validation-errors--document-error",
+          "name": "Document Error",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/features/ValidationErrors.stories.tsx: (35:36)\n> 35 | export const DocumentError: Story = createWorkflowStory(\n     |                                     ^"
+          }
+        },
+        "features-validation-errors--container-error": {
+          "id": "features-validation-errors--container-error",
+          "name": "Container Error",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/features/ValidationErrors.stories.tsx: (49:37)\n> 49 | export const ContainerError: Story = createWorkflowStory(\n     |                                      ^"
+          }
+        },
+        "features-validation-errors--node-error": {
+          "id": "features-validation-errors--node-error",
+          "name": "Node Error",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/features/ValidationErrors.stories.tsx: (67:32)\n> 67 | export const NodeError: Story = createWorkflowStory(\n     |                                 ^"
+          }
+        },
+        "features-validation-errors--nested-node-error": {
+          "id": "features-validation-errors--nested-node-error",
+          "name": "Nested Node Error",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/features/ValidationErrors.stories.tsx: (90:38)\n> 90 | export const NestedNodeError: Story = createWorkflowStory(\n     |                                       ^"
+          }
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

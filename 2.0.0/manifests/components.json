@@ -1,0 +1,113 @@
+{
+  "v": 1,
+  "components": {
+    "diagram-editor": {
+      "id": "diagram-editor",
+      "name": "DiagramEditor",
+      "description": "Primary UI component for user interaction",
+      "docgen": {
+        "$ref": "../services/core/docgen/diagram-editor.json#/components/diagram-editor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/diagram-editor.json#/components/diagram-editor"
+      }
+    },
+    "diagram-editor-drag-n-drop": {
+      "id": "diagram-editor-drag-n-drop",
+      "name": "DiagramEditorDragNDrop",
+      "docgen": {
+        "$ref": "../services/core/docgen/diagram-editor-drag-n-drop.json#/components/diagram-editor-drag-n-drop"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/diagram-editor-drag-n-drop.json#/components/diagram-editor-drag-n-drop"
+      }
+    },
+    "features-diagrameditorerrorboundary": {
+      "id": "features-diagrameditorerrorboundary",
+      "name": "DiagramEditorErrorBoundary",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-diagrameditorerrorboundary.json#/components/features-diagrameditorerrorboundary"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-diagrameditorerrorboundary.json#/components/features-diagrameditorerrorboundary"
+      }
+    },
+    "features-errorpage": {
+      "id": "features-errorpage",
+      "name": "ErrorPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-errorpage.json#/components/features-errorpage"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-errorpage.json#/components/features-errorpage"
+      }
+    },
+    "features-onchange-callback": {
+      "id": "features-onchange-callback",
+      "name": "DiagramEditor",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-onchange-callback.json#/components/features-onchange-callback"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-onchange-callback.json#/components/features-onchange-callback"
+      }
+    },
+    "features-schema-filter": {
+      "id": "features-schema-filter",
+      "name": "SchemaFilterStory",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-schema-filter.json#/components/features-schema-filter"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-schema-filter.json#/components/features-schema-filter"
+      }
+    },
+    "features-undo-redo": {
+      "id": "features-undo-redo",
+      "name": "DiagramEditor",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-undo-redo.json#/components/features-undo-redo"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-undo-redo.json#/components/features-undo-redo"
+      }
+    },
+    "features-validation-errors": {
+      "id": "features-validation-errors",
+      "name": "DiagramEditor",
+      "description": "Primary UI component for user interaction",
+      "docgen": {
+        "$ref": "../services/core/docgen/features-validation-errors.json#/components/features-validation-errors"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/features-validation-errors.json#/components/features-validation-errors"
+      }
+    },
+    "examples-workflows": {
+      "id": "examples-workflows",
+      "name": "DiagramEditor",
+      "description": "Primary UI component for user interaction",
+      "docgen": {
+        "$ref": "../services/core/docgen/examples-workflows.json#/components/examples-workflows"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/examples-workflows.json#/components/examples-workflows"
+      }
+    },
+    "use-cases-workflows": {
+      "id": "use-cases-workflows",
+      "name": "DiagramEditor",
+      "description": "Primary UI component for user interaction",
+      "docgen": {
+        "$ref": "../services/core/docgen/use-cases-workflows.json#/components/use-cases-workflows"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/use-cases-workflows.json#/components/use-cases-workflows"
+      }
+    }
+  },
+  "meta": {
+    "docgen": "react-component-meta",
+    "durationMs": 0
+  }
+}

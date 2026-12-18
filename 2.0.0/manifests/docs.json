@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "docs": {
+    "introduction-welcome--docs": {
+      "id": "introduction-welcome--docs",
+      "name": "Docs",
+      "mdx": {
+        "$ref": "../services/addon-docs/mdx/introduction-welcome--docs.json#/components/introduction-welcome--docs/docs/introduction-welcome--docs"
+      },
+      "title": "Introduction/Welcome",
+      "summary": "# Welcome to the Diagram Editor The **Open Workflow Diagram Editor** is the official visua..."
+    },
+    "examples-overview--docs": {
+      "id": "examples-overview--docs",
+      "name": "Docs",
+      "mdx": {
+        "$ref": "../services/addon-docs/mdx/examples-overview--docs.json#/components/examples-overview--docs/docs/examples-overview--docs"
+      },
+      "title": "Examples/Overview",
+      "summary": "# Examples This section showcases workflow examples, most of them from the [Open Workflow ..."
+    },
+    "use-cases-overview--docs": {
+      "id": "use-cases-overview--docs",
+      "name": "Docs",
+      "mdx": {
+        "$ref": "../services/addon-docs/mdx/use-cases-overview--docs.json#/components/use-cases-overview--docs/docs/use-cases-overview--docs"
+      },
+      "title": "Use Cases/Overview",
+      "summary": "# Use Cases This directory contains a collection of high-level use cases that demonstrate ..."
+    }
+  }
+}

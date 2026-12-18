@@ -1,0 +1,47 @@
+{
+  "components": {
+    "diagram-editor": {
+      "id": "diagram-editor",
+      "name": "DiagramEditor",
+      "path": "./stories/features/DiagramEditor.stories.tsx",
+      "import": "import { DiagramEditor } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "diagram-editor--component": {
+          "id": "diagram-editor--component",
+          "name": "Component",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/features/DiagramEditor.stories.tsx: (110:32)\n> 110 | export const Component: Story = createWorkflowStory(workflowExample);\n      |                                 ^"
+          }
+        },
+        "diagram-editor--read-only": {
+          "id": "diagram-editor--read-only",
+          "name": "Read Only",
+          "snippet": "const ReadOnly = () => <DiagramEditor isReadOnly />;",
+          "template": [
+            "const ReadOnly = () => <DiagramEditor",
+            {
+              "kind": "attr",
+              "arg": "isReadOnly",
+              "text": " isReadOnly",
+              "space": " "
+            },
+            {
+              "kind": "attrs",
+              "spread": true,
+              "except": [
+                "isReadOnly"
+              ],
+              "separator": " ",
+              "text": "",
+              "space": " "
+            },
+            " />;"
+          ],
+          "warning": "Incomplete snippet: `...readOnlyStory`, `...readOnlyStory.args` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,3729 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Components Manifest</title>
+  <style>
+      :root {
+          --bg: #0b0c10;
+          --panel: #121318;
+          --muted: #9aa0a6;
+          --fg: #e8eaed;
+          --ok: #22c55e;
+          --info: #1e88e5;
+          --err: #c62828;
+          --ok-bg: #0c1a13;
+          --info-bg: #0c1624;
+          --err-bg: #1a0e0e;
+          --chip: #1f2330;
+          --border: #2b2f3a;
+          --link: #8ab4f8;
+          --active-ring: 1px; /* 1px active ring for pills and toggles */
+      }
+
+      * {
+          box-sizing: border-box;
+      }
+
+      html,
+      body {
+          margin: 0;
+          background: var(--bg);
+          color: var(--fg);
+          font: 14px/1.5 system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Ubuntu,
+          Cantarell,
+          'Helvetica Neue',
+          Arial,
+          'Noto Sans';
+      }
+
+      .wrap {
+          max-width: 1100px;
+          margin: 0 auto;
+          padding: 16px 20px;
+      }
+
+      header {
+          position: sticky;
+          top: 0;
+          backdrop-filter: blur(6px);
+          background: color-mix(in srgb, var(--bg) 84%, transparent);
+          border-bottom: 1px solid var(--border);
+          z-index: 10;
+      }
+
+      h1 {
+          font-size: 20px;
+          margin: 0 0 6px;
+      }
+
+      .summary {
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+          align-items: center;
+      }
+
+      /* Top filter pills */
+      .filter-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border: 1px solid var(--border);
+          border-radius: 999px;
+          background: var(--panel);
+          text-decoration: none;
+          cursor: pointer;
+          user-select: none;
+          color: var(--fg);
+      }
+
+      .filter-pill.ok {
+          color: #b9f6ca;
+          border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
+          background: color-mix(in srgb, var(--ok) 18%, #000);
+      }
+
+      .filter-pill.info {
+          color: #b3d9ff;
+          border-color: color-mix(in srgb, var(--info) 55%, var(--border));
+          background: var(--info-bg);
+      }
+
+      .filter-pill.err {
+          color: #ff9aa0;
+          border-color: color-mix(in srgb, var(--err) 55%, var(--border));
+          background: var(--err-bg);
+      }
+
+      .filter-pill.all {
+          color: #d7dbe0;
+          border-color: var(--border);
+          background: var(--panel);
+      }
+
+      .filter-pill[aria-disabled='true'] {
+          cursor: default;
+          text-decoration: none;
+      }
+
+      .filter-pill:focus,
+      .filter-pill:active {
+          outline: none;
+          box-shadow: none;
+      }
+
+      /* Selected top pill ring via :target */
+      #filter-all:target ~ header .filter-pill[data-k='all'],
+      #filter-errors:target ~ header .filter-pill[data-k='errors'],
+      #filter-infos:target ~ header .filter-pill[data-k='infos'],
+      #filter-story-errors:target ~ header .filter-pill[data-k='story-errors'],
+      #filter-story-warnings:target ~ header .filter-pill[data-k='story-warnings'],
+      #filter-no-api:target ~ header .filter-pill[data-k='no-api'],
+      #filter-doc-errors:target ~ header .filter-pill[data-k='docs'],
+      #filter-docs:target ~ header .filter-pill[data-k='docs'] {
+          box-shadow: 0 0 0 var(--active-ring) currentColor;
+          border-color: currentColor;
+      }
+
+      /* Hidden targets for filtering */
+      #filter-all,
+      #filter-errors,
+      #filter-infos,
+      #filter-story-errors,
+      #filter-story-warnings,
+      #filter-no-api,
+      #filter-doc-errors,
+      #filter-docs {
+          display: none;
+      }
+
+      main {
+          padding: 36px 0 40px;
+      }
+
+      .grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 18px;
+      }
+
+      /* one card per row */
+
+      .card {
+          border: 1px solid var(--border);
+          background: var(--panel);
+          border-radius: 14px;
+          padding: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          /* Keep a deep-linked card clear of the sticky header when scrolled into view */
+          scroll-margin-top: 110px;
+      }
+
+      /* Highlight the card deep-linked via components.html#<manifest-id> */
+      .card:target {
+          box-shadow: 0 0 0 2px var(--info);
+          border-color: var(--info);
+      }
+
+      .head {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+      }
+
+      .title {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+      }
+
+      .title h2 {
+          font-size: 16px;
+          margin: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+      }
+
+      .meta {
+          font-size: 12px;
+          color: var(--muted);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+      }
+
+      .kv {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+      }
+
+      .chip {
+          font-size: 12px;
+          padding: 4px 8px;
+          border-radius: 999px;
+          background: var(--chip);
+          border: 1px solid var(--border);
+      }
+
+      .hint {
+          color: var(--muted);
+          font-size: 12px;
+      }
+
+      .badges {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+      }
+
+      /* Per-card badges: labels become toggles when clickable */
+      .badge {
+          font-size: 12px;
+          padding: 3px 8px;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: var(--chip);
+          color: #d7dbe0;
+      }
+
+      .badge.ok {
+          color: #b9f6ca;
+          border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
+      }
+
+      .badge.info {
+          color: #b3d9ff;
+          border-color: color-mix(in srgb, var(--info) 55%, var(--border));
+      }
+
+      .badge.err {
+          color: #ff9aa0;
+          border-color: color-mix(in srgb, var(--err) 55%, var(--border));
+      }
+
+      .snippet-warning {
+          margin-top: 8px;
+          padding: 8px 10px;
+          border-radius: 8px;
+          border: 1px solid color-mix(in srgb, var(--info) 45%, var(--border));
+          background: var(--info-bg);
+          color: #b3d9ff;
+          font-size: 12px;
+      }
+
+      .as-toggle {
+          cursor: pointer;
+      }
+
+      /* 1px ring on active toggle */
+      .tg-err:checked + label.as-toggle,
+      .tg-info:checked + label.as-toggle,
+      .tg-stories:checked + label.as-toggle,
+      .tg-docs:checked + label.as-toggle,
+      .tg-subcomponents:checked + label.as-toggle,
+      .tg-content:checked + label.as-toggle,
+      .tg-props:checked + label.as-toggle {
+          box-shadow: 0 0 0 var(--active-ring) currentColor;
+          border-color: currentColor;
+      }
+
+      /* Panels: hidden by default, shown when respective toggle checked */
+      .panels {
+          display: grid;
+          gap: 10px;
+      }
+
+      .panel {
+          display: none;
+      }
+
+      .tg-err:checked ~ .panels .panel-err {
+          display: grid;
+      }
+
+      .tg-info:checked ~ .panels .panel-info {
+          display: grid;
+          gap: 8px;
+      }
+
+      .tg-stories:checked ~ .panels .panel-stories {
+          display: grid;
+          gap: 8px;
+      }
+
+      .tg-docs:checked ~ .panels .panel-docs {
+          display: grid;
+          gap: 8px;
+      }
+
+      .tg-subcomponents:checked ~ .panels .panel-subcomponents {
+          display: grid;
+          gap: 8px;
+      }
+
+      .tg-content:checked ~ .panels .panel-content {
+          display: grid;
+          gap: 8px;
+      }
+
+      .tg-props:checked ~ .panels .panel-props {
+          display: grid;
+      }
+
+      /* Colored notes for API error + info */
+      .note {
+          padding: 12px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+      }
+
+      .note.err {
+          border-color: color-mix(in srgb, var(--err) 55%, var(--border));
+          background: var(--err-bg);
+          color: #ffd1d4;
+      }
+
+      .note.info {
+          border-color: color-mix(in srgb, var(--info) 55%, var(--border));
+          background: var(--info-bg);
+          color: #d6e8ff;
+      }
+
+      .note.ok {
+          border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
+          background: var(--ok-bg);
+          color: var(--fg);
+      }
+
+      .note-title {
+          font-weight: 600;
+          margin-bottom: 6px;
+      }
+
+      .note-body {
+          white-space: normal;
+      }
+
+      /* Story error cards */
+      .ex {
+          padding: 10px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          background: #0f131b;
+      }
+
+      .ex.err {
+          border-color: color-mix(in srgb, var(--err) 55%, var(--border));
+      }
+
+      .row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+      }
+
+      .status-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          display: inline-block;
+      }
+
+      .dot-ok {
+          background: var(--ok);
+      }
+
+      .dot-err {
+          background: var(--err);
+      }
+
+      .ex-name {
+          font-weight: 600;
+      }
+
+      /* Error groups (visible in errors filter) */
+      .error-groups {
+          display: none;
+          margin-bottom: 16px;
+      }
+
+      .group {
+          border: 1px solid var(--border);
+          background: var(--panel);
+          border-radius: 14px;
+          overflow: hidden;
+      }
+
+      .group + .group {
+          margin-top: 12px;
+      }
+
+      .group-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 14px;
+          cursor: pointer;
+          border-bottom: 1px solid var(--border);
+      }
+
+      .group-header:hover {
+          background: #141722;
+      }
+
+      .group-title {
+          font-weight: 600;
+          flex: 1;
+      }
+
+      .group-count {
+          font-size: 12px;
+          color: var(--muted);
+      }
+
+      .group-cards {
+          display: none;
+          padding: 12px;
+      }
+
+      .group .card {
+          margin: 12px 0;
+      }
+
+      .group .card:first-child {
+          margin-top: 0;
+      }
+
+      .group .card:last-child {
+          margin-bottom: 0;
+      }
+
+      /* caret rotation */
+      .group-tg:checked + label .caret {
+          transform: rotate(90deg);
+      }
+
+      .caret {
+          transition: transform 0.15s ease;
+      }
+
+      /* toggle body */
+      .group-tg:checked ~ .group-cards {
+          display: block;
+      }
+
+      /* CSS-only filtering of cards via top pills */
+      #filter-errors:target ~ main .card:not(.has-error):not(.has-story-error) {
+          display: none;
+      }
+
+      #filter-infos:target ~ main .card:not(.has-info) {
+          display: none;
+      }
+
+      #filter-story-errors:target ~ main .card:not(.has-story-error) {
+          display: none;
+      }
+
+      #filter-story-warnings:target ~ main .card:not(.has-story-warning) {
+          display: none;
+      }
+
+      #filter-no-api:target ~ main .card:not(.missing-api) {
+          display: none;
+      }
+
+      #filter-doc-errors:target ~ main .card:not(.has-doc-error) {
+          display: none;
+      }
+
+      #filter-docs:target ~ main .card:has(> .tg-docs),
+      #filter-docs:target ~ main .card.is-doc {
+          display: block;
+      }
+
+      #filter-docs:target ~ main .card:not(:has(> .tg-docs)):not(.is-doc) {
+          display: none;
+      }
+
+      #filter-all:target ~ main .card {
+          display: block;
+      }
+
+      /* In errors view, hide standalone component-error cards in the regular grid (they will appear in groups) */
+      #filter-errors:target ~ main .grid .card.has-error {
+          display: none;
+      }
+
+      /* Show grouped section only in errors view */
+      #filter-errors:target ~ main .error-groups {
+          display: block;
+      }
+
+      /* Section titles */
+      .section-title {
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--muted);
+          margin: 24px 0 12px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid var(--border);
+      }
+      .section-title:first-child {
+          margin-top: 0;
+      }
+
+      /* When a toggle is checked, show the corresponding panel */
+      .card > .tg-err:checked ~ .panels .panel-err {
+          display: grid;
+      }
+      
+      .card > .tg-info:checked ~ .panels .panel-info {
+          display: grid;
+      }
+      
+      .card > .tg-stories:checked ~ .panels .panel-stories {
+          display: grid;
+      }
+
+      .card > .tg-docs:checked ~ .panels .panel-docs {
+          display: grid;
+      }
+
+      .card > .tg-subcomponents:checked ~ .panels .panel-subcomponents {
+          display: grid;
+      }
+
+      .card > .tg-content:checked ~ .panels .panel-content {
+          display: grid;
+      }
+
+      /* Add vertical spacing around panels only when any panel is visible */
+      .card > .tg-err:checked ~ .panels,
+      .card > .tg-info:checked ~ .panels,
+      .card > .tg-stories:checked ~ .panels,
+      .card > .tg-docs:checked ~ .panels,
+      .card > .tg-subcomponents:checked ~ .panels,
+      .card > .tg-content:checked ~ .panels,
+      .card > .tg-props:checked ~ .panels {
+          margin: 10px 0;
+      }
+
+      /* Optional: a subtle 1px ring on the active badge, using :has() if available */
+      @supports selector(.card:has(.tg-err:checked)) {
+          .card:has(.tg-err:checked) label[for$='-err'],
+          .card:has(.tg-info:checked) label[for$='-info'],
+          .card:has(.tg-stories:checked) label[for$='-stories'],
+          .card:has(.tg-docs:checked) label[for$='-docs'],
+          .card:has(.tg-subcomponents:checked) label[for$='-subcomponents'],
+          .card:has(.tg-content:checked) label[for$='-content'],
+          .card:has(.tg-props:checked) label[for$='-props'] {
+              box-shadow: 0 0 0 1px currentColor;
+              border-color: currentColor;
+          }
+      }
+
+      /* Wrap long lines in code blocks at ~120 characters */
+      pre, code {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+      pre {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          overflow-x: auto; /* fallback for extremely long tokens */
+          margin: 8px 0 0;
+      }
+      pre > code {
+          display: block;
+          white-space: inherit;
+          overflow-wrap: inherit;
+          word-break: inherit;
+          inline-size: min(100%, 120ch);
+      }
+
+      /* MDX content container for docs */
+      .mdx-content {
+          background: #0f131b;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 12px;
+          max-height: 400px;
+          overflow-y: auto;
+          margin-top: 8px;
+      }
+  </style>
+</head>
+<body>
+<!-- Hidden targets for the top-level filters -->
+<span id="filter-all"></span>
+<span id="filter-errors"></span>
+<span id="filter-infos"></span>
+<span id="filter-story-errors"></span>
+<span id="filter-story-warnings"></span>
+<span id="filter-no-api"></span>
+<span id="filter-doc-errors"></span>
+<span id="filter-docs"></span>
+<header>
+  <div class="wrap">
+    <h1>Manifest Debugger</h1>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/10 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">6/10 infos</a><a class="filter-pill err" data-k="story-errors" href="#filter-story-errors">46/57 story errors</a><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">3/57 incomplete snippets</a><a class="filter-pill ok" data-k="docs" href="#filter-docs">3 docs ok</a></div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="note ok" style="margin-bottom: 16px;">
+              Using <code>react-component-meta</code>. Generation took <strong>0.0s</strong>.
+            </div>
+    <h2 class="section-title">Components</h2>
+    <div class="grid" role="list">
+      
+<article
+  id="diagram-editor"
+  class="card 
+  no-error
+  no-info
+  has-story-error
+  has-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-0-diagram-editor-props" class="badge ok as-toggle">8 prop types</label>
+        
+        <label for="c-0-diagram-editor-stories" class="badge err as-toggle">1/2 story errors · 1 incomplete</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/DiagramEditor.stories.tsx">diagram-editor · ./stories/features/DiagramEditor.stories.tsx</div>
+    
+    <div class="hint">Primary UI component for user interaction</div>
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  
+  <input id="c-0-diagram-editor-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-0-diagram-editor-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">8 prop types</span>
+            </div>
+            <pre><code>Component: stories/features/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Component</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/features/DiagramEditor.stories.tsx: (110:32)
+&gt; 110 | export const Component: Story = createWorkflowStory(workflowExample);
+      |                                 ^</code></pre>
+            </div>
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Read Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              <pre><code>const ReadOnly = () =&gt; &lt;DiagramEditor isReadOnly /&gt;;</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `...readOnlyStory`, `...readOnlyStory.args` could not be resolved statically.</div>
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-onchange-callback"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-1-features-onchange-callback-props" class="badge ok as-toggle">10 prop types</label>
+        <label for="c-1-features-onchange-callback-info" class="badge info as-toggle">1 info</label>
+        <label for="c-1-features-onchange-callback-stories" class="badge ok as-toggle">1 story</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/OnChangeCallback.stories.tsx">features-onchange-callback · ./stories/features/OnChangeCallback.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-1-features-onchange-callback-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-1-features-onchange-callback-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-1-features-onchange-callback-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">10 prop types</span>
+            </div>
+            <pre><code>Component: src/diagram-editor/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+key?: Key | null | undefined
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;
+
+/**
+ * Allows getting a ref to the component instance.
+ * Once the component unmounts, React will set `ref.current` to `null`
+ * (or call the ref with `null` if you passed a callback ref).
+ */
+ref?: Ref&lt;DiagramEditorRef&gt; | undefined</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor, EditorToolbarLayout } from '@openworkflowspec/diagram-editor';
+import { authenticationReusable } from '../examples';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">OnChange Callback</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const OnChangeCallback = (args, { globals }) =&gt; {
+  const colorMode = args.colorMode ?? globals.colorMode ?? &quot;system&quot;;
+  return (
+    &lt;OnChangeCallbackStory
+      content={args.content ?? &quot;&quot;}
+      colorMode={colorMode}
+      isReadOnly={false}
+      locale=&quot;en&quot;
+    /&gt;
+  );
+};</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-undo-redo"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-2-features-undo-redo-props" class="badge ok as-toggle">10 prop types</label>
+        <label for="c-2-features-undo-redo-info" class="badge info as-toggle">1 info</label>
+        <label for="c-2-features-undo-redo-stories" class="badge ok as-toggle">1 story</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/UndoRedo.stories.tsx">features-undo-redo · ./stories/features/UndoRedo.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-2-features-undo-redo-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-2-features-undo-redo-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-2-features-undo-redo-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">10 prop types</span>
+            </div>
+            <pre><code>Component: src/diagram-editor/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+key?: Key | null | undefined
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;
+
+/**
+ * Allows getting a ref to the component instance.
+ * Once the component unmounts, React will set `ref.current` to `null`
+ * (or call the ref with `null` if you passed a callback ref).
+ */
+ref?: Ref&lt;DiagramEditorRef&gt; | undefined</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor, EditorToolbarLayout } from '@openworkflowspec/diagram-editor';
+import { authenticationReusable } from '../examples';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Undo Redo</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const UndoRedo = (args, { globals }) =&gt; {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [, updateArgs] = useArgs();
+  const colorMode = args.colorMode ?? globals.colorMode ?? &quot;system&quot;;
+  return (
+    &lt;UndoRedoStory
+      content={args.content ?? &quot;&quot;}
+      colorMode={colorMode}
+      isReadOnly={false}
+      locale=&quot;en&quot;
+      onContentChange={(content) =&gt; updateArgs({ content })}
+    /&gt;
+  );
+};</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-validation-errors"
+  class="card 
+  no-error
+  no-info
+  has-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-3-features-validation-errors-props" class="badge ok as-toggle">8 prop types</label>
+        
+        <label for="c-3-features-validation-errors-stories" class="badge err as-toggle">4/4 story errors</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/ValidationErrors.stories.tsx">features-validation-errors · ./stories/features/ValidationErrors.stories.tsx</div>
+    
+    <div class="hint">Primary UI component for user interaction</div>
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  
+  <input id="c-3-features-validation-errors-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-3-features-validation-errors-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">8 prop types</span>
+            </div>
+            <pre><code>Component: stories/features/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Document Error</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/features/ValidationErrors.stories.tsx: (35:36)
+&gt; 35 | export const DocumentError: Story = createWorkflowStory(
+     |                                     ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Container Error</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/features/ValidationErrors.stories.tsx: (49:37)
+&gt; 49 | export const ContainerError: Story = createWorkflowStory(
+     |                                      ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Node Error</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/features/ValidationErrors.stories.tsx: (67:32)
+&gt; 67 | export const NodeError: Story = createWorkflowStory(
+     |                                 ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Nested Node Error</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/features/ValidationErrors.stories.tsx: (90:38)
+&gt; 90 | export const NestedNodeError: Story = createWorkflowStory(
+     |                                       ^</code></pre>
+            </div>
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="examples-workflows"
+  class="card 
+  no-error
+  no-info
+  has-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-4-examples-workflows-props" class="badge ok as-toggle">8 prop types</label>
+        
+        <label for="c-4-examples-workflows-stories" class="badge err as-toggle">37/37 story errors</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/examples/Examples.stories.tsx">examples-workflows · ./stories/examples/Examples.stories.tsx</div>
+    
+    <div class="hint">Primary UI component for user interaction</div>
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  
+  <input id="c-4-examples-workflows-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-4-examples-workflows-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">8 prop types</span>
+            </div>
+            <pre><code>Component: stories/features/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Accumulate Room Readings</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (38:45)
+&gt; 38 | export const AccumulateRoomReadings: Story = createWorkflowStory(workflows.accumulateRoomReadings);
+     |                                              ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">All Task Types</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (39:35)
+&gt; 39 | export const AllTaskTypes: Story = createWorkflowStory(workflows.allTaskTypes);
+     |                                    ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Authentication O Auth 2</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (40:43)
+&gt; 40 | export const AuthenticationOAuth2: Story = createWorkflowStory(workflows.authenticationOAuth2);
+     |                                            ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Authentication Reusable</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (41:45)
+&gt; 41 | export const AuthenticationReusable: Story = createWorkflowStory(workflows.authenticationReusable);
+     |                                              ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Async API Publish</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (42:42)
+&gt; 42 | export const CallAsyncAPIPublish: Story = createWorkflowStory(workflows.callAsyncAPIPublish);
+     |                                           ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Async API Subscribe</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (43:44)
+&gt; 43 | export const CallAsyncAPISubscribe: Story = createWorkflowStory(workflows.callAsyncAPISubscribe);
+     |                                             ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Custom Function Cataloged</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (44:50)
+&gt; 44 | export const CallCustomFunctionCataloged: Story = createWorkflowStory(
+     |                                                   ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Custom Function Inline</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (47:47)
+&gt; 47 | export const CallCustomFunctionInline: Story = createWorkflowStory(
+     |                                                ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Grpc</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (50:31)
+&gt; 50 | export const CallGrpc: Story = createWorkflowStory(workflows.callGrpc);
+     |                                ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Http Query Headers Expressions</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (51:54)
+&gt; 51 | export const CallHttpQueryHeadersExpressions: Story = createWorkflowStory(
+     |                                                       ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call MCP</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (54:30)
+&gt; 54 | export const CallMCP: Story = createWorkflowStory(workflows.callMCP);
+     |                               ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Call Open API</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (55:34)
+&gt; 55 | export const CallOpenAPI: Story = createWorkflowStory(workflows.callOpenApi);
+     |                                   ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Conditional Task</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (56:38)
+&gt; 56 | export const ConditionalTask: Story = createWorkflowStory(workflows.conditionalTask);
+     |                                       ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Do Multiple</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (57:33)
+&gt; 57 | export const DoMultiple: Story = createWorkflowStory(workflows.doMultiple);
+     |                                  ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Do Single</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (58:31)
+&gt; 58 | export const DoSingle: Story = createWorkflowStory(workflows.doSingle);
+     |                                ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Emit</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (59:27)
+&gt; 59 | export const Emit: Story = createWorkflowStory(workflows.emit);
+     |                            ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">For</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (60:26)
+&gt; 60 | export const For: Story = createWorkflowStory(workflows.forExample);
+     |                           ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Fork</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (61:27)
+&gt; 61 | export const Fork: Story = createWorkflowStory(workflows.fork);
+     |                            ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Listen To All</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (62:34)
+&gt; 62 | export const ListenToAll: Story = createWorkflowStory(workflows.listenToAll);
+     |                                   ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Listen To One</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (63:34)
+&gt; 63 | export const ListenToOne: Story = createWorkflowStory(workflows.listenToOne);
+     |                                   ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Listen To Any Forever Foreach</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (64:48)
+&gt; 64 | export const ListenToAnyForeverForeach: Story = createWorkflowStory(
+     |                                                 ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Mock Service Extension</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (67:43)
+&gt; 67 | export const MockServiceExtension: Story = createWorkflowStory(workflows.mockServiceExtension);
+     |                                            ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Raise Reusable</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (68:36)
+&gt; 68 | export const RaiseReusable: Story = createWorkflowStory(workflows.raiseReusable);
+     |                                     ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Run Container Stdin And Arguments</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (69:52)
+&gt; 69 | export const RunContainerStdinAndArguments: Story = createWorkflowStory(
+     |                                                     ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Run Return All</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (72:35)
+&gt; 72 | export const RunReturnAll: Story = createWorkflowStory(workflows.runReturnAll);
+     |                                    ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Run Script With Stdin And Arguments</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (73:53)
+&gt; 73 | export const RunScriptWithStdinAndArguments: Story = createWorkflowStory(
+     |                                                      ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Run Shell Stdin And Arguments</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (76:48)
+&gt; 76 | export const RunShellStdinAndArguments: Story = createWorkflowStory(
+     |                                                 ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Run Subflow</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (79:33)
+&gt; 79 | export const RunSubflow: Story = createWorkflowStory(workflows.runSubflow);
+     |                                  ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Schedule Cron</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (80:35)
+&gt; 80 | export const ScheduleCron: Story = createWorkflowStory(workflows.scheduleCron);
+     |                                    ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Schedule Event Driven</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (81:42)
+&gt; 81 | export const ScheduleEventDriven: Story = createWorkflowStory(workflows.scheduleEventDriven);
+     |                                           ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Set Example</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (82:33)
+&gt; 82 | export const SetExample: Story = createWorkflowStory(workflows.set);
+     |                                  ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Star Wars Homeworld</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (83:40)
+&gt; 83 | export const StarWarsHomeworld: Story = createWorkflowStory(workflows.starWarsHomeworld);
+     |                                         ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Switch Then String</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (84:39)
+&gt; 84 | export const SwitchThenString: Story = createWorkflowStory(workflows.switchThenString);
+     |                                        ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Try Catch Retry Inline</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (85:42)
+&gt; 85 | export const TryCatchRetryInline: Story = createWorkflowStory(workflows.tryCatchRetryInline);
+     |                                           ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Try Catch Retry Reusable</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (86:44)
+&gt; 86 | export const TryCatchRetryReusable: Story = createWorkflowStory(workflows.tryCatchRetryReusable);
+     |                                             ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Try Catch Then</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (87:35)
+&gt; 87 | export const TryCatchThen: Story = createWorkflowStory(workflows.tryCatchThen);
+     |                                    ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Wait Duration Inline</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/examples/Examples.stories.tsx: (88:41)
+&gt; 88 | export const WaitDurationInline: Story = createWorkflowStory(workflows.waitDurationInline);
+     |                                          ^</code></pre>
+            </div>
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="use-cases-workflows"
+  class="card 
+  no-error
+  no-info
+  has-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditor">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> DiagramEditor</h2>
+      <div class="badges">
+        <label for="c-5-use-cases-workflows-props" class="badge ok as-toggle">8 prop types</label>
+        
+        <label for="c-5-use-cases-workflows-stories" class="badge err as-toggle">4/4 story errors</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/use-cases/UseCases.stories.tsx">use-cases-workflows · ./stories/use-cases/UseCases.stories.tsx</div>
+    
+    <div class="hint">Primary UI component for user interaction</div>
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  
+  <input id="c-5-use-cases-workflows-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-5-use-cases-workflows-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">8 prop types</span>
+            </div>
+            <pre><code>Component: stories/features/DiagramEditor.tsx::DiagramEditor</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * The workflow definition to visualise, as a YAML or JSON string.
+ * Updating this prop re-parses the workflow and, in edit mode, pushes a
+ * new history entry if the model changed structurally.
+ * The serialisation format is auto-detected on first load and preserved for
+ * the lifetime of the component — see `getContent()` on `DiagramEditorRef`.
+ */
+content: string
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Automated Data Backup</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/use-cases/UseCases.stories.tsx: (36:42)
+&gt; 36 | export const AutomatedDataBackup: Story = createWorkflowStory(workflows.automatedDataBackup);
+     |                                           ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Managing EV Charging Stations</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/use-cases/UseCases.stories.tsx: (37:49)
+&gt; 37 | export const ManagingEVChargingStations: Story = createWorkflowStory(
+     |                                                  ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Managing Github Issues</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/use-cases/UseCases.stories.tsx: (40:43)
+&gt; 40 | export const ManagingGithubIssues: Story = createWorkflowStory(workflows.managingGithubIssues);
+     |                                            ^</code></pre>
+            </div>
+            <div class="note err">
+              <div class="row">
+                <span class="ex-name">Multi Agent AI Content Generation</span>
+                <span class="badge err">story error</span>
+                
+              </div>
+              
+              
+              
+              
+              <pre><code>Expected story to be csf factory, function or an object expression
+stories/use-cases/UseCases.stories.tsx: (41:52)
+&gt; 41 | export const MultiAgentAIContentGeneration: Story = createWorkflowStory(
+     |                                                     ^</code></pre>
+            </div>
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditor } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="diagram-editor-drag-n-drop"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditorDragNDrop">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> DiagramEditorDragNDrop</h2>
+      <div class="badges">
+        <label for="c-6-diagram-editor-drag-n-drop-props" class="badge ok as-toggle">7 prop types</label>
+        <label for="c-6-diagram-editor-drag-n-drop-info" class="badge info as-toggle">1 info</label>
+        <label for="c-6-diagram-editor-drag-n-drop-stories" class="badge ok as-toggle">1 story</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/DiagramEditorDragNDrop.stories.tsx">diagram-editor-drag-n-drop · ./stories/features/DiagramEditorDragNDrop.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-6-diagram-editor-drag-n-drop-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-6-diagram-editor-drag-n-drop-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-6-diagram-editor-drag-n-drop-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">7 prop types</span>
+            </div>
+            <pre><code>Component: stories/features/DiagramEditorDragNDrop.tsx::DiagramEditorDragNDrop</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>/**
+ * Colour scheme. `&quot;light&quot;` | `&quot;dark&quot;` | `&quot;system&quot;` (default).
+ * `&quot;system&quot;` follows the OS/browser preference via `prefers-color-scheme`.
+ */
+colorMode?: &quot;light&quot; | &quot;dark&quot; | &quot;system&quot;
+
+/**
+ * When `true`, the diagram is read-only: no history is recorded, undo/redo
+ * are no-ops, and `fitView` runs on every content change. When `false`
+ * (edit mode), history is active and `fitView` runs only on first load.
+ */
+isReadOnly: boolean
+
+/**
+ * Language/serialization format to use instead of detecting it from `content`.
+ */
+language?: &quot;json&quot; | &quot;yaml&quot;
+
+/**
+ * BCP 47 locale tag. Controls the language used for aria-labels and any
+ * localised text inside the editor.
+ */
+locale: string
+
+/**
+ * Called when an in-editor edit, undo, or redo changes the workflow.
+ * Initial and externally supplied content changes do not trigger the callback.
+ */
+onContentChange?: (content: string) =&gt; void
+
+/**
+ * Called whenever `canUndo` or `canRedo` changes, whatever caused it:
+ * side-panel edits, undo, redo, `setContent()`, `content` prop updates or a
+ * reset. Not called when the values are unchanged, and not called on mount
+ * (both start as `false`).
+ */
+onHistoryChange?: (state: HistoryAvailability) =&gt; void
+
+/**
+ * What the editor shows when `content` cannot be parsed (a YAML/JSON syntax error) or
+ * cannot be drawn (e.g. a task with no type yet).
+ * 
+ * - `&quot;page&quot;` (default): replace the diagram with the parsing error page.
+ * - `&quot;last-valid&quot;`: keep showing the last diagram that parsed, with a notice that
+ *   it is out of date. Undo and redo are disabled until the content parses again,
+ *   so the old diagram is never written back over the host&#39;s content. Use this
+ *   when the host already shows the syntax error itself, e.g. beside a text editor.
+ *   With no valid diagram loaded yet, the error page is shown as in `&quot;page&quot;`.
+ */
+parseErrorDisplay?: &quot;page&quot; | &quot;last-valid&quot;</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditorDragNDrop } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Component</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Component = () =&gt; {
+  return &lt;DiagramEditorDragNDrop
+    isReadOnly={false}
+    locale=&quot;en&quot;
+    colorMode={globals.colorMode || &quot;system&quot;}
+  /&gt;;
+};</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-diagrameditorerrorboundary"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  has-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="DiagramEditorErrorBoundary">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> DiagramEditorErrorBoundary</h2>
+      <div class="badges">
+        <label for="c-7-features-diagrameditorerrorboundary-props" class="badge ok as-toggle">4 prop types</label>
+        <label for="c-7-features-diagrameditorerrorboundary-info" class="badge info as-toggle">1 info</label>
+        <label for="c-7-features-diagrameditorerrorboundary-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/DiagramEditorErrorBoundary.stories.tsx">features-diagrameditorerrorboundary · ./stories/features/DiagramEditorErrorBoundary.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-7-features-diagrameditorerrorboundary-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-7-features-diagrameditorerrorboundary-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-7-features-diagrameditorerrorboundary-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">4 prop types</span>
+            </div>
+            <pre><code>Component: src/diagram-editor/error-pages/DiagramEditorErrorBoundary.tsx::DiagramEditorErrorBoundary</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>children: ReactNode
+
+message?: string
+
+resetKey?: string
+
+title?: string</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { DiagramEditorErrorBoundary } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">With Defaults</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              <pre><code>const WithDefaults = (args, { globals }) =&gt; {
+  const colorMode = args.colorMode ?? globals.colorMode ?? &quot;system&quot;;
+  const resolvedColorMode = useResolvedColorMode(colorMode);
+
+  return (
+    &lt;div
+      className={`dec-root${resolvedColorMode === &quot;dark&quot; ? &quot; dark&quot; : &quot;&quot;}`}
+      style={{
+        backgroundColor: resolvedColorMode === &quot;dark&quot; ? &quot;#1a1a1a&quot; : &quot;#fff&quot;,
+        minHeight: &quot;100vh&quot;,
+      }}
+    &gt;
+      &lt;DiagramEditorErrorBoundary
+        title={args.title}
+        message={args.message}
+        resetKey={args.resetKey}
+      &gt;
+        &lt;ThrowError /&gt;
+      &lt;/DiagramEditorErrorBoundary&gt;
+    &lt;/div&gt;
+  );
+};</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `ThrowError` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">With Error Custom Message</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              <pre><code>const WithErrorCustomMessage = (args, { globals }) =&gt; {
+  const colorMode = args.colorMode ?? globals.colorMode ?? &quot;system&quot;;
+  const resolvedColorMode = useResolvedColorMode(colorMode);
+
+  return (
+    &lt;div
+      className={`dec-root${resolvedColorMode === &quot;dark&quot; ? &quot; dark&quot; : &quot;&quot;}`}
+      style={{
+        backgroundColor: resolvedColorMode === &quot;dark&quot; ? &quot;#1a1a1a&quot; : &quot;#fff&quot;,
+        minHeight: &quot;100vh&quot;,
+      }}
+    &gt;
+      &lt;DiagramEditorErrorBoundary
+        title=&quot;Custom Error Title&quot;
+        message=&quot;This is a custom error message&quot;
+        resetKey={args.resetKey}
+      &gt;
+        &lt;ThrowError message={CUSTOM_ERROR_MESSAGE} /&gt;
+      &lt;/DiagramEditorErrorBoundary&gt;
+    &lt;/div&gt;
+  );
+};</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `ThrowError`, `CUSTOM_ERROR_MESSAGE` could not be resolved statically.</div>
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-errorpage"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="ErrorPage">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> ErrorPage</h2>
+      <div class="badges">
+        <label for="c-8-features-errorpage-props" class="badge ok as-toggle">3 prop types</label>
+        <label for="c-8-features-errorpage-info" class="badge info as-toggle">1 info</label>
+        <label for="c-8-features-errorpage-stories" class="badge ok as-toggle">4 stories</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/ErrorPage.stories.tsx">features-errorpage · ./stories/features/ErrorPage.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-8-features-errorpage-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-8-features-errorpage-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-8-features-errorpage-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">Prop types <small>(react-component-meta)</small></span>
+              <span class="badge ok">3 prop types</span>
+            </div>
+            <pre><code>Component: src/diagram-editor/error-pages/ErrorPage.tsx::ErrorPage</code></pre>
+            <pre><code>Props:</code></pre>
+            <pre><code>message?: string
+
+snippet?: string
+
+title: string</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { ErrorPage } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Title Only</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const TitleOnly = (args, { globals }) =&gt; {
+  const { title, message, snippet, colorMode } = args;
+  // Use story&#39;s colorMode arg if provided, otherwise use global toolbar value
+  const effectiveColorMode = colorMode || globals.colorMode || &quot;system&quot;;
+
+  return (
+    &lt;DecRoot colorMode={effectiveColorMode}&gt;
+      &lt;ErrorPage title={title} message={message} snippet={snippet} /&gt;
+    &lt;/DecRoot&gt;
+  );
+};</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">With Message</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const WithMessage = (args, { globals }) =&gt; {
+  const { title, message, snippet, colorMode } = args;
+  // Use story&#39;s colorMode arg if provided, otherwise use global toolbar value
+  const effectiveColorMode = colorMode || globals.colorMode || &quot;system&quot;;
+
+  return (
+    &lt;DecRoot colorMode={effectiveColorMode}&gt;
+      &lt;ErrorPage title={title} message={message} snippet={snippet} /&gt;
+    &lt;/DecRoot&gt;
+  );
+};</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">With Snippet</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const WithSnippet = (args, { globals }) =&gt; {
+  const { title, message, snippet, colorMode } = args;
+  // Use story&#39;s colorMode arg if provided, otherwise use global toolbar value
+  const effectiveColorMode = colorMode || globals.colorMode || &quot;system&quot;;
+
+  return (
+    &lt;DecRoot colorMode={effectiveColorMode}&gt;
+      &lt;ErrorPage title={title} message={message} snippet={snippet} /&gt;
+    &lt;/DecRoot&gt;
+  );
+};</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">With Message And Snippet</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const WithMessageAndSnippet = (args, { globals }) =&gt; {
+  const { title, message, snippet, colorMode } = args;
+  // Use story&#39;s colorMode arg if provided, otherwise use global toolbar value
+  const effectiveColorMode = colorMode || globals.colorMode || &quot;system&quot;;
+
+  return (
+    &lt;DecRoot colorMode={effectiveColorMode}&gt;
+      &lt;ErrorPage title={title} message={message} snippet={snippet} /&gt;
+    &lt;/DecRoot&gt;
+  );
+};</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
+  id="features-schema-filter"
+  class="card 
+  has-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="SchemaFilterStory">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> SchemaFilterStory</h2>
+      <div class="badges">
+        <label for="c-9-features-schema-filter-err" class="badge err as-toggle">API error</label>
+        <label for="c-9-features-schema-filter-info" class="badge info as-toggle">1 info</label>
+        <label for="c-9-features-schema-filter-stories" class="badge ok as-toggle">1 story</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/SchemaFilter.stories.tsx">features-schema-filter · ./stories/features/SchemaFilter.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  <input id="c-9-features-schema-filter-err" class="tg tg-err" type="checkbox" hidden />
+  <input id="c-9-features-schema-filter-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-9-features-schema-filter-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  
+
+  <div class="panels">
+    
+        <div class="panel panel-err">
+          
+    <div class="note err">
+      <div class="note-title">API error</div>
+      <div class="note-body"><pre><code>No component file found for the &quot;SchemaFilterStory&quot; component.
+stories/features/SchemaFilter.stories.tsx: (261:0)
+&gt; 261 | const meta = {
+      | ^
+
+./stories/features/SchemaFilter.stories.tsx:
+/*
+ * Copyright 2021-Present The Open Workflow Specification Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import React, { useState } from &quot;react&quot;;
+import type { Meta, StoryObj } from &quot;@storybook/react-vite&quot;;
+import { getSchemaForDefinition, getReferencedDefinitions } from &quot;../../src/core/schemaFilter&quot;;
+
+// ---------------------------------------------------------------------------
+// Task definitions available in the schema
+// ---------------------------------------------------------------------------
+
+/** All task definition names exposed in the first combo. */
+const TASK_DEFINITIONS: string[] = [
+  &quot;callTask&quot;,
+  &quot;doTask&quot;,
+  &quot;emitTask&quot;,
+  &quot;forTask&quot;,
+  &quot;forkTask&quot;,
+  &quot;listenTask&quot;,
+  &quot;raiseTask&quot;,
+  &quot;runTask&quot;,
+  &quot;setTask&quot;,
+  &quot;switchTask&quot;,
+  &quot;tryTask&quot;,
+  &quot;waitTask&quot;,
+];
+
+// ---------------------------------------------------------------------------
+// Inline styles
+// ---------------------------------------------------------------------------
+
+const containerStyle: React.CSSProperties = {
+  fontFamily: &quot;inherit&quot;,
+  fontSize: &quot;14px&quot;,
+  padding: &quot;24px&quot;,
+  display: &quot;flex&quot;,
+  flexDirection: &quot;column&quot;,
+  gap: &quot;16px&quot;,
+  maxWidth: &quot;860px&quot;,
+};
+
+const rowStyle: React.CSSProperties = {
+  display: &quot;flex&quot;,
+  alignItems: &quot;center&quot;,
+  gap: &quot;12px&quot;,
+  flexWrap: &quot;wrap&quot;,
+};
+
+const labelStyle: React.CSSProperties = {
+  fontWeight: 600,
+  minWidth: &quot;80px&quot;,
+};
+
+const selectStyle: React.CSSProperties = {
+  padding: &quot;6px 10px&quot;,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  fontSize: &quot;14px&quot;,
+  fontFamily: &quot;inherit&quot;,
+  background: &quot;#fff&quot;,
+  color: &quot;#1f2328&quot;,
+  minWidth: &quot;220px&quot;,
+  cursor: &quot;pointer&quot;,
+};
+
+const buttonStyle: React.CSSProperties = {
+  padding: &quot;6px 16px&quot;,
+  height: &quot;34px&quot;,
+  fontSize: &quot;13px&quot;,
+  fontFamily: &quot;inherit&quot;,
+  fontWeight: 600,
+  cursor: &quot;pointer&quot;,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  background: &quot;linear-gradient(to bottom, #ffffff, #f3f4f6)&quot;,
+  color: &quot;#374151&quot;,
+  transition: &quot;opacity 60ms&quot;,
+};
+
+const disabledButtonStyle: React.CSSProperties = {
+  ...buttonStyle,
+  opacity: 0.4,
+  cursor: &quot;not-allowed&quot;,
+};
+
+const textareaStyle: React.CSSProperties = {
+  width: &quot;100%&quot;,
+  minHeight: &quot;420px&quot;,
+  padding: &quot;12px&quot;,
+  fontSize: &quot;12px&quot;,
+  fontFamily: &quot;ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace&quot;,
+  lineHeight: 1.6,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  background: &quot;#f7f8fa&quot;,
+  color: &quot;#1f2328&quot;,
+  resize: &quot;vertical&quot;,
+  boxSizing: &quot;border-box&quot;,
+};
+
+const errorStyle: React.CSSProperties = {
+  color: &quot;#dc2626&quot;,
+  fontSize: &quot;13px&quot;,
+};
+
+const hintStyle: React.CSSProperties = {
+  fontSize: &quot;12px&quot;,
+  color: &quot;#6b7280&quot;,
+  marginTop: &quot;-8px&quot;,
+};
+
+// ---------------------------------------------------------------------------
+// Story component
+// ---------------------------------------------------------------------------
+
+function SchemaFilterStory() {
+  const [taskDef, setTaskDef] = useState&lt;string&gt;(&quot;callTask&quot;);
+  const [subType, setSubType] = useState&lt;string&gt;(&quot;&quot;);
+  const [schemaJson, setSchemaJson] = useState&lt;string&gt;(&quot;&quot;);
+  const [error, setError] = useState&lt;string&gt;(&quot;&quot;);
+  const [copied, setCopied] = useState(false);
+
+  /* Recalculate sub-types whenever the task changes. */
+  const currentSubTypes = getReferencedDefinitions(taskDef);
+
+  const handleTaskChange = (e: React.ChangeEvent&lt;HTMLSelectElement&gt;) =&gt; {
+    const newTask = e.target.value;
+    setTaskDef(newTask);
+    setSubType(&quot;&quot;);
+    setSchemaJson(&quot;&quot;);
+    setError(&quot;&quot;);
+  };
+
+  const handleSubTypeChange = (e: React.ChangeEvent&lt;HTMLSelectElement&gt;) =&gt; {
+    setSubType(e.target.value);
+    setSchemaJson(&quot;&quot;);
+    setError(&quot;&quot;);
+  };
+
+  const handleGetSchema = () =&gt; {
+    setError(&quot;&quot;);
+    setSchemaJson(&quot;&quot;);
+    try {
+      /* If a sub-type (referenced def name) is selected, resolve that def
+       * directly instead of the parent task. */
+      const target = subType || taskDef;
+      const schema = getSchemaForDefinition(target);
+      setSchemaJson(JSON.stringify(schema, null, 2));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCopy = async () =&gt; {
+    try {
+      await navigator.clipboard.writeText(schemaJson);
+      setCopied(true);
+      setTimeout(() =&gt; setCopied(false), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    &lt;div style={containerStyle}&gt;
+      {/* Task combo */}
+      &lt;div style={rowStyle}&gt;
+        &lt;label style={labelStyle} htmlFor=&quot;task-select&quot;&gt;
+          Task
+        &lt;/label&gt;
+        &lt;select id=&quot;task-select&quot; style={selectStyle} value={taskDef} onChange={handleTaskChange}&gt;
+          {TASK_DEFINITIONS.map((name) =&gt; (
+            &lt;option key={name} value={name}&gt;
+              {name}
+            &lt;/option&gt;
+          ))}
+        &lt;/select&gt;
+      &lt;/div&gt;
+
+      {/* Sub-type combo */}
+      &lt;div style={rowStyle}&gt;
+        &lt;label style={labelStyle} htmlFor=&quot;subtype-select&quot;&gt;
+          Sub-type
+        &lt;/label&gt;
+        &lt;select
+          id=&quot;subtype-select&quot;
+          style={{
+            ...selectStyle,
+            color: currentSubTypes.length === 0 ? &quot;#9ca3af&quot; : selectStyle.color,
+          }}
+          value={subType}
+          onChange={handleSubTypeChange}
+          disabled={currentSubTypes.length === 0}
+        &gt;
+          &lt;option value=&quot;&quot;&gt;— full task schema —&lt;/option&gt;
+          {currentSubTypes.map((name) =&gt; (
+            &lt;option key={name} value={name}&gt;
+              {name}
+            &lt;/option&gt;
+          ))}
+        &lt;/select&gt;
+      &lt;/div&gt;
+
+      {currentSubTypes.length &gt; 0 &amp;&amp; (
+        &lt;p style={hintStyle}&gt;
+          Select a sub-type to resolve only that definition&#39;s schema, or leave empty to get the full{&quot; &quot;}
+          &lt;strong&gt;{taskDef}&lt;/strong&gt; schema.
+        &lt;/p&gt;
+      )}
+
+      {/* Get Schema button */}
+      &lt;div style={rowStyle}&gt;
+        &lt;button style={buttonStyle} onClick={handleGetSchema}&gt;
+          Get Schema
+        &lt;/button&gt;
+      &lt;/div&gt;
+
+      {/* Error */}
+      {error &amp;&amp; &lt;p style={errorStyle}&gt;Error: {error}&lt;/p&gt;}
+
+      {/* Output textarea */}
+      &lt;textarea
+        readOnly
+        style={textareaStyle}
+        value={schemaJson}
+        placeholder=&quot;Resolved JSON schema will appear here…&quot;
+        aria-label=&quot;Resolved JSON schema output&quot;
+      /&gt;
+
+      {/* Copy button */}
+      &lt;div style={rowStyle}&gt;
+        &lt;button
+          style={schemaJson ? buttonStyle : disabledButtonStyle}
+          onClick={handleCopy}
+          disabled={!schemaJson}
+        &gt;
+          {copied ? &quot;Copied!&quot; : &quot;Copy to Clipboard&quot;}
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Storybook meta
+// ---------------------------------------------------------------------------
+
+const meta = {
+  title: &quot;Features/Schema Filter&quot;,
+  component: SchemaFilterStory,
+  tags: [&quot;autodocs&quot;],
+  parameters: {
+    layout: &quot;padded&quot;,
+    docs: {
+      description: {
+        component: `
+## Schema Filter — \`getSchemaForDefinition\`
+
+\`getSchemaForDefinition\` resolves any named definition from the bundled
+\`workflow.json\` schema into a **fully formed, self-contained JSON Schema
+object**. Every \`allOf\` composition is merged — including the shared
+\`taskBase\` fields inherited by all tasks — and all transitive \`$ref\`
+dependencies are bundled inline, so the result can be handed directly to
+a validator or documentation renderer with no further processing.
+
+---
+
+## Usage
+
+The function is **synchronous**. The full schema merge is computed once on the
+first call and cached at module level; all subsequent calls are O(1) lookups.
+
+\`\`\`ts
+// Resolve the full schema for the &quot;setTask&quot; definition
+const schema = getSchemaForDefinition(&quot;setTask&quot;);
+
+// schema is a plain Record&lt;string, unknown&gt; — no allOf remaining.
+// Every field is inlined, including the inherited taskBase properties:
+// schema.properties =&gt; { if, input, output, export, timeout, then, metadata, set }
+\`\`\`
+
+---
+
+## Resolving a sub-definition
+
+\`getReferencedDefinitions\` returns the names of all \`$defs\` entries that a
+given task directly references (excluding structural scaffolding like
+\`taskBase\` and \`taskList\`). Pass any of those names back to
+\`getSchemaForDefinition\` to get a fully resolved, standalone schema for that
+sub-definition.
+
+\`\`\`ts
+// Which named sub-definitions does tryTask reference?
+const subDefs = getReferencedDefinitions(&quot;tryTask&quot;);
+// =&gt; [&quot;errorFilter&quot;, &quot;retryPolicy&quot;]
+
+// Resolve the retryPolicy schema on its own
+const retryPolicySchema = getSchemaForDefinition(&quot;retryPolicy&quot;);
+\`\`\`
+
+This pattern is also useful for \`callTask\`, which references \`endpoint\`,
+\`externalResource\`, \`asyncApiServer\`, and more:
+
+\`\`\`ts
+const subDefs = getReferencedDefinitions(&quot;callTask&quot;);
+// =&gt; [&quot;asyncApiServer&quot;, &quot;asyncApiSubscription&quot;, &quot;duration&quot;,
+//     &quot;endpoint&quot;, &quot;externalResource&quot;, &quot;referenceableAuthenticationPolicy&quot;,
+//     &quot;runtimeExpression&quot;]
+
+const endpointSchema = getSchemaForDefinition(&quot;endpoint&quot;);
+\`\`\`
+
+---
+
+## How it works
+
+1. **Import** — the workflow schema is imported from the \`@openworkflowspec/sdk\`
+   package as a static ES module at build time — no file I/O at runtime.
+
+2. **Merge** — on the first call, \`allof-merge\` runs a single pass over the
+   full schema. This resolves every \`$ref\` inside \`allOf\` compositions and
+   flattens them into the parent object — including the shared \`taskBase\` fields
+   inherited by all tasks. The result is stored in a module-level cache.
+
+3. **Extract &amp; bundle** — the requested entry is looked up from \`$defs\` of the
+   merged schema. Its transitive \`$ref\` dependencies are collected and
+   deep-cloned into a \`$defs\` block on the result, so the output is fully
+   self-contained without requiring access to the original full schema.
+
+`,
+      },
+    },
+  },
+} satisfies Meta&lt;typeof SchemaFilterStory&gt;;
+
+export default meta;
+type Story = StoryObj&lt;typeof meta&gt;;
+
+export const SchemaFilter: Story = {};
+</code></pre></div>
+    </div>
+        </div>
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { SchemaFilterStory } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Schema Filter</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const SchemaFilter = () =&gt; &lt;SchemaFilterStory /&gt;;</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+    </div>
+    <div class="error-groups" role="region" aria-label="API error groups">
+        <section class="group">
+          <input id="no-component-import-found-toggle" class="group-tg" type="checkbox" hidden />
+          <label for="no-component-import-found-toggle" class="group-header">
+            <span class="caret">▸</span>
+            <span class="group-title">No component import found</span>
+            <span class="group-count">1</span>
+          </label>
+          <div class="group-cards">
+<article
+  
+  class="card 
+  has-error
+  has-info
+  no-story-error
+  no-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="SchemaFilterStory">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-err"></span> SchemaFilterStory</h2>
+      <div class="badges">
+        <label for="c-error-0-features-schema-filter-err" class="badge err as-toggle">API error</label>
+        <label for="c-error-0-features-schema-filter-info" class="badge info as-toggle">1 info</label>
+        <label for="c-error-0-features-schema-filter-stories" class="badge ok as-toggle">1 story</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./stories/features/SchemaFilter.stories.tsx">features-schema-filter · ./stories/features/SchemaFilter.stories.tsx</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  <input id="c-error-0-features-schema-filter-err" class="tg tg-err" type="checkbox" hidden />
+  <input id="c-error-0-features-schema-filter-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-error-0-features-schema-filter-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  
+
+  <div class="panels">
+    
+        <div class="panel panel-err">
+          
+    <div class="note err">
+      <div class="note-title">API error</div>
+      <div class="note-body"><pre><code>No component file found for the &quot;SchemaFilterStory&quot; component.
+stories/features/SchemaFilter.stories.tsx: (261:0)
+&gt; 261 | const meta = {
+      | ^
+
+./stories/features/SchemaFilter.stories.tsx:
+/*
+ * Copyright 2021-Present The Open Workflow Specification Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import React, { useState } from &quot;react&quot;;
+import type { Meta, StoryObj } from &quot;@storybook/react-vite&quot;;
+import { getSchemaForDefinition, getReferencedDefinitions } from &quot;../../src/core/schemaFilter&quot;;
+
+// ---------------------------------------------------------------------------
+// Task definitions available in the schema
+// ---------------------------------------------------------------------------
+
+/** All task definition names exposed in the first combo. */
+const TASK_DEFINITIONS: string[] = [
+  &quot;callTask&quot;,
+  &quot;doTask&quot;,
+  &quot;emitTask&quot;,
+  &quot;forTask&quot;,
+  &quot;forkTask&quot;,
+  &quot;listenTask&quot;,
+  &quot;raiseTask&quot;,
+  &quot;runTask&quot;,
+  &quot;setTask&quot;,
+  &quot;switchTask&quot;,
+  &quot;tryTask&quot;,
+  &quot;waitTask&quot;,
+];
+
+// ---------------------------------------------------------------------------
+// Inline styles
+// ---------------------------------------------------------------------------
+
+const containerStyle: React.CSSProperties = {
+  fontFamily: &quot;inherit&quot;,
+  fontSize: &quot;14px&quot;,
+  padding: &quot;24px&quot;,
+  display: &quot;flex&quot;,
+  flexDirection: &quot;column&quot;,
+  gap: &quot;16px&quot;,
+  maxWidth: &quot;860px&quot;,
+};
+
+const rowStyle: React.CSSProperties = {
+  display: &quot;flex&quot;,
+  alignItems: &quot;center&quot;,
+  gap: &quot;12px&quot;,
+  flexWrap: &quot;wrap&quot;,
+};
+
+const labelStyle: React.CSSProperties = {
+  fontWeight: 600,
+  minWidth: &quot;80px&quot;,
+};
+
+const selectStyle: React.CSSProperties = {
+  padding: &quot;6px 10px&quot;,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  fontSize: &quot;14px&quot;,
+  fontFamily: &quot;inherit&quot;,
+  background: &quot;#fff&quot;,
+  color: &quot;#1f2328&quot;,
+  minWidth: &quot;220px&quot;,
+  cursor: &quot;pointer&quot;,
+};
+
+const buttonStyle: React.CSSProperties = {
+  padding: &quot;6px 16px&quot;,
+  height: &quot;34px&quot;,
+  fontSize: &quot;13px&quot;,
+  fontFamily: &quot;inherit&quot;,
+  fontWeight: 600,
+  cursor: &quot;pointer&quot;,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  background: &quot;linear-gradient(to bottom, #ffffff, #f3f4f6)&quot;,
+  color: &quot;#374151&quot;,
+  transition: &quot;opacity 60ms&quot;,
+};
+
+const disabledButtonStyle: React.CSSProperties = {
+  ...buttonStyle,
+  opacity: 0.4,
+  cursor: &quot;not-allowed&quot;,
+};
+
+const textareaStyle: React.CSSProperties = {
+  width: &quot;100%&quot;,
+  minHeight: &quot;420px&quot;,
+  padding: &quot;12px&quot;,
+  fontSize: &quot;12px&quot;,
+  fontFamily: &quot;ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace&quot;,
+  lineHeight: 1.6,
+  borderRadius: &quot;6px&quot;,
+  border: &quot;1px solid #d1d5db&quot;,
+  background: &quot;#f7f8fa&quot;,
+  color: &quot;#1f2328&quot;,
+  resize: &quot;vertical&quot;,
+  boxSizing: &quot;border-box&quot;,
+};
+
+const errorStyle: React.CSSProperties = {
+  color: &quot;#dc2626&quot;,
+  fontSize: &quot;13px&quot;,
+};
+
+const hintStyle: React.CSSProperties = {
+  fontSize: &quot;12px&quot;,
+  color: &quot;#6b7280&quot;,
+  marginTop: &quot;-8px&quot;,
+};
+
+// ---------------------------------------------------------------------------
+// Story component
+// ---------------------------------------------------------------------------
+
+function SchemaFilterStory() {
+  const [taskDef, setTaskDef] = useState&lt;string&gt;(&quot;callTask&quot;);
+  const [subType, setSubType] = useState&lt;string&gt;(&quot;&quot;);
+  const [schemaJson, setSchemaJson] = useState&lt;string&gt;(&quot;&quot;);
+  const [error, setError] = useState&lt;string&gt;(&quot;&quot;);
+  const [copied, setCopied] = useState(false);
+
+  /* Recalculate sub-types whenever the task changes. */
+  const currentSubTypes = getReferencedDefinitions(taskDef);
+
+  const handleTaskChange = (e: React.ChangeEvent&lt;HTMLSelectElement&gt;) =&gt; {
+    const newTask = e.target.value;
+    setTaskDef(newTask);
+    setSubType(&quot;&quot;);
+    setSchemaJson(&quot;&quot;);
+    setError(&quot;&quot;);
+  };
+
+  const handleSubTypeChange = (e: React.ChangeEvent&lt;HTMLSelectElement&gt;) =&gt; {
+    setSubType(e.target.value);
+    setSchemaJson(&quot;&quot;);
+    setError(&quot;&quot;);
+  };
+
+  const handleGetSchema = () =&gt; {
+    setError(&quot;&quot;);
+    setSchemaJson(&quot;&quot;);
+    try {
+      /* If a sub-type (referenced def name) is selected, resolve that def
+       * directly instead of the parent task. */
+      const target = subType || taskDef;
+      const schema = getSchemaForDefinition(target);
+      setSchemaJson(JSON.stringify(schema, null, 2));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCopy = async () =&gt; {
+    try {
+      await navigator.clipboard.writeText(schemaJson);
+      setCopied(true);
+      setTimeout(() =&gt; setCopied(false), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    &lt;div style={containerStyle}&gt;
+      {/* Task combo */}
+      &lt;div style={rowStyle}&gt;
+        &lt;label style={labelStyle} htmlFor=&quot;task-select&quot;&gt;
+          Task
+        &lt;/label&gt;
+        &lt;select id=&quot;task-select&quot; style={selectStyle} value={taskDef} onChange={handleTaskChange}&gt;
+          {TASK_DEFINITIONS.map((name) =&gt; (
+            &lt;option key={name} value={name}&gt;
+              {name}
+            &lt;/option&gt;
+          ))}
+        &lt;/select&gt;
+      &lt;/div&gt;
+
+      {/* Sub-type combo */}
+      &lt;div style={rowStyle}&gt;
+        &lt;label style={labelStyle} htmlFor=&quot;subtype-select&quot;&gt;
+          Sub-type
+        &lt;/label&gt;
+        &lt;select
+          id=&quot;subtype-select&quot;
+          style={{
+            ...selectStyle,
+            color: currentSubTypes.length === 0 ? &quot;#9ca3af&quot; : selectStyle.color,
+          }}
+          value={subType}
+          onChange={handleSubTypeChange}
+          disabled={currentSubTypes.length === 0}
+        &gt;
+          &lt;option value=&quot;&quot;&gt;— full task schema —&lt;/option&gt;
+          {currentSubTypes.map((name) =&gt; (
+            &lt;option key={name} value={name}&gt;
+              {name}
+            &lt;/option&gt;
+          ))}
+        &lt;/select&gt;
+      &lt;/div&gt;
+
+      {currentSubTypes.length &gt; 0 &amp;&amp; (
+        &lt;p style={hintStyle}&gt;
+          Select a sub-type to resolve only that definition&#39;s schema, or leave empty to get the full{&quot; &quot;}
+          &lt;strong&gt;{taskDef}&lt;/strong&gt; schema.
+        &lt;/p&gt;
+      )}
+
+      {/* Get Schema button */}
+      &lt;div style={rowStyle}&gt;
+        &lt;button style={buttonStyle} onClick={handleGetSchema}&gt;
+          Get Schema
+        &lt;/button&gt;
+      &lt;/div&gt;
+
+      {/* Error */}
+      {error &amp;&amp; &lt;p style={errorStyle}&gt;Error: {error}&lt;/p&gt;}
+
+      {/* Output textarea */}
+      &lt;textarea
+        readOnly
+        style={textareaStyle}
+        value={schemaJson}
+        placeholder=&quot;Resolved JSON schema will appear here…&quot;
+        aria-label=&quot;Resolved JSON schema output&quot;
+      /&gt;
+
+      {/* Copy button */}
+      &lt;div style={rowStyle}&gt;
+        &lt;button
+          style={schemaJson ? buttonStyle : disabledButtonStyle}
+          onClick={handleCopy}
+          disabled={!schemaJson}
+        &gt;
+          {copied ? &quot;Copied!&quot; : &quot;Copy to Clipboard&quot;}
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Storybook meta
+// ---------------------------------------------------------------------------
+
+const meta = {
+  title: &quot;Features/Schema Filter&quot;,
+  component: SchemaFilterStory,
+  tags: [&quot;autodocs&quot;],
+  parameters: {
+    layout: &quot;padded&quot;,
+    docs: {
+      description: {
+        component: `
+## Schema Filter — \`getSchemaForDefinition\`
+
+\`getSchemaForDefinition\` resolves any named definition from the bundled
+\`workflow.json\` schema into a **fully formed, self-contained JSON Schema
+object**. Every \`allOf\` composition is merged — including the shared
+\`taskBase\` fields inherited by all tasks — and all transitive \`$ref\`
+dependencies are bundled inline, so the result can be handed directly to
+a validator or documentation renderer with no further processing.
+
+---
+
+## Usage
+
+The function is **synchronous**. The full schema merge is computed once on the
+first call and cached at module level; all subsequent calls are O(1) lookups.
+
+\`\`\`ts
+// Resolve the full schema for the &quot;setTask&quot; definition
+const schema = getSchemaForDefinition(&quot;setTask&quot;);
+
+// schema is a plain Record&lt;string, unknown&gt; — no allOf remaining.
+// Every field is inlined, including the inherited taskBase properties:
+// schema.properties =&gt; { if, input, output, export, timeout, then, metadata, set }
+\`\`\`
+
+---
+
+## Resolving a sub-definition
+
+\`getReferencedDefinitions\` returns the names of all \`$defs\` entries that a
+given task directly references (excluding structural scaffolding like
+\`taskBase\` and \`taskList\`). Pass any of those names back to
+\`getSchemaForDefinition\` to get a fully resolved, standalone schema for that
+sub-definition.
+
+\`\`\`ts
+// Which named sub-definitions does tryTask reference?
+const subDefs = getReferencedDefinitions(&quot;tryTask&quot;);
+// =&gt; [&quot;errorFilter&quot;, &quot;retryPolicy&quot;]
+
+// Resolve the retryPolicy schema on its own
+const retryPolicySchema = getSchemaForDefinition(&quot;retryPolicy&quot;);
+\`\`\`
+
+This pattern is also useful for \`callTask\`, which references \`endpoint\`,
+\`externalResource\`, \`asyncApiServer\`, and more:
+
+\`\`\`ts
+const subDefs = getReferencedDefinitions(&quot;callTask&quot;);
+// =&gt; [&quot;asyncApiServer&quot;, &quot;asyncApiSubscription&quot;, &quot;duration&quot;,
+//     &quot;endpoint&quot;, &quot;externalResource&quot;, &quot;referenceableAuthenticationPolicy&quot;,
+//     &quot;runtimeExpression&quot;]
+
+const endpointSchema = getSchemaForDefinition(&quot;endpoint&quot;);
+\`\`\`
+
+---
+
+## How it works
+
+1. **Import** — the workflow schema is imported from the \`@openworkflowspec/sdk\`
+   package as a static ES module at build time — no file I/O at runtime.
+
+2. **Merge** — on the first call, \`allof-merge\` runs a single pass over the
+   full schema. This resolves every \`$ref\` inside \`allOf\` compositions and
+   flattens them into the parent object — including the shared \`taskBase\` fields
+   inherited by all tasks. The result is stored in a module-level cache.
+
+3. **Extract &amp; bundle** — the requested entry is looked up from \`$defs\` of the
+   merged schema. Its transitive \`$ref\` dependencies are collected and
+   deep-cloned into a \`$defs\` block on the result, so the output is fully
+   self-contained without requiring access to the original full schema.
+
+`,
+      },
+    },
+  },
+} satisfies Meta&lt;typeof SchemaFilterStory&gt;;
+
+export default meta;
+type Story = StoryObj&lt;typeof meta&gt;;
+
+export const SchemaFilter: Story = {};
+</code></pre></div>
+    </div>
+        </div>
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+        </div>
+    
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          <div class="note ok">
+                <div class="row">
+                  <span class="ex-name">Imports</span>
+                </div>
+                <pre><code>import { SchemaFilterStory } from '@openworkflowspec/diagram-editor';</code></pre>
+              </div>
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Schema Filter</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const SchemaFilter = () =&gt; &lt;SchemaFilterStory /&gt;;</code></pre>
+              
+            </div>
+        </div>
+    
+    
+  </div>
+</article></div>
+        </section>
+      </div>
+    <h2 class="section-title">Unattached Docs</h2>
+    <div class="grid" role="list">
+      
+<article
+  class="card is-doc no-doc-error"
+  role="listitem"
+  aria-label="Docs">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> Introduction/Welcome</h2>
+      <div class="badges">
+        
+        <label for="doc-0-introduction-welcome-docs-content" class="badge ok as-toggle">view content</label>
+      </div>
+    </div>
+    <div class="meta" title="./stories/introduction/Welcome.mdx">introduction-welcome--docs · ./stories/introduction/Welcome.mdx</div>
+    <div># Welcome to the Diagram Editor The **Open Workflow Diagram Editor** is the official visua...</div>
+  </div>
+
+  <!-- Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="doc-0-introduction-welcome-docs-content" class="tg tg-content" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-content">
+          <div class="mdx-content">
+            <pre><code>{/*
+ * Copyright 2021-Present The Open Workflow Specification Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */}
+
+import { Meta } from &quot;@storybook/addon-docs/blocks&quot;;
+
+&lt;Meta title=&quot;Introduction/Welcome&quot; /&gt;
+
+# Welcome to the Diagram Editor
+
+The **Open Workflow Diagram Editor** is the official visual editor for the [CNCF Open Workflow Specification](https://open-workflow-specification.org).
+It provides an intuitive, interactive way to design, visualize, and understand open workflow definitions.
+
+## What is this editor?
+
+This is a vendor-neutral, embeddable React component that allows you to:
+
+- **Visualize** workflow definitions in an interactive diagram format
+- **Navigate** complex workflow structures with ease
+- **Understand** workflow logic through visual representation
+- **Integrate** the editor into your own applications and platforms
+
+The editor is built with flexibility in mind, designed to work seamlessly in different environments including web applications and browser-based tools.
+
+## Getting Started
+
+Explore the **Examples** section in the sidebar to see the editor in action with various workflow patterns. Each example demonstrates different capabilities of the Open Workflow Specification, from simple sequential flows to complex parallel execution and event-driven patterns.
+
+## Key Features
+
+- **React Flow powered**: Built on top of React Flow for smooth, performant diagram interactions
+- **TypeScript SDK integration**: Leverages the official TypeScript SDK for accurate workflow parsing
+- **Internationalization**: Supports multiple languages (English only for now)
+- **Embeddable**: Strict separation between core logic and platform APIs makes it easy to integrate
+- **Accessible**: Built with accessibility standards in mind
+
+## Relevant Resources
+
+- [Cloud Native Computing Foundation (CNCF)](https://www.cncf.io)
+- [CNCF Open Workflow Specification](https://open-workflow-specification.org)
+- [Open Workflow TypeScript SDK](https://github.com/open-workflow-specification/sdk-typescript)
+- [GitHub Repository](https://github.com/open-workflow-specification/editor)
+
+## Contributing
+
+This is an open-source CNCF project. Contributions are welcome! All commits must be signed off with the Developer Certificate of Origin (DCO).
+
+For more information, visit the [GitHub repository](https://github.com/open-workflow-specification/editor).
+</code></pre>
+          </div>
+        </div>
+  </div>
+</article>
+<article
+  class="card is-doc no-doc-error"
+  role="listitem"
+  aria-label="Docs">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> Examples/Overview</h2>
+      <div class="badges">
+        
+        <label for="doc-1-examples-overview-docs-content" class="badge ok as-toggle">view content</label>
+      </div>
+    </div>
+    <div class="meta" title="./stories/examples/Overview.mdx">examples-overview--docs · ./stories/examples/Overview.mdx</div>
+    <div># Examples This section showcases workflow examples, most of them from the [Open Workflow ...</div>
+  </div>
+
+  <!-- Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="doc-1-examples-overview-docs-content" class="tg tg-content" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-content">
+          <div class="mdx-content">
+            <pre><code>{/*
+ * Copyright 2021-Present The Open Workflow Specification Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */}
+
+import { Meta } from &quot;@storybook/addon-docs/blocks&quot;;
+
+&lt;Meta title=&quot;Examples/Overview&quot; /&gt;
+
+# Examples
+
+This section showcases workflow examples, most of them from the [Open Workflow Specification](https://github.com/open-workflow-specification/specification/tree/main/examples).
+A few were written for the editor to cover what the specification&#39;s examples don&#39;t:
+
+- **All Task Types**: all 12 task types in one workflow.
+- **Try Catch Retry Inline**: an inline retry policy with every field set (backoff, delay, limit, jitter, `when`, `exceptWhen`).
+
+Each example demonstrates different workflow patterns and capabilities supported by the diagram editor.
+
+## Available Examples
+
+Browse through the examples in the sidebar to see how different workflow patterns are visualized.
+</code></pre>
+          </div>
+        </div>
+  </div>
+</article>
+<article
+  class="card is-doc no-doc-error"
+  role="listitem"
+  aria-label="Docs">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> Use Cases/Overview</h2>
+      <div class="badges">
+        
+        <label for="doc-2-use-cases-overview-docs-content" class="badge ok as-toggle">view content</label>
+      </div>
+    </div>
+    <div class="meta" title="./stories/use-cases/Overview.mdx">use-cases-overview--docs · ./stories/use-cases/Overview.mdx</div>
+    <div># Use Cases This directory contains a collection of high-level use cases that demonstrate ...</div>
+  </div>
+
+  <!-- Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="doc-2-use-cases-overview-docs-content" class="tg tg-content" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-content">
+          <div class="mdx-content">
+            <pre><code>{/*
+ * Copyright 2021-Present The Open Workflow Specification Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */}
+
+import { Meta } from &quot;@storybook/addon-docs/blocks&quot;;
+
+&lt;Meta title=&quot;Use Cases/Overview&quot; /&gt;
+
+# Use Cases
+
+This directory contains a collection of high-level use cases that demonstrate the capabilities and potential applications of the Open Workflow DSL.
+
+Each use case provides insights into how to effectively implement workflows in various scenarios, helping newcomers understand the framework&#39;s power and flexibility.
+
+## Available Use Cases
+
+Browse through the use cases in the sidebar to explore workflow implementations for different scenarios.</code></pre>
+          </div>
+        </div>
+  </div>
+</article>
+    </div>
+    
+  </div>
+</main>
+</body>
+</html>  

@@ -1,0 +1,309 @@
+{
+  "components": {
+    "examples-workflows": {
+      "id": "examples-workflows",
+      "name": "DiagramEditor",
+      "path": "./stories/examples/Examples.stories.tsx",
+      "import": "import { DiagramEditor } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "examples-workflows--accumulate-room-readings": {
+          "id": "examples-workflows--accumulate-room-readings",
+          "name": "Accumulate Room Readings",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (38:45)\n> 38 | export const AccumulateRoomReadings: Story = createWorkflowStory(workflows.accumulateRoomReadings);\n     |                                              ^"
+          }
+        },
+        "examples-workflows--all-task-types": {
+          "id": "examples-workflows--all-task-types",
+          "name": "All Task Types",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (39:35)\n> 39 | export const AllTaskTypes: Story = createWorkflowStory(workflows.allTaskTypes);\n     |                                    ^"
+          }
+        },
+        "examples-workflows--authentication-o-auth-2": {
+          "id": "examples-workflows--authentication-o-auth-2",
+          "name": "Authentication O Auth 2",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (40:43)\n> 40 | export const AuthenticationOAuth2: Story = createWorkflowStory(workflows.authenticationOAuth2);\n     |                                            ^"
+          }
+        },
+        "examples-workflows--authentication-reusable": {
+          "id": "examples-workflows--authentication-reusable",
+          "name": "Authentication Reusable",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (41:45)\n> 41 | export const AuthenticationReusable: Story = createWorkflowStory(workflows.authenticationReusable);\n     |                                              ^"
+          }
+        },
+        "examples-workflows--call-async-api-publish": {
+          "id": "examples-workflows--call-async-api-publish",
+          "name": "Call Async API Publish",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (42:42)\n> 42 | export const CallAsyncAPIPublish: Story = createWorkflowStory(workflows.callAsyncAPIPublish);\n     |                                           ^"
+          }
+        },
+        "examples-workflows--call-async-api-subscribe": {
+          "id": "examples-workflows--call-async-api-subscribe",
+          "name": "Call Async API Subscribe",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (43:44)\n> 43 | export const CallAsyncAPISubscribe: Story = createWorkflowStory(workflows.callAsyncAPISubscribe);\n     |                                             ^"
+          }
+        },
+        "examples-workflows--call-custom-function-cataloged": {
+          "id": "examples-workflows--call-custom-function-cataloged",
+          "name": "Call Custom Function Cataloged",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (44:50)\n> 44 | export const CallCustomFunctionCataloged: Story = createWorkflowStory(\n     |                                                   ^"
+          }
+        },
+        "examples-workflows--call-custom-function-inline": {
+          "id": "examples-workflows--call-custom-function-inline",
+          "name": "Call Custom Function Inline",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (47:47)\n> 47 | export const CallCustomFunctionInline: Story = createWorkflowStory(\n     |                                                ^"
+          }
+        },
+        "examples-workflows--call-grpc": {
+          "id": "examples-workflows--call-grpc",
+          "name": "Call Grpc",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (50:31)\n> 50 | export const CallGrpc: Story = createWorkflowStory(workflows.callGrpc);\n     |                                ^"
+          }
+        },
+        "examples-workflows--call-http-query-headers-expressions": {
+          "id": "examples-workflows--call-http-query-headers-expressions",
+          "name": "Call Http Query Headers Expressions",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (51:54)\n> 51 | export const CallHttpQueryHeadersExpressions: Story = createWorkflowStory(\n     |                                                       ^"
+          }
+        },
+        "examples-workflows--call-mcp": {
+          "id": "examples-workflows--call-mcp",
+          "name": "Call MCP",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (54:30)\n> 54 | export const CallMCP: Story = createWorkflowStory(workflows.callMCP);\n     |                               ^"
+          }
+        },
+        "examples-workflows--call-open-api": {
+          "id": "examples-workflows--call-open-api",
+          "name": "Call Open API",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (55:34)\n> 55 | export const CallOpenAPI: Story = createWorkflowStory(workflows.callOpenApi);\n     |                                   ^"
+          }
+        },
+        "examples-workflows--conditional-task": {
+          "id": "examples-workflows--conditional-task",
+          "name": "Conditional Task",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (56:38)\n> 56 | export const ConditionalTask: Story = createWorkflowStory(workflows.conditionalTask);\n     |                                       ^"
+          }
+        },
+        "examples-workflows--do-multiple": {
+          "id": "examples-workflows--do-multiple",
+          "name": "Do Multiple",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (57:33)\n> 57 | export const DoMultiple: Story = createWorkflowStory(workflows.doMultiple);\n     |                                  ^"
+          }
+        },
+        "examples-workflows--do-single": {
+          "id": "examples-workflows--do-single",
+          "name": "Do Single",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (58:31)\n> 58 | export const DoSingle: Story = createWorkflowStory(workflows.doSingle);\n     |                                ^"
+          }
+        },
+        "examples-workflows--emit": {
+          "id": "examples-workflows--emit",
+          "name": "Emit",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (59:27)\n> 59 | export const Emit: Story = createWorkflowStory(workflows.emit);\n     |                            ^"
+          }
+        },
+        "examples-workflows--for": {
+          "id": "examples-workflows--for",
+          "name": "For",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (60:26)\n> 60 | export const For: Story = createWorkflowStory(workflows.forExample);\n     |                           ^"
+          }
+        },
+        "examples-workflows--fork": {
+          "id": "examples-workflows--fork",
+          "name": "Fork",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (61:27)\n> 61 | export const Fork: Story = createWorkflowStory(workflows.fork);\n     |                            ^"
+          }
+        },
+        "examples-workflows--listen-to-all": {
+          "id": "examples-workflows--listen-to-all",
+          "name": "Listen To All",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (62:34)\n> 62 | export const ListenToAll: Story = createWorkflowStory(workflows.listenToAll);\n     |                                   ^"
+          }
+        },
+        "examples-workflows--listen-to-one": {
+          "id": "examples-workflows--listen-to-one",
+          "name": "Listen To One",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (63:34)\n> 63 | export const ListenToOne: Story = createWorkflowStory(workflows.listenToOne);\n     |                                   ^"
+          }
+        },
+        "examples-workflows--listen-to-any-forever-foreach": {
+          "id": "examples-workflows--listen-to-any-forever-foreach",
+          "name": "Listen To Any Forever Foreach",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (64:48)\n> 64 | export const ListenToAnyForeverForeach: Story = createWorkflowStory(\n     |                                                 ^"
+          }
+        },
+        "examples-workflows--mock-service-extension": {
+          "id": "examples-workflows--mock-service-extension",
+          "name": "Mock Service Extension",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (67:43)\n> 67 | export const MockServiceExtension: Story = createWorkflowStory(workflows.mockServiceExtension);\n     |                                            ^"
+          }
+        },
+        "examples-workflows--raise-reusable": {
+          "id": "examples-workflows--raise-reusable",
+          "name": "Raise Reusable",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (68:36)\n> 68 | export const RaiseReusable: Story = createWorkflowStory(workflows.raiseReusable);\n     |                                     ^"
+          }
+        },
+        "examples-workflows--run-container-stdin-and-arguments": {
+          "id": "examples-workflows--run-container-stdin-and-arguments",
+          "name": "Run Container Stdin And Arguments",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (69:52)\n> 69 | export const RunContainerStdinAndArguments: Story = createWorkflowStory(\n     |                                                     ^"
+          }
+        },
+        "examples-workflows--run-return-all": {
+          "id": "examples-workflows--run-return-all",
+          "name": "Run Return All",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (72:35)\n> 72 | export const RunReturnAll: Story = createWorkflowStory(workflows.runReturnAll);\n     |                                    ^"
+          }
+        },
+        "examples-workflows--run-script-with-stdin-and-arguments": {
+          "id": "examples-workflows--run-script-with-stdin-and-arguments",
+          "name": "Run Script With Stdin And Arguments",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (73:53)\n> 73 | export const RunScriptWithStdinAndArguments: Story = createWorkflowStory(\n     |                                                      ^"
+          }
+        },
+        "examples-workflows--run-shell-stdin-and-arguments": {
+          "id": "examples-workflows--run-shell-stdin-and-arguments",
+          "name": "Run Shell Stdin And Arguments",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (76:48)\n> 76 | export const RunShellStdinAndArguments: Story = createWorkflowStory(\n     |                                                 ^"
+          }
+        },
+        "examples-workflows--run-subflow": {
+          "id": "examples-workflows--run-subflow",
+          "name": "Run Subflow",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (79:33)\n> 79 | export const RunSubflow: Story = createWorkflowStory(workflows.runSubflow);\n     |                                  ^"
+          }
+        },
+        "examples-workflows--schedule-cron": {
+          "id": "examples-workflows--schedule-cron",
+          "name": "Schedule Cron",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (80:35)\n> 80 | export const ScheduleCron: Story = createWorkflowStory(workflows.scheduleCron);\n     |                                    ^"
+          }
+        },
+        "examples-workflows--schedule-event-driven": {
+          "id": "examples-workflows--schedule-event-driven",
+          "name": "Schedule Event Driven",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (81:42)\n> 81 | export const ScheduleEventDriven: Story = createWorkflowStory(workflows.scheduleEventDriven);\n     |                                           ^"
+          }
+        },
+        "examples-workflows--set-example": {
+          "id": "examples-workflows--set-example",
+          "name": "Set Example",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (82:33)\n> 82 | export const SetExample: Story = createWorkflowStory(workflows.set);\n     |                                  ^"
+          }
+        },
+        "examples-workflows--star-wars-homeworld": {
+          "id": "examples-workflows--star-wars-homeworld",
+          "name": "Star Wars Homeworld",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (83:40)\n> 83 | export const StarWarsHomeworld: Story = createWorkflowStory(workflows.starWarsHomeworld);\n     |                                         ^"
+          }
+        },
+        "examples-workflows--switch-then-string": {
+          "id": "examples-workflows--switch-then-string",
+          "name": "Switch Then String",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (84:39)\n> 84 | export const SwitchThenString: Story = createWorkflowStory(workflows.switchThenString);\n     |                                        ^"
+          }
+        },
+        "examples-workflows--try-catch-retry-inline": {
+          "id": "examples-workflows--try-catch-retry-inline",
+          "name": "Try Catch Retry Inline",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (85:42)\n> 85 | export const TryCatchRetryInline: Story = createWorkflowStory(workflows.tryCatchRetryInline);\n     |                                           ^"
+          }
+        },
+        "examples-workflows--try-catch-retry-reusable": {
+          "id": "examples-workflows--try-catch-retry-reusable",
+          "name": "Try Catch Retry Reusable",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (86:44)\n> 86 | export const TryCatchRetryReusable: Story = createWorkflowStory(workflows.tryCatchRetryReusable);\n     |                                             ^"
+          }
+        },
+        "examples-workflows--try-catch-then": {
+          "id": "examples-workflows--try-catch-then",
+          "name": "Try Catch Then",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (87:35)\n> 87 | export const TryCatchThen: Story = createWorkflowStory(workflows.tryCatchThen);\n     |                                    ^"
+          }
+        },
+        "examples-workflows--wait-duration-inline": {
+          "id": "examples-workflows--wait-duration-inline",
+          "name": "Wait Duration Inline",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/examples/Examples.stories.tsx: (88:41)\n> 88 | export const WaitDurationInline: Story = createWorkflowStory(workflows.waitDurationInline);\n     |                                          ^"
+          }
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

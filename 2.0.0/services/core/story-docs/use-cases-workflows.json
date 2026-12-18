@@ -1,0 +1,45 @@
+{
+  "components": {
+    "use-cases-workflows": {
+      "id": "use-cases-workflows",
+      "name": "DiagramEditor",
+      "path": "./stories/use-cases/UseCases.stories.tsx",
+      "import": "import { DiagramEditor } from '@openworkflowspec/diagram-editor';",
+      "stories": {
+        "use-cases-workflows--automated-data-backup": {
+          "id": "use-cases-workflows--automated-data-backup",
+          "name": "Automated Data Backup",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/use-cases/UseCases.stories.tsx: (36:42)\n> 36 | export const AutomatedDataBackup: Story = createWorkflowStory(workflows.automatedDataBackup);\n     |                                           ^"
+          }
+        },
+        "use-cases-workflows--managing-ev-charging-stations": {
+          "id": "use-cases-workflows--managing-ev-charging-stations",
+          "name": "Managing EV Charging Stations",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/use-cases/UseCases.stories.tsx: (37:49)\n> 37 | export const ManagingEVChargingStations: Story = createWorkflowStory(\n     |                                                  ^"
+          }
+        },
+        "use-cases-workflows--managing-github-issues": {
+          "id": "use-cases-workflows--managing-github-issues",
+          "name": "Managing Github Issues",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/use-cases/UseCases.stories.tsx: (40:43)\n> 40 | export const ManagingGithubIssues: Story = createWorkflowStory(workflows.managingGithubIssues);\n     |                                            ^"
+          }
+        },
+        "use-cases-workflows--multi-agent-ai-content-generation": {
+          "id": "use-cases-workflows--multi-agent-ai-content-generation",
+          "name": "Multi Agent AI Content Generation",
+          "error": {
+            "name": "SyntaxError",
+            "message": "Expected story to be csf factory, function or an object expression\nstories/use-cases/UseCases.stories.tsx: (41:52)\n> 41 | export const MultiAgentAIContentGeneration: Story = createWorkflowStory(\n     |                                                     ^"
+          }
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
