@@ -1,5 +1,14 @@
 # @openworkflowspec/vanilla-web-component-example
 
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies [[`25683d4`](https://github.com/open-workflow-specification/editor/commit/25683d4227a56f5432e35ac2c400e579a7fd2038)]:
+  - @openworkflowspec/dual-editor@2.0.0
+  - @openworkflowspec/core@2.0.0
+  - @openworkflowspec/text-editor@2.0.0
+
 ## 1.2.0
 
 ### Minor Changes

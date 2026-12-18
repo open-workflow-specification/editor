@@ -1,5 +1,9 @@
 # @openworkflowspec/language-service
 
+## 2.0.0
+
+No changes in this release.
+
 ## 1.2.0
 
 ### Minor Changes
