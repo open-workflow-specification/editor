@@ -18,6 +18,8 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests-e2e",
+  // Prevents a committed `test.only` from skipping the rest of the suite in CI.
+  forbidOnly: !!process.env.CI,
   timeout: 60000,
 
   expect: {

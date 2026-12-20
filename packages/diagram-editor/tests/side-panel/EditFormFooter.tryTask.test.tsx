@@ -63,8 +63,8 @@ async function openRetry(user: ReturnType<typeof userEvent.setup>) {
   await openLevel(user, "retry");
 }
 
-function renderTryFooter() {
-  const model = parseFixture(TRY_CATCH_BACKOFF_WORKFLOW);
+function renderTryFooter(fixture: object = TRY_CATCH_BACKOFF_WORKFLOW) {
+  const model = parseFixture(fixture);
   const node = nodeAt(model, TRY_NODE_ID);
   const commitWorkflow = vi.fn();
 
@@ -188,6 +188,26 @@ describe("try task — backoff enum field", () => {
     >;
     const retry = (task["catch"] as Record<string, unknown>)["retry"] as Record<string, unknown>;
     // The backoff should contain the exponential key with the user-typed content
+    expect(retry["backoff"]).toEqual({ exponential: { multiplier: 2 } });
+  });
+
+  it("typing over a rich inner backoff object and applying replaces it instead of merging", async () => {
+    const { commitWorkflow, user } = renderTryFooter(TRY_CATCH_BACKOFF_RICH_WORKFLOW);
+    await act(async () => {});
+    await openRetry(user);
+
+    const textarea = getBackoffTextarea();
+    await user.clear(textarea);
+    await user.type(textarea, "multiplier: 2");
+    await user.click(applyButton());
+
+    expect(commitWorkflow).toHaveBeenCalledTimes(1);
+    const committed = commitWorkflow.mock.calls[0]![0] as Specification.Workflow;
+    const task = (committed.do[0] as Record<string, unknown>)["tryGetPet"] as Record<
+      string,
+      unknown
+    >;
+    const retry = (task["catch"] as Record<string, unknown>)["retry"] as Record<string, unknown>;
     expect(retry["backoff"]).toEqual({ exponential: { multiplier: 2 } });
   });
 

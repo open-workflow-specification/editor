@@ -74,4 +74,14 @@ describe("EditFormFooter — dirty counter after a variant switch", () => {
 
     expect(committedTask()).toMatchObject({ call: "mcp" });
   });
+
+  it("drops the previous call kind's method when the switch is applied without choosing one", async () => {
+    const { user, committedTask } = await switchToMcp();
+
+    await clickApply(user);
+
+    const task = committedTask() as { call: string; with?: Record<string, unknown> };
+    expect(task.call).toBe("mcp");
+    expect(task.with?.["method"]).toBeUndefined();
+  });
 });
