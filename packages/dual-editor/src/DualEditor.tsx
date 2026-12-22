@@ -221,6 +221,8 @@ export const DualEditor = ({
       <button
         type="button"
         className="ows-dual-editor__divider"
+        // A focusable separator with a value is an interactive widget (a window splitter); the rule treats every separator as static.
+        // oxlint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role
         role="separator"
         aria-label="Resize editor panes"
         aria-orientation={isStacked ? "horizontal" : "vertical"}

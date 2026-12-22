@@ -635,18 +635,16 @@ function setNestedSentinel(
   label: string,
   overwrite: boolean,
 ): void {
-  const parts = [...path.split("."), SENTINEL_SELF_KEY];
+  const parts = path.split(".");
   if (parts.some((part) => !isSafeKey(part))) return;
+  // Written in place: `setNestedPath` copies every ancestor, which is quadratic over a long filter list
   let obj = result;
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i]!;
-    if (typeof obj[part] !== "object" || obj[part] === null) {
-      obj[part] = {};
-    }
-    obj = obj[part] as Record<string, unknown>;
+  for (const part of parts) {
+    // Own keys only, so an inherited object is never written to
+    const next = Object.prototype.hasOwnProperty.call(obj, part) ? obj[part] : undefined;
+    obj = isObjectNotArray(next) ? next : (obj[part] = {});
   }
-  const key = parts[parts.length - 1]!;
-  if (overwrite || obj[key] === undefined) obj[key] = label;
+  if (overwrite || obj[SENTINEL_SELF_KEY] === undefined) obj[SENTINEL_SELF_KEY] = label;
 }
 
 /**

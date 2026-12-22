@@ -740,24 +740,43 @@ describe("computeSentinelDefaults", () => {
     });
   });
 
+  const oneOfAt = (path: string): OneOfField => ({
+    kind: "one-of",
+    path,
+    label: "x",
+    required: false,
+    variants: [{ label: "A", fields: [], matchesData: () => true, constWrites: {} }],
+  });
+
   it.each(["__proto__.polluted", "constructor.prototype.polluted", "a.prototype.polluted"])(
     "writes nothing for the unsafe path %s",
     (path) => {
-      const field: OneOfField = {
-        kind: "one-of",
-        path,
-        label: "x",
-        required: false,
-        variants: [{ label: "A", fields: [], matchesData: () => true, constWrites: {} }],
-      };
-
-      const sentinels = computeSentinelDefaults([field], {});
+      const sentinels = computeSentinelDefaults([oneOfAt(path)], {});
 
       expect(sentinels).toEqual({});
       expect(({} as Record<string, unknown>).polluted).toBeUndefined();
       expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
     },
   );
+
+  // An inherited object, not a built-in like `toString`: a function is replaced with or without the own-key check.
+  it("writes to an own branch when a safe path names an inherited object", () => {
+    const inherited = {};
+    Object.defineProperty(Object.prototype, "inheritedGroup", {
+      value: inherited,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      const sentinels = computeSentinelDefaults([oneOfAt("inheritedGroup.child")], {});
+
+      expect(Object.hasOwn(sentinels, "inheritedGroup")).toBe(true);
+      expect(sentinels.inheritedGroup).toEqual({ child: { [SENTINEL_SELF_KEY]: "A" } });
+      expect(inherited).toEqual({});
+    } finally {
+      delete (Object.prototype as Record<string, unknown>).inheritedGroup;
+    }
+  });
 });
 
 describe("computeSentinelDefaults with a live selection made against older data", () => {
