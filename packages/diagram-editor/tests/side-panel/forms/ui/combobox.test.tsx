@@ -119,6 +119,18 @@ describe("combobox: opening and closing", () => {
     ).toEqual(FRUITS);
   });
 
+  it("closes when the input is clicked again", async () => {
+    const user = userEvent.setup();
+    renderInRoot(<Single />);
+    const input = screen.getByRole("combobox");
+
+    await user.click(input);
+    await screen.findByRole("listbox");
+    await user.click(input);
+
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+  });
+
   it("closes on Escape without changing the value", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
