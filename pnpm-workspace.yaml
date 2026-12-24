@@ -2,18 +2,18 @@ packages:
   - packages/*
   - examples/*
 catalog:
-  "@base-ui/react": ^1.9.0
+  "@base-ui/react": ^1.10.0
   "@changesets/changelog-github": ^2.0.1
   ajv: ^8.20.0
   ajv-formats: ^3.0.1
   "@changesets/cli": ^3.2.0
   "@chromatic-com/storybook": ^5.6.1
   "@openworkflowspec/sdk": "^1.1.0-alpha2"
-  "@playwright/test": ^1.66.0
-  "@storybook/addon-a11y": ^11.0.5
-  "@storybook/addon-docs": ^11.0.5
-  "@storybook/addon-vitest": ^11.0.5
-  "@storybook/react-vite": ^11.0.5
+  "@playwright/test": ^1.66.1
+  "@storybook/addon-a11y": ^11.0.7
+  "@storybook/addon-docs": ^11.0.7
+  "@storybook/addon-vitest": ^11.0.7
+  "@storybook/react-vite": ^11.0.7
   "@tailwindcss/vite": ^4.3.5
   "@testing-library/dom": ^10.4.2
   "@testing-library/jest-dom": ^8.0.0
@@ -21,41 +21,41 @@ catalog:
   "@testing-library/user-event": ^14.6.15
   "@types/js-yaml": ^4.0.9
   "@types/node": ^26.6.12
-  "@types/react": ^19.3.3
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
   "@vitest/browser": ^5.1.2
   "@vitest/browser-playwright": ^5.1.2
   "@vitest/coverage-v8": ^5.1.2
   "@vitest/ui": ^5.1.2
-  "@volar/language-service": ^2.4.33
-  "@volar/monaco": ^2.4.33
+  "@volar/language-service": ^2.4.36
+  "@volar/monaco": ^2.4.36
   "@xyflow/react": ^12.12.1
   allof-merge: ^0.6.8
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   elkjs: ^0.12.2
   fast-equals: ^6.4.4
-  html-to-image: ^1.11.13
+  html-to-image: ^2.0.1
   husky: ^9.1.7
-  "js-yaml": ^5.6.0
+  "js-yaml": ^5.6.1
   jsdom: ^31.3.0
-  lint-staged: ^17.7.0
-  lucide-react: ^1.91.0
+  lint-staged: ^17.7.1
+  lucide-react: ^1.94.0
   monaco-editor: ^0.58.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
   path-browserify: ^1.0.1
-  radix-ui: ^1.8.4
+  radix-ui: ^1.9.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  react-hook-form: ^7.86.0
-  rimraf: ^6.1.5
-  storybook: ^11.0.5
-  syncpack: ^15.5.0
+  react-hook-form: ^7.94.0
+  rimraf: ^6.1.6
+  storybook: ^11.0.7
+  syncpack: ^15.6.0
   tailwindcss: ^4.3.5
   typescript: ^6.0.0
   use-sync-external-store: ^1.7.0
-  vite: ^8.4.3
+  vite: ^8.4.4
   vitest: ^5.1.2
   volar-service-json: 0.0.72
   volar-service-yaml: 0.0.72
