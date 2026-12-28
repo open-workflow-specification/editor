@@ -18,6 +18,22 @@
 
 React component that displays the Open Workflow text and diagram editors in a resizable split view.
 
+## Installation
+
+Install both packages when using pnpm. The application imports the Text Editor
+workers directly, so pnpm requires Text Editor to be a direct dependency of the
+host application:
+
+```sh
+pnpm add @openworkflowspec/dual-editor @openworkflowspec/text-editor
+```
+
+For npm, install both packages as well:
+
+```sh
+npm install @openworkflowspec/dual-editor @openworkflowspec/text-editor
+```
+
 ## Usage
 
 ```tsx
@@ -50,14 +66,14 @@ No additional Dual Editor props are required.
 
 ## Props
 
-| Prop                          | Type                        | Required | Default    | Description                                                               |
-| ----------------------------- | --------------------------- | -------- | ---------- | ------------------------------------------------------------------------- |
-| `content`                     | `string`                    | Yes      | —          | Workflow definition as JSON or YAML.                                      |
-| `contentResetKey`             | `number`                    | No       | —          | Reapplies host content and cancels pending text edits.                    |
-| `onContentChange`             | `(content: string) => void` | No       | —          | Called when the text editor changes the workflow content.                 |
-| `createLanguageServiceWorker` | `() => Worker`              | Yes      | —          | Creates the language service worker for the text editor.                  |
-| `language`                    | `TextEditorLanguage`        | No       | `"json"`   | Sets text syntax and diagram output format; defaults to JSON.             |
-| `isReadOnly`                  | `boolean`                   | No       | `false`    | Makes the text editor read only. The diagram is always read only for now. |
-| `locale`                      | `string`                    | No       | `"en"`     | Diagram Editor requires this; DualEditor defaults to `"en"`.              |
-| `colorMode`                   | `ColorMode`                 | No       | `"system"` | Color mode passed to both editors.                                        |
-| `onSplitChange`               | `(split: number) => void`   | No       | —          | Called with the text pane size percentage after changes.                  |
+| Prop                          | Type                        | Required | Default    | Description                                                       |
+| ----------------------------- | --------------------------- | -------- | ---------- | ----------------------------------------------------------------- |
+| `content`                     | `string`                    | Yes      | —          | Workflow definition as JSON or YAML.                              |
+| `contentResetKey`             | `number`                    | No       | —          | Reapplies host content and cancels pending text edits.            |
+| `onContentChange`             | `(content: string) => void` | No       | —          | Called when the text editor changes the workflow content.         |
+| `createLanguageServiceWorker` | `() => Worker`              | Yes      | —          | Creates the language service worker for the text editor.          |
+| `language`                    | `TextEditorLanguage`        | No       | `"json"`   | Sets text syntax and diagram output format; defaults to JSON.     |
+| `isReadOnly`                  | `boolean`                   | No       | `false`    | Makes the text editor read only. The diagram is always read only. |
+| `locale`                      | `string`                    | No       | `"en"`     | Diagram Editor requires this; DualEditor defaults to `"en"`.      |
+| `colorMode`                   | `ColorMode`                 | No       | `"system"` | Color mode passed to both editors.                                |
+| `onSplitChange`               | `(split: number) => void`   | No       | —          | Called with the text pane size percentage after changes.          |

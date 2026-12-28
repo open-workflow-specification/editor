@@ -26,9 +26,11 @@ The **Open Workflow Specification Editor** brings text and diagram views togethe
 
 ## Get started
 
-Install `@openworkflowspec/dual-editor` in a React 19 application, then provide
-workflow content and a language-service worker. Import the package stylesheet
-and configure Monaco's built-in editor worker in the host application. The
+Install both `@openworkflowspec/dual-editor` and
+`@openworkflowspec/text-editor` in a React 19 application. The app imports the
+Text Editor workers directly, so both packages must be direct dependencies when
+using pnpm. Then provide workflow content and a language-service worker. Import
+the Dual Editor stylesheet and configure Monaco's built-in editor worker in the host application. The
 component fills its parent, so give the parent a definite height. The
 Text Editor's [Monaco worker setup](https://github.com/open-workflow-specification/editor/blob/main/packages/text-editor/README.md#monaco-editor-worker)
 documents the Vite configuration.
@@ -101,7 +103,7 @@ function WorkflowEditor() {
     name="isReadOnly"
     type="boolean"
     defaultValue="false"
-    description="Makes both editors read only."
+    description="Makes the text editor read only. The diagram is always read only."
   />
   <PropCard
     name="locale"
