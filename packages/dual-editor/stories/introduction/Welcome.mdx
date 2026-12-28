@@ -43,12 +43,12 @@ import "@openworkflowspec/dual-editor/styles.css";
 
 const initialWorkflow = `{
   "document": {
-    "dsl": "1.0.0",
+    "dsl": "1.0.3",
     "namespace": "examples",
     "name": "hello-world",
-    "version": "1.0.0"
+    "version": "0.1.0"
   },
-  "do": [{ "log": { "message": "Hello, World!" } }]
+  "do": [{ "greet": { "set": { "message": "Hello, world!" } } }]
 }`;
 
 function WorkflowEditor() {
