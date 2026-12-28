@@ -91,8 +91,9 @@ function App() {
 `DiagramEditor` also accepts a `ref` typed as `DiagramEditorRef`. It exposes
 `undo()`, `redo()`, `canUndo`, `canRedo`, `getContent()`, and `setContent()` for
 hosts that provide their own editing controls. The `canUndo` and `canRedo`
-values are plain values; read them again after an operation or content change
-to refresh host controls. `getContent()` serializes the current workflow using
+values are plain values, not reactive state. To refresh host controls, store
+updates from the `onHistoryChange` prop in host state.
+`getContent()` serializes the current workflow using
 `language` when supplied; otherwise it uses the initial `content` format,
 updated by successful `setContent()` calls but not by `content` prop changes.
 
