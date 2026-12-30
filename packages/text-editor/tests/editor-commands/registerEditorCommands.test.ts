@@ -15,7 +15,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mockModel, mockRegisterCommand, mockCommandDispose } from "../__mocks__/monaco-editor";
+import { mockRegisterCommand, mockCommandDispose } from "../__mocks__/monaco-editor";
 import { registerEditorCommands } from "../../src/editor-commands";
 
 describe("registerEditorCommands", () => {
@@ -24,20 +24,30 @@ describe("registerEditorCommands", () => {
   });
 
   describe("registration", () => {
-    it("registers the openworkflow.insertHelloWorld command", () => {
-      registerEditorCommands(mockModel as never);
+    it("registers the openworkflow.showWorkflowTemplates command", () => {
+      registerEditorCommands(vi.fn());
 
       expect(mockRegisterCommand).toHaveBeenCalledOnce();
       expect(mockRegisterCommand).toHaveBeenCalledWith(
-        "openworkflow.insertHelloWorld",
+        "openworkflow.showWorkflowTemplates",
         expect.any(Function),
       );
+    });
+
+    it("calls the template picker handler when the command runs", () => {
+      const onShowWorkflowTemplates = vi.fn();
+      registerEditorCommands(onShowWorkflowTemplates);
+
+      const commandHandler = mockRegisterCommand.mock.calls[0]?.[1];
+      commandHandler?.();
+
+      expect(onShowWorkflowTemplates).toHaveBeenCalledOnce();
     });
   });
 
   describe("dispose", () => {
     it("disposes all registered commands on dispose", () => {
-      const commands = registerEditorCommands(mockModel as never);
+      const commands = registerEditorCommands(vi.fn());
 
       commands.dispose();
 

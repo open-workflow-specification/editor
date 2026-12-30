@@ -15,9 +15,8 @@
  */
 
 import type { LanguageServicePlugin } from "@volar/language-service";
-import { HELLO_WORLD_SAMPLE } from "../../samples/hello-world";
-import { createHelloWorldCodeLensesPlugin } from "../hello-world";
+import { createWorkflowTemplateCodeLensPlugin } from "../hello-world";
 
 export function createJsonCodeLensesPlugin(): LanguageServicePlugin {
-  return createHelloWorldCodeLensesPlugin("json", HELLO_WORLD_SAMPLE);
+  return createWorkflowTemplateCodeLensPlugin("json");
 }

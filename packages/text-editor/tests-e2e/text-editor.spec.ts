@@ -65,6 +65,14 @@ async function openTextEditor(page: Page, url = EMPTY_JSON_URL) {
   return monacoContainer;
 }
 
+async function openWorkflowTemplatePicker(page: Page, url = EMPTY_JSON_URL) {
+  await openTextEditor(page, url);
+  await getCodeLens(page, HELLO_WORLD_CODE_LENS).click();
+  const picker = page.getByRole("dialog", { name: "Choose a workflow template" });
+  await expect(picker).toBeVisible();
+  return picker;
+}
+
 /**
  * Monaco writes the model URI on the `.monaco-editor` element itself.
  * Its extension tells which language the editor and the language service are using.
@@ -212,7 +220,9 @@ test.describe("TextEditor", () => {
     });
 
     test.describe("CodeLenses", () => {
-      test("Hello World CodeLens activates and inserts the sample workflow", async ({ page }) => {
+      test("CodeLens opens the template picker and inserts the selected workflow", async ({
+        page,
+      }) => {
         const monacoContainer = await openTextEditor(page, EMPTY_JSON_URL);
 
         const codeLens = getCodeLens(page, HELLO_WORLD_CODE_LENS);
@@ -220,7 +230,34 @@ test.describe("TextEditor", () => {
         await expect(codeLens).toBeVisible();
         await codeLens.click();
 
+        const templatePicker = page.getByRole("dialog", { name: "Choose a workflow template" });
+        await expect(templatePicker).toBeVisible();
+        await templatePicker.getByRole("button", { name: "Hello World", exact: true }).click();
+
         await expect(monacoContainer).toContainText(JSON_HELLO_WORLD_TEXT);
+      });
+
+      test("template search trims whitespace and matches without case sensitivity", async ({
+        page,
+      }) => {
+        const picker = await openWorkflowTemplatePicker(page);
+        const search = picker.getByPlaceholder("Search templates");
+        const templateOptions = picker.locator(".ows-text-editor__template-option");
+
+        await search.fill("   ");
+        await expect(templateOptions).toHaveCount(10);
+
+        await search.fill("  hTtP  ");
+        await expect(templateOptions).toHaveCount(1);
+        await expect(templateOptions).toHaveText("HTTP Query, Headers, and Expressions");
+      });
+
+      test("template search shows an empty state when there are no matches", async ({ page }) => {
+        const picker = await openWorkflowTemplatePicker(page);
+        await picker.getByPlaceholder("Search templates").fill("no-such-workflow-template");
+
+        await expect(picker.getByText("No matching templates")).toBeVisible();
+        await expect(picker.locator(".ows-text-editor__template-option")).toHaveCount(0);
       });
 
       test("CodeLens is hidden in read-only mode", async ({ page }) => {
@@ -317,13 +354,19 @@ test.describe("TextEditor", () => {
     });
 
     test.describe("CodeLenses", () => {
-      test("Hello World CodeLens activates and inserts the sample workflow", async ({ page }) => {
+      test("CodeLens opens the template picker and inserts the selected workflow", async ({
+        page,
+      }) => {
         const monacoContainer = await openTextEditor(page, EMPTY_YAML_URL);
 
         const codeLens = getCodeLens(page, HELLO_WORLD_CODE_LENS);
         await expect(codeLens).toHaveRole("button");
         await expect(codeLens).toBeVisible();
         await codeLens.click();
+
+        const templatePicker = page.getByRole("dialog", { name: "Choose a workflow template" });
+        await expect(templatePicker).toBeVisible();
+        await templatePicker.getByRole("button", { name: "Hello World", exact: true }).click();
 
         await expect(monacoContainer).toContainText(YAML_HELLO_WORLD_TEXT);
       });

@@ -16,21 +16,15 @@
 
 import * as monaco from "monaco-editor/editor";
 
-export function registerEditorCommands(model: monaco.editor.ITextModel): monaco.IDisposable {
-  const insertHelloWorld = monaco.editor.registerCommand(
-    "openworkflow.insertHelloWorld",
-    (_accessor: unknown, content: string) => {
-      model.pushEditOperations(
-        null,
-        [{ range: model.getFullModelRange(), text: content }],
-        () => null,
-      );
-    },
+export function registerEditorCommands(onShowWorkflowTemplates: () => void): monaco.IDisposable {
+  const showWorkflowTemplates = monaco.editor.registerCommand(
+    "openworkflow.showWorkflowTemplates",
+    () => onShowWorkflowTemplates(),
   );
 
   return {
     dispose() {
-      insertHelloWorld.dispose();
+      showWorkflowTemplates.dispose();
     },
   };
 }

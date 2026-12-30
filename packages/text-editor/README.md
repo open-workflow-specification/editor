@@ -27,6 +27,8 @@ React text editor component for Open Workflow documents, based on [Monaco Editor
 - controlled content updates;
 - Open Workflow language features (completions, diagnostics, code lenses) via `@openworkflowspec/language-service`.
 
+When `content` is empty, the language service shows a **Create an Open Workflow** CodeLens. Selecting it opens a searchable, categorized template picker with 10 curated options covering a basic workflow, HTTP and OpenAPI calls, events, control flow, retries, and shell commands. Templates are inserted in the editor's current JSON or YAML language, and the resulting content is reported through `onContentChange`.
+
 ## Props
 
 | Prop                          | Type                        | Required | Default     | Description                                      |

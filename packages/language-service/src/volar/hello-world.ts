@@ -74,13 +74,10 @@ export function createHelloWorldCompletionsPlugin(
 }
 
 /**
- * Creates a plugin providing the "Create an Open Workflow" CodeLens
+ * Creates a plugin providing the "Create an Open Workflow" template picker CodeLens
  * on empty documents of the given language.
  */
-export function createHelloWorldCodeLensesPlugin(
-  languageId: string,
-  sample: string,
-): LanguageServicePlugin {
+export function createWorkflowTemplateCodeLensPlugin(languageId: string): LanguageServicePlugin {
   return {
     capabilities: {
       codeLensProvider: {},
@@ -97,8 +94,7 @@ export function createHelloWorldCodeLensesPlugin(
               range: EMPTY_RANGE,
               command: {
                 title: "Create an Open Workflow",
-                command: "openworkflow.insertHelloWorld",
-                arguments: [sample],
+                command: "openworkflow.showWorkflowTemplates",
               },
             },
           ];
