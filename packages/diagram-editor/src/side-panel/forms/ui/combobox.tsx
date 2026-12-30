@@ -23,7 +23,16 @@ import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-const Combobox = ComboboxPrimitive.Root;
+/**
+ * `ComboboxInput` sits inside a `Trigger`, so a press on the input reaches both. Only the trigger
+ * may act on it: if the input opened the popup too, the trigger would toggle it closed again.
+ * `ComboboxChipsInput` (`multiple`) has no trigger around it, so there the input opens the popup.
+ */
+function Combobox<Value, Multiple extends boolean | undefined = false>(
+  props: ComboboxPrimitive.Root.Props<Value, Multiple>,
+) {
+  return <ComboboxPrimitive.Root openOnInputClick={props.multiple === true} {...props} />;
+}
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
