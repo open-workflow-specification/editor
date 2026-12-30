@@ -25,12 +25,13 @@ export function createTextEditorLanguageService(
   model: monaco.editor.ITextModel,
   createWorker: () => Worker,
   onReady?: () => void,
+  onShowWorkflowTemplates?: () => void,
 ): monaco.IDisposable {
   const worker = monaco.editor.createWebWorker<WorkerLanguageService>({
     worker: Promise.resolve(createWorker()),
   });
 
-  const commands = registerEditorCommands(model);
+  const commands = registerEditorCommands(() => onShowWorkflowTemplates?.());
 
   const getSyncUris = () =>
     (LANGUAGES as readonly string[]).includes(model.getLanguageId()) ? [model.uri] : [];

@@ -14,6 +14,125 @@
  * limitations under the License.
  */
 
+.ows-text-editor {
+  position: relative;
+}
+
+.ows-text-editor__template-picker {
+  position: absolute;
+  z-index: 20;
+  top: 28px;
+  left: clamp(12px, 6%, 58px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(330px, calc(100% - 24px));
+  max-height: min(420px, calc(100% - 44px));
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 5px;
+  background: #fff;
+  color: #1f1f1f;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 0.2);
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.ows-text-editor__template-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 8px;
+  font-weight: 600;
+}
+
+.ows-text-editor__template-close {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ows-text-editor__template-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.ows-text-editor__template-results {
+  min-height: 0;
+  overflow: auto;
+}
+
+.ows-text-editor__template-group h3 {
+  margin: 8px 2px 3px;
+  color: #5b5b5b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ows-text-editor__template-option {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ows-text-editor__template-option:hover,
+.ows-text-editor__template-option:focus-visible,
+.ows-text-editor__template-close:hover,
+.ows-text-editor__template-close:focus-visible {
+  outline: none;
+  background: #e7f0fc;
+}
+
+.ows-text-editor__template-empty {
+  padding: 12px 8px;
+  color: #5b5b5b;
+}
+
+.ows-text-editor--dark .ows-text-editor__template-picker {
+  border-color: #454545;
+  background: #252526;
+  color: #f0f0f0;
+}
+
+.ows-text-editor--dark .ows-text-editor__template-search {
+  border-color: #5a5a5a;
+}
+
+.ows-text-editor--dark .ows-text-editor__template-group h3,
+.ows-text-editor--dark .ows-text-editor__template-empty {
+  color: #b8b8b8;
+}
+
+.ows-text-editor--dark .ows-text-editor__template-option:hover,
+.ows-text-editor--dark .ows-text-editor__template-option:focus-visible,
+.ows-text-editor--dark .ows-text-editor__template-close:hover,
+.ows-text-editor--dark .ows-text-editor__template-close:focus-visible {
+  background: #17355a;
+}
+
 .ows-text-editor .monaco-editor .monaco-editor-overlaymessage .message {
   padding: 4px 8px;
   border-radius: 4px;

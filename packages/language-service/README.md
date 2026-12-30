@@ -81,6 +81,8 @@ Creates the Open Workflow-specific YAML completion plugin.
 
 Creates the Open Workflow YAML CodeLens plugin.
 
+When the document is empty, the CodeLens opens the text editor's searchable workflow template picker. The package exports `WORKFLOW_TEMPLATES`, containing Hello World and nine curated examples for common workflow patterns.
+
 ## Development
 
 ```bash

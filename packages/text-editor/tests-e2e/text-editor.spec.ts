@@ -212,13 +212,19 @@ test.describe("TextEditor", () => {
     });
 
     test.describe("CodeLenses", () => {
-      test("Hello World CodeLens activates and inserts the sample workflow", async ({ page }) => {
+      test("CodeLens opens the template picker and inserts the selected workflow", async ({
+        page,
+      }) => {
         const monacoContainer = await openTextEditor(page, EMPTY_JSON_URL);
 
         const codeLens = getCodeLens(page, HELLO_WORLD_CODE_LENS);
         await expect(codeLens).toHaveRole("button");
         await expect(codeLens).toBeVisible();
         await codeLens.click();
+
+        const templatePicker = page.getByRole("dialog", { name: "Choose a workflow template" });
+        await expect(templatePicker).toBeVisible();
+        await templatePicker.getByRole("button", { name: "Hello World", exact: true }).click();
 
         await expect(monacoContainer).toContainText(JSON_HELLO_WORLD_TEXT);
       });
@@ -317,13 +323,19 @@ test.describe("TextEditor", () => {
     });
 
     test.describe("CodeLenses", () => {
-      test("Hello World CodeLens activates and inserts the sample workflow", async ({ page }) => {
+      test("CodeLens opens the template picker and inserts the selected workflow", async ({
+        page,
+      }) => {
         const monacoContainer = await openTextEditor(page, EMPTY_YAML_URL);
 
         const codeLens = getCodeLens(page, HELLO_WORLD_CODE_LENS);
         await expect(codeLens).toHaveRole("button");
         await expect(codeLens).toBeVisible();
         await codeLens.click();
+
+        const templatePicker = page.getByRole("dialog", { name: "Choose a workflow template" });
+        await expect(templatePicker).toBeVisible();
+        await templatePicker.getByRole("button", { name: "Hello World", exact: true }).click();
 
         await expect(monacoContainer).toContainText(YAML_HELLO_WORLD_TEXT);
       });

@@ -29,18 +29,15 @@ describe("createYamlCodeLensesPlugin", () => {
       expect(result).toHaveLength(1);
       const command = result?.[0]?.command;
       expect(command?.title).toBe("Create an Open Workflow");
-      expect(command?.command).toBe("openworkflow.insertHelloWorld");
-      expect(command?.arguments).toHaveLength(1);
-      expect(command?.arguments?.[0]).toBeTypeOf("string");
-      expect(command?.arguments?.[0]).toContain("name: hello-world");
-      expect(command?.arguments?.[0]).not.toContain("{");
+      expect(command?.command).toBe("openworkflow.showWorkflowTemplates");
+      expect(command?.arguments).toBeUndefined();
     });
 
     it("provides a code lens when the YAML document contains only whitespace", async () => {
       const doc = TextDocument.create("file:///whitespace.yaml", "yaml", 1, "  \n  \t");
       const result = await getPluginInstance().provideCodeLenses!(doc, CANCELLATION_TOKEN);
       expect(result).toHaveLength(1);
-      expect(result?.[0]?.command?.command).toBe("openworkflow.insertHelloWorld");
+      expect(result?.[0]?.command?.command).toBe("openworkflow.showWorkflowTemplates");
     });
 
     it("does not provide a code lens on partial OWS content", async () => {

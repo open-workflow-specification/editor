@@ -99,7 +99,11 @@ export const mockCreateWebWorker = vi.fn<
 }));
 
 export const mockCommandDispose = vi.fn();
-export const mockRegisterCommand = vi.fn(() => ({
+type MockRegisterCommand = (
+  command: string,
+  handler: (...args: unknown[]) => void,
+) => { dispose: typeof mockCommandDispose };
+export const mockRegisterCommand = vi.fn<MockRegisterCommand>(() => ({
   dispose: mockCommandDispose,
 }));
 

@@ -15,3 +15,5 @@
  */
 
 export * from "./volar/index";
+export { WORKFLOW_TEMPLATES } from "./samples/workflow-templates";
+export type { WorkflowTemplate } from "./samples/workflow-templates";
