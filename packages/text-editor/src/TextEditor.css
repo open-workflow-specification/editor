@@ -107,6 +107,12 @@
   background: #e7f0fc;
 }
 
+.ows-text-editor__template-option:focus-visible,
+.ows-text-editor__template-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 .ows-text-editor__template-empty {
   padding: 12px 8px;
   color: #5b5b5b;

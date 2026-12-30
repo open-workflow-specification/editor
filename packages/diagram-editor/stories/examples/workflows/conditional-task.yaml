@@ -20,7 +20,7 @@ document:
   version: "0.1.0"
 do:
   - raiseErrorIfUnderage:
-      if: .customer.age < 18
+      if: ${ .customer.age < 18 }
       raise:
         error:
           type: https://superbet-casinos.com/customer/access-forbidden
@@ -33,5 +33,5 @@ do:
         method: post
         endpoint: https://superbet-casinos.com/api/bet/on/football
         body:
-          customer: .customer
-          bet: .bet
+          customer: ${ .customer }
+          bet: ${ .bet }
