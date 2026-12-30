@@ -63,6 +63,8 @@ const workflowFiles: Record<(typeof workflowTemplateMetadata)[number]["id"], str
 };
 
 const toJson = (yaml: string) => JSON.stringify(parse(yaml), null, 2);
+const stripStorySchemaDirective = (yaml: string) =>
+  yaml.replace(/^#\s*yaml-language-server:\s*\$schema=.*(?:\r?\n|$)/gm, "");
 
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
@@ -73,7 +75,7 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     json: HELLO_WORLD_SAMPLE,
   },
   ...workflowTemplateMetadata.map((template) => {
-    const yaml = workflowFiles[template.id];
+    const yaml = stripStorySchemaDirective(workflowFiles[template.id]);
     return { ...template, yaml, json: toJson(yaml) };
   }),
 ];

@@ -188,7 +188,13 @@ export const TextEditor = ({
 
   const selectTemplate = (template: (typeof WORKFLOW_TEMPLATES)[number]) => {
     const model = editorRef.current?.getModel();
-    if (!model) return;
+    if (!model || isReadOnly) return;
+    if (model.getValue().trim().length > 0) {
+      setIsTemplatePickerOpen(false);
+      setTemplateSearch("");
+      editorRef.current?.focus();
+      return;
+    }
     const templateContent = language === "json" ? template.json : template.yaml;
     model.pushEditOperations(
       null,

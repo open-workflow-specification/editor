@@ -19,6 +19,7 @@
 }
 
 .ows-text-editor__template-picker {
+  box-sizing: border-box;
   position: absolute;
   z-index: 20;
   top: 28px;
